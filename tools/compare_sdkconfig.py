@@ -16,8 +16,8 @@ Settings that only one file defines are not compared: they belong to
 components that 2.0 has not brought in yet, or has dropped. They are counted
 in the summary.
 
-The reference is legacy/sdkconfig. When legacy/ is emptied at the end of the
-migration (M6.2) this script goes with it.
+The reference is legacy/sdkconfig. Both stay until the 2.0.0 release commit
+and are removed in it (docs/2.0/DECISIONS.md, D103).
 """
 from __future__ import annotations
 

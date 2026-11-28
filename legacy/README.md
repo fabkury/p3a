@@ -16,7 +16,7 @@ it.
 | `sdkconfig.defaults` | The same configuration reduced to its departures from the IDF defaults (`idf.py save-defconfig`). The 2.0 `sdkconfig.defaults` was seeded from it |
 
 The folder goes when the configuration check does, at the release
-(milestone M6.4; see O24 in the ledger).
+(milestone M6.4, decision D103).
 
 Not tracked, and only on the development workstation:
 `managed_components/` (the downloaded 1.x dependencies) and

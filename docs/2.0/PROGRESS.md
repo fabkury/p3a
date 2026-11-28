@@ -9,8 +9,8 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.1 (the long soak is running) and M6.2 (parity: 24 rows open, each with what it waits on). Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) When RUN-20261128-01 ends (about 18:45 on 2026-11-29): read `host/jitter-lab/runs/RUN-20261128-01/report.md` and `%USERPROFILE%\.p3a-lab\soak\soak-20261128.out.log`, record the verdict here and in `docs/jitter/REPORT.md`, close M6.1 if it passed. Then `lab.py up`, and set the unit's clock and time zone again as Fab had them (`clock_enabled` true, `timezone` `EST5EDT,M3.2.0,M11.1.0`: the suite's factory reset cleared them). (2) What nobody has clicked or tested, listed at the top of `PARITY.md`: in Chrome, a large JPEG uploaded from the home page, the show-URL box, the settings page's new logo section; then tests for the stale-index sweep and for show URL refused during a USB session. Chrome is connected; stub `window.confirm` before clicking a button that asks. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy` (it passed in the whole suite of 2026-11-28). (4) Fab's: the manual checklist, O22 to O24 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Current milestone | Phase 6: M6.1 (the long soak is running) and M6.2 (parity: 23 rows open, each with what it waits on). Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Next action | (1) When RUN-20261128-01 ends (about 18:45 on 2026-11-29): read `host/jitter-lab/runs/RUN-20261128-01/report.md` and `%USERPROFILE%\.p3a-lab\soak\soak-20261128.out.log`, record the verdict here and in `docs/jitter/REPORT.md`, close M6.1 if it passed. Then `lab.py up`, and set the unit's clock and time zone again as Fab had them (`clock_enabled` true, `timezone` `EST5EDT,M3.2.0,M11.1.0`: the suite's factory reset cleared them). (2) What nobody has clicked or tested, listed at the top of `PARITY.md`: in Chrome, a large JPEG uploaded from the home page, the show-URL box, the settings page's new logo section; then tests for the stale-index sweep and for show URL refused during a USB session; and removing the dev unit's Makapix registration for real, by the API and by the settings page's button, with `lab.py nvs restore` after each (Fab said yes on 2026-11-28; take a fresh `lab.py nvs save registered` first, and check `registered` and the link afterwards). Chrome is connected; stub `window.confirm` before clicking a button that asks. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy` (it passed in the whole suite of 2026-11-28). (4) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4 |
 | Blocked on | Nothing. The dev unit is busy with the soak until about 18:45 on 2026-11-29: do not flash it, reset it or open its serial port before then |
 | In flight | RUN-20261128-01: `soak.py --hours 27 --mix work`, started 2026-11-28 15:42 as a detached process on the workstation, which is kept from idle sleep while it runs (closing the lid would still stop it). When it ends it writes the report and puts the unit's playset and dwell back by itself |
 | Uncommitted work | None |
@@ -61,7 +61,7 @@ reopened (why).
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | in progress. Done 2026-11-26: the jitter pass bar (RUN-20261125-02, 3 h) and the 63-channel memory soak (RUN-20261126-01, 3 h), both without a stall or a reset. Running: the long run, 27 hours by Fab's choice in place of the 72 first thought of (RUN-20261128-01, ends about 18:45 on 2026-11-29) |
-| M6.2 Parity audit | in progress. Re-audited 2026-11-28: 130 rows ticked, 24 open, and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote, O22). `legacy/` holds only the 1.x configuration the build check reads (O24). Left: the open rows, O22 to O24 |
+| M6.2 Parity audit | in progress. Re-audited 2026-11-28: 131 rows ticked, 23 open, and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
 
@@ -214,9 +214,9 @@ and proposals are in [DECISIONS.md](DECISIONS.md) under "Open decisions".
 | Id | Question | Needed before |
 |---|---|---|
 | Q3, Q4, Q8, Q9 | Of the ten 1.x behaviours that looked accidental, six are decided. Four have working answers for Fab to confirm or overturn: the first update check two minutes after the network (Q3, D87); pinned art scaled as its own source's is (Q4, D78); the raw SD debug endpoints not carried over (Q8, D94); `set_mirror` still answers "unsupported" (Q9). Listed in [PARITY.md](PARITY.md) under "Behaviours to decide" | M6.4 |
-| O22 | Is "reset the advance timer" dropped as an action? 1.x had a call; 2.0 has none and nothing asks for one. Proposed: dropped | M6.2 |
+| O22 | Answered 2026-11-28: dropped (D102) | closed |
 | O23 | Do the parity rows carried over on trust (behaviours for hardware that fails, which the dev unit cannot be made to do) hold the release? Proposed: no | M6.2 |
-| O24 | When do `tools/compare_sdkconfig.py` and `legacy/sdkconfig` go? Proposed: in the release commit | M6.4 |
+| O24 | Answered 2026-11-28: in the release commit (D103) | closed |
 | O18 | Should the user's own files be scaled smoothly or with sharp pixels? 1.x used sharp pixels for everything on the card, which suits pixel art and makes photographs blocky. Options: keep sharp; go smooth; or decide per file (smooth for JPEG, sharp for the rest) | M2.4 |
 | O2 | Should 1.2.5 carry a notice about 2.0, and with what wording? | 1.2.5 |
 | O5 | Clock overlay: built with working answers (24 hour by default with a 12 hour setting, no seconds, hidden under any screen, one font). Say if any should differ | when convenient |
@@ -552,6 +552,19 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-28: Fab answers O22 and O24
+
+- "Reset the advance timer" is dropped (D102); its parity row is ticked.
+- The configuration check and `legacy/sdkconfig` go in the release
+  commit (D103).
+- Fab gave leave to remove the dev unit's Makapix registration as a
+  test and put it back from the snapshot. It waits for the soak to end.
+- O23 (the rows carried over on trust) is still open.
+- CI was green on `5a17611f`. The soak, an hour and a quarter in: no
+  reset, two stalls of 100 ms or more, both counted as overruns (the
+  decoder late on a heavy file, which the pass bar leaves out). Documents
+  only in this commit; nothing was run for it.
 
 ### 2026-11-28: the ledger put right, `legacy/` emptied of sources, the parity sheet re-audited, a whole run of everything, the long soak started
 

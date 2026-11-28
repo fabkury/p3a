@@ -18,9 +18,8 @@ note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
 M6.2 requires every row ticked or dropped.
 
-**Where it stands (2026-11-28).** 130 rows ticked, 24 open. Nothing in the
-open rows is missing code, except one action that is a question (O22). They
-wait on:
+**Where it stands (2026-11-28).** 131 rows ticked, 23 open. Nothing in the
+open rows is missing code. They wait on:
 
 - **A manual check** (the ledger's checklist): the setup screen and the
   setup network from a phone (M1.5-a), the BOOT button (M2.4-a), a like
@@ -36,8 +35,9 @@ wait on:
   fetched, show URL and an update refused during a USB session, offsets on
   museum and pinned listings, the stale-index sweep, the clearing of the
   restart counters, a certificate renewal against the server, and removing
-  a real Makapix registration (API and page).
-- **Fab**: whether "reset the advance timer" is dropped (O22).
+  a real Makapix registration (API and page; Fab gave leave on
+  2026-11-28 to try it on the dev unit and put the registration back
+  from its snapshot).
 
 M6.2 asks for every row ticked or dropped. The rows carried over on trust
 cannot be ticked by any test here; whether they hold the release is Fab's
@@ -180,7 +180,7 @@ Same pages and look, new internals (D11).
 | [x] | One call that returns everything the home page needs | change | M5.1 | `GET /api/v2/player` carries what changes by the second; the status, Makapix and the update are asked once a minute, each answered with 304 when unchanged |
 | [x] | Read and write settings, with partial update | change | M1.4, M1.5 | `test_api.py`, host `test_settings` |
 | [x] | The settings read returns stored API keys in clear | change | M1.5 | D33: masked; the two museum keys have their own call. `test_api.py`, `test_settings.py` |
-| [ ] | Actions: next, previous, pause, resume, reboot, reset the advance timer | keep | M2.3 | All but the last: `test_player_api.py`, `test_pipeline.py`, `test_api.py`. "Reset the advance timer" has no call in 2.0 and nothing needs one: a question for Fab (O22) |
+| [x] | Actions: next, previous, pause, resume, reboot, reset the advance timer | change | M2.3 | `test_player_api.py`, `test_pipeline.py`, `test_api.py`. "Reset the advance timer" is dropped (D102) |
 | [x] | Actions: show URL, swap to, react, pin, unpin (checked against what is on screen) | keep | M4.4, M4.5 | `test_pins.py`, `test_player_api.py`. Swap-to is a Makapix command only. A like on Makapix art: M4.5-b |
 | [ ] | Actions: start or cancel registration, unregister, reset the Giphy analytics id | keep | M4.2, M4.5 | Start and cancel: `test_makapix.py`. The Giphy id: `test_giphy.py`. Unregister (`DELETE /api/v2/makapix`, D97) is tested only as refused on a unit with no registration: removing a real one was not run |
 | [x] | Rotation read and set | keep | M2.4 | Through settings: `test_player.py`, `test_api.py` |

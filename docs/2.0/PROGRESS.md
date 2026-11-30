@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the processing indicator gone from the first frame of what was asked for. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is off and the time zone is `UTC0`: that is how this session found them, not as Fab had set them (an earlier run of the overlay tests turns the clock off when it finishes) |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the processing indicator gone from the first frame of what was asked for and the time zones listed with their offsets. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), set by Fab on the settings page on 2026-11-30. The overlay tests turn the clock off and set `UTC0` when they finish: put these back after running them |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -548,6 +548,24 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the time zone list says each zone's offset
+
+- **Asked for by Fab**, after setting his zone on the page: the list
+  named cities only ("New York, Toronto"), which does not tell a person
+  which entry is theirs, nor New York from Bogotá.
+- Each entry now reads "New York, Toronto (UTC-5, UTC-4 in summer)",
+  "Bogotá, Lima (UTC-5)", "India (UTC+5:30)"; UTC stays "UTC". The
+  offsets are read out of the POSIX string the entry already holds
+  (`zoneOffsets()` and `zoneLabel()` in `settings-model.js`, pure), so
+  the list states nothing twice. No firmware code changed.
+- Tested. Node: one new case (44 pass), which also checks that every
+  listed zone can be read and that the list runs from west to east. Tree
+  checks pass. Device: release build flashed, the settings page opened
+  in Chrome on the dev unit and all its options read; Fab's zone still
+  selected.
+- Not verified: no device test covers the page's drop-down; other
+  browsers.
 
 ### 2026-11-30: the processing indicator is gone from the first frame of what was asked for
 

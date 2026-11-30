@@ -7,7 +7,7 @@
 
 import { del, get, job, patch, post } from './api.js';
 import { esc, explain, formatBytes, formatUptime } from './lib.js';
-import { SECRET_MASK, ZONES, controlFor, layout, validate, withCurrent } from './settings-model.js';
+import { SECRET_MASK, ZONES, controlFor, layout, validate, withCurrent, zoneLabel } from './settings-model.js';
 import { nav, poller, toast } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -84,7 +84,7 @@ function settingHtml(key) {
         case 'zone': {
             const known = ZONES.some(([posix]) => posix === value);
             return `<div class="setting-row"><span class="setting-label">Time zone</span><select class="setting-select" id="${id}-pick" data-zone="${esc(key)}">`
-                + ZONES.map(([posix, name]) => `<option value="${esc(posix)}"${posix === value ? ' selected' : ''}>${esc(name)}</option>`).join('')
+                + ZONES.map(([posix, name]) => `<option value="${esc(posix)}"${posix === value ? ' selected' : ''}>${esc(zoneLabel(posix, name))}</option>`).join('')
                 + `<option value=""${known ? '' : ' selected'}>Other…</option></select></div>`
                 + `<div class="setting-row" id="${id}-custom"${known ? ' style="display:none;"' : ''}><span class="setting-label">POSIX time zone</span>`
                 + `<input type="text" class="setting-input" id="${id}" maxlength="${c.maxLength}" value="${esc(value)}" style="flex:1;min-width:0;">${saveButton}</div>${hint}`;

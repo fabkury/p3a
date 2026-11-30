@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
-    PRESENTATION, SECRET_MASK, TABS, ZONES, controlFor, layout, secretState, validate, withCurrent,
+    PRESENTATION, SECRET_MASK, TABS, ZONES, controlFor, layout, secretState, validate, withCurrent, zoneLabel, zoneOffsets,
 } from '../../components/p3a_net/static/static/settings-model.js';
 
 const schema = JSON.parse(readFileSync(new URL('../../components/p3a_settings/settings.json', import.meta.url), 'utf8'));
@@ -161,4 +161,27 @@ test('the time zones offered are strings the device can take', () => {
         seen.add(posix);
     }
     assert.ok(seen.has(tz.default), 'the default zone is on the list');
+});
+
+test('a zone is listed with what its clock is set to, not its cities alone', () => {
+    const label = (posix) => zoneLabel(posix, ZONES.find(([p]) => p === posix)[1]);
+    assert.equal(label('UTC0'), 'UTC');
+    assert.equal(label('EST5EDT,M3.2.0,M11.1.0'), 'New York, Toronto (UTC-5, UTC-4 in summer)');
+    assert.equal(label('<-05>5'), 'Bogotá, Lima (UTC-5)');
+    assert.equal(label('GMT0BST,M3.5.0/1,M10.5.0'), 'London, Dublin, Lisbon (UTC+0, UTC+1 in summer)');
+    assert.equal(label('IST-5:30'), 'India (UTC+5:30)');
+    assert.equal(label('ACST-9:30ACDT,M10.1.0,M4.1.0/3'), 'Adelaide (UTC+9:30, UTC+10:30 in summer)');
+    assert.equal(label('<-04>4<-03>,M9.1.6/24,M4.1.6/24'), 'Santiago (UTC-4, UTC-3 in summer)');
+    assert.equal(label('NZST-12NZDT,M9.5.0,M4.1.0/3'), 'Auckland (UTC+12, UTC+13 in summer)');
+    // The sign is POSIX's, west positive, and a summer offset of its own is taken.
+    assert.deepEqual(zoneOffsets('EST5'), { std: -300, dst: null });
+    assert.deepEqual(zoneOffsets('AAA+3BBB2:30,M3.2.0,M11.1.0'), { std: -180, dst: -150 });
+    assert.equal(zoneOffsets('New York'), null);
+    assert.equal(zoneLabel('New York', 'Somewhere'), 'Somewhere', 'what cannot be read is listed by its name');
+    // Every zone on the list can be read, and the list runs from west to east.
+    const offsets = ZONES.slice(1).map(([posix]) => zoneOffsets(posix));
+    assert.ok(offsets.every((at) => at !== null));
+    for (let i = 1; i < offsets.length; i++) {
+        assert.ok(offsets[i].std >= offsets[i - 1].std, `${ZONES[i + 1][1]} is listed before a zone west of it`);
+    }
 });

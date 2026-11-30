@@ -306,3 +306,33 @@ export const ZONES = [
     ['AEST-10AEDT,M10.1.0,M4.1.0/3', 'Sydney, Melbourne'],
     ['NZST-12NZDT,M9.5.0,M4.1.0/3', 'Auckland'],
 ];
+
+// What a POSIX TZ string says the clock is set to, in minutes east of UTC:
+// `std` all year, or `std` in winter and `dst` in summer. POSIX counts west
+// as positive ("EST5" is UTC-5), and summer time is an hour ahead unless
+// the string gives its own offset. null for a string that is not one.
+export function zoneOffsets(posix) {
+    const name = '(?:<[^>]+>|[A-Za-z]{3,})';
+    const offset = String.raw`([+-]?)(\d{1,2})(?::(\d{2}))?`;
+    const m = new RegExp(`^${name}${offset}(?:(${name})(?:${offset})?)?(?:,.*)?$`).exec(String(posix));
+    if (!m) return null;
+    const east = (sign, h, min) => (sign === '-' ? 1 : -1) * (Number(h) * 60 + Number(min || 0));
+    const std = east(m[1], m[2], m[3]);
+    if (!m[4]) return { std, dst: null };
+    return { std, dst: m[6] !== undefined ? east(m[5], m[6], m[7]) : std + 60 };
+}
+
+// "UTC-5", "UTC+5:30", "UTC+0".
+function utcOffset(minutes) {
+    const abs = Math.abs(minutes);
+    return `UTC${minutes < 0 ? '-' : '+'}${Math.floor(abs / 60)}${abs % 60 ? ':' + String(abs % 60).padStart(2, '0') : ''}`;
+}
+
+// A zone as the list shows it: its cities and what its clock is set to,
+// "New York, Toronto (UTC-5, UTC-4 in summer)". Cities alone do not tell a
+// person which one is theirs. UTC itself needs no telling.
+export function zoneLabel(posix, name) {
+    const at = zoneOffsets(posix);
+    if (at === null || (at.std === 0 && at.dst === null)) return name;
+    return `${name} (${utcOffset(at.std)}${at.dst === null ? '' : `, ${utcOffset(at.dst)} in summer`})`;
+}

@@ -8,6 +8,9 @@ The table of lists and the set of kept blobs are host-tested
 The artworks come from the test hooks' source, as in test_content.py.
 """
 import hashlib
+import http.server
+import socket
+import threading
 import time
 import urllib.request
 
@@ -16,6 +19,7 @@ import pytest
 import lab
 from test_api import Api
 from test_content import GALLERY, PICTURES, WEBP, items
+from test_decoders import CORPUS
 from test_scheduler import LOCAL_ONLY, Rig
 
 pytestmark = pytest.mark.live
@@ -176,6 +180,25 @@ def test_a_swipe_down_unpins_what_is_on_the_screen_and_a_swipe_up_pins_it(rig):
     wait_for([rig.first, rig.second])
 
 
+def test_a_channels_offset_leaves_out_the_first_pins_of_its_list(rig):
+    """With two pins in the list: an offset of one plays the second only, and an offset past the
+    end is no offset."""
+    def listed(offset: int) -> dict:
+        playset = {"name": f"Pins from {offset}",
+                   "channels": [{"source": "pinned", "identifier": rig.slug, "offset": offset}]}
+        assert rig.uart.command("sched activate", playset) == {"result": "ok"}
+        return rig.wait("the list plays", lambda s: s["playset"] == playset["name"] and channel(s)["state"] == "ready"
+                        and s["playing"] and not s["loading"])
+
+    assert [entry["id"] for entry in rig.pins.pins(rig.slug)] == [rig.first, rig.second]
+    status = listed(1)
+    assert channel(status)["records"] == 1 and status["current"] == rig.second, "the list without its first pin"
+    assert rig.step("next")["current"] == rig.second, "and nothing else"
+    assert channel(listed(2))["records"] == 2, "an offset of the whole list is the whole list"
+    assert channel(listed(7))["records"] == 2
+    assert len(rig.pins.pins(rig.slug)) == 2, "the list itself is untouched"
+
+
 def test_a_list_plays_as_a_channel_and_follows_the_list(rig):
     api = rig.api
     listed = {"name": "My pins", "channels": [{"source": "pinned", "identifier": rig.slug}]}
@@ -270,6 +293,86 @@ def show(api, url: str) -> dict:
     reply = api.call("POST", "/api/v2/player/show", {"url": url})
     assert reply.status == 202, reply.body
     return job_done(api, reply.data["job"])
+
+
+class SlowServer:
+    """Serves one file a piece at a time, so that a fetch lasts long enough to be looked at."""
+
+    def __init__(self, device_ip: str, body: bytes, pieces: int = 24, pause_s: float = 0.25):
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        probe.connect((device_ip, 80))
+        ip = probe.getsockname()[0]  # this machine, as the device reaches it
+        probe.close()
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                step = max(1, len(body) // pieces)
+                try:
+                    for at in range(0, len(body), step):
+                        self.wfile.write(body[at:at + step])
+                        self.wfile.flush()
+                        time.sleep(pause_s)
+                except OSError:
+                    pass  # the device went away
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("0.0.0.0", 0), Handler)
+        self.base = f"http://{ip}:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+
+
+def test_a_bar_is_on_the_screen_while_a_picture_is_fetched(rig):
+    api = rig.api
+    name = "zz-slow-fetch.jpg"
+    server = SlowServer(api.base.removeprefix("http://"), (CORPUS / "good" / "jpeg" / "larger_than_screen.jpg").read_bytes())
+    rig.remove(name)
+    # Something of the user's own is playing: over "Nothing to play" the bar would not be the notice seen.
+    png = (CORPUS / "good" / "png" / "rgb.png").read_bytes()
+    assert api.call("POST", "/api/v2/test/local?name=zz-bar-base.png", png, timeout=30).status == 200
+    assert rig.uart.command("sched activate", LOCAL_ONLY) == {"result": "ok"}
+    rig.uart.command("sched refresh 1")
+    try:
+        before = rig.wait("a file of the user's plays", lambda s: s["playing"] and not s["loading"])
+        assert api.get("/api/v2/ui").data["screen"] == "artwork"
+        reply = api.call("POST", "/api/v2/player/show", {"url": f"{server.base}/{name}"})
+        assert reply.status == 202, reply.body
+        seen, job_progress = [], []
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline:
+            ui = api.get("/api/v2/ui").data
+            if ui.get("notice") == "downloading":
+                assert ui["title"] == "Fetching a picture" and ui["covers_artwork"] is False, ui
+                seen.append(ui["progress"])
+            info = api.get(f"/api/v2/jobs/{reply.data['job']}").data
+            job_progress.append(info.get("progress", 0))
+            if info["state"] == "done":
+                break
+            time.sleep(0.15)
+        assert info["state"] == "done" and info["succeeded"] is True, info
+        assert len(set(seen)) >= 3, f"the bar was seen moving: {seen}"
+        assert seen == sorted(seen) and 0 <= seen[0] and seen[-1] <= 100, seen
+        assert max(job_progress) > 0, "the job says how far it is too"
+        # The bar goes when the fetch ends, and the picture plays.
+        deadline = time.monotonic() + 5
+        while api.get("/api/v2/ui").data.get("notice") == "downloading" and time.monotonic() < deadline:
+            time.sleep(0.2)
+        assert api.get("/api/v2/ui").data.get("notice") != "downloading"
+        rig.wait("it plays", lambda s: s["shown"] > before["shown"] and not s["loading"] and s["current"] == name,
+                 timeout=15)
+    finally:
+        server.close()
+        rig.remove(name)
+        rig.remove("zz-bar-base.png")
+        rig.uart.command("sched refresh 1")
 
 
 def test_a_picture_at_an_address_is_fetched_kept_and_played(rig):

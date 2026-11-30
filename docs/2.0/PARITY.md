@@ -18,7 +18,7 @@ note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
 M6.2 requires every row ticked or dropped.
 
-**Where it stands (2026-11-30).** 136 rows ticked, 18 open. Nothing in the
+**Where it stands (2026-11-30).** 140 rows ticked, 14 open. Nothing in the
 open rows is missing code. They wait on:
 
 - **A manual check** (the ledger's checklist): what the setup screen shows on the panel (M3.3-a), the BOOT button (M2.4-a), a like
@@ -29,10 +29,9 @@ open rows is missing code. They wait on:
 - **A failure that cannot be had on demand**, carried over on trust: a
   touch controller that fails at boot, the Wi-Fi and SDIO recovery ladders
   with their countdowns, the card's self-repair.
-- **A test nobody has written yet**: the bar while a URL is fetched,
-  offsets on museum and pinned listings, the stale-index sweep, the
-  clearing of the restart counters, and a certificate renewal against the
-  server (the dev unit's certificate is new).
+- **Something that cannot be made to happen yet**: a certificate renewal
+  against the Makapix server (the dev unit's certificate is new, and a
+  renewal is not due for a long time).
 
 M6.2 asks for every row ticked or dropped. The rows carried over on trust
 cannot be ticked by any test here; whether they hold the release is Fab's
@@ -66,7 +65,7 @@ describe what a client can do, not the 1.x URL.
 | [x] | Pin lists: create, rename, set active, delete, pin, unpin, is-pinned, page through, entry detail, fetch the artwork file, play as a channel | keep | M4.4 | Done in M4.4 over `/api/v2/pins`. Fetching an entry's file for the browser comes with the page (M5.1) |
 | [x] | Pinning copies the artwork bytes into the list's folder | change | M4.4 | A pin becomes a reference in the blob store |
 | [x] | Pinnable: Makapix, Giphy, Klipy, museum. Not local files | keep | M4.4 | Any record whose bytes are in the store; Makapix is seen at M4.5 |
-| [ ] | Show a URL: http or https, 16 MiB, saved to `animations/`, with or without an on-screen progress bar; refused while the card is shared | keep | M4.4 | `test_pins.py` (shown, saved, a bad address refused, refused while paused), host `test_show_url`. Not tested: the bar on the screen while it is fetched, and the refusal while a computer has the card |
+| [x] | Show a URL: http or https, 16 MiB, saved to `animations/`, with or without an on-screen progress bar; refused while the card is shared | keep | M4.4 | `test_pins.py` (shown, saved, a bad address refused, refused while paused; the bar on the screen while a slow server is fetched from), `test_usb.py` (refused while a computer has the card), host `test_show_url`. Over "Nothing to play" the bar is not what is seen: that screen stays |
 | [x] | Swap to a named local file or a specific Makapix post | keep | M4.4 | `test_makapix.py::test_a_post_the_owner_sends_is_fetched_and_shown` (`show_artwork`, `swap_to`), `test_pipeline.py` (a named file). From the site's own button: M4.5-b |
 
 ## Playback
@@ -101,7 +100,7 @@ describe what a client can do, not the 1.x URL.
 | | Capability | 2.0 | M | Note |
 |---|---|---|---|---|
 | [x] | Up to 64 channels, each with a weight and an offset; all-zero weights mean equal shares | keep | M2.3 | D91: every channel loads while the indices fit a memory budget. `test_scheduler.py::test_a_playset_of_many_channels_has_every_one_of_them_loaded` |
-| [ ] | Offset honoured for museum, Giphy, local and pinned channels | change | M2.3 | D92: not for the SD card. Giphy's is host-tested; the others' effect on a listing is not tested |
+| [x] | Offset honoured for museum, Giphy, local and pinned channels | change | M2.3 | D92: not for the SD card. Giphy: host `test_giphy_parse`. Museums: host `test_museums` (`museum_start()`: the page the offset falls on, wrapped at the museum's cap; none for the Rijksmuseum). Pinned: `test_pins.py::test_a_channels_offset_leaves_out_the_first_pins_of_its_list` |
 | [x] | Built-in playsets: all Makapix, Promoted, SD card, Giphy trending | keep | M2.3 to M4.5 | The home page's pills (node). "All Makapix" playing waits on M4.5-a |
 | [x] | A library of up to 32 saved playsets: list, read, create, update, rename, delete | keep | M2.3 | Rename is save under the new name, then delete the old |
 | [x] | Playset names of at most 32 characters; identifiers of at most 32 | change | M2.3 | Identifiers grow to 96 bytes |
@@ -213,7 +212,7 @@ Same pages and look, new internals (D11).
 | [x] | Atomic writes; health latch (boot probe or three failed writes) that stops downloads until reboot | keep | M1.3 | `test_storage.py`, host `test_sched_refresh` |
 | [ ] | Self-repair: quarantine to `lost/`, FAT mirror repair at boot, counters | keep | M1.3 | Carried over on trust: moved; the boot-time FAT comparison runs. The repair paths need a failing card |
 | [x] | Eviction: watermarks scaled to the card, age halving from 30 days to a 4-hour floor, needs a synced clock, never touches local files or pins | change | M4.1 | D65. Host `test_evict`, `test_content.py`, `test_pins.py`. Starting by itself on a full card was not seen |
-| [ ] | Stale channel indices dropped after 60 days | keep | M4.1 | Built (once per boot, the active playset's kept). Not tested |
+| [x] | Stale channel indices dropped after 60 days | keep | M4.1 | `test_content.py::test_the_index_of_a_channel_not_played_for_two_months_is_dropped`: a file dated back 59 days stays, 61 days goes, the active playset's stays whatever its age |
 | [x] | Five cache trees and a pinned tree on the card | change | M2.2 | `test_library.py`, `test_fetch.py`, `test_pins.py` |
 | [ ] | USB mass storage: card exposed to a computer; swaps, upload, show URL and updates blocked meanwhile; every session ends in a reboot | keep | M3.6 | `test_usb.py` with the bus's reports injected (the screen, playback stopped, upload, next, show URL, an update install and a playset save refused, the restart), host `test_usb_session`. A real computer: M3.6-a |
 | [x] | Build-time switches to start with fresh NVS, Wi-Fi or card | drop | M1.4 | Not carried over: `lab.py erase`, the factory reset and a release's `nvs-erased.bin` do it without a special build |
@@ -235,7 +234,7 @@ Same pages and look, new internals (D11).
 | [x] | Web UI updated over the air on its own | drop | | Change A |
 | [ ] | Co-processor firmware flashed at boot when stale; version lock detected and reported | keep | M1.2 | Link, versions and lock detection verified on the dev unit; the update transfer waits for manual check M1.2-e on another board |
 | [x] | Core dump to flash; one-shot heap report on the first failed allocation | keep | M1.1 | D34. `test_api.py`, `test_events_and_memory.py` |
-| [ ] | Persisted reboot counters for Wi-Fi, touch and SDIO, cleared by a validated update | keep | M1.4 | Cleared when an updated firmware is kept (`p3a_recovery_clear`). The clearing itself has no test |
+| [x] | Persisted reboot counters for Wi-Fi, touch and SDIO, cleared by a validated update | keep | M1.4 | Counted, bounded and kept across restarts: `test_settings.py`. Cleared when an updated firmware is kept, and not before: `test_update.py::test_a_release_is_installed_tried_kept_and_can_be_gone_back_from` |
 | [x] | Brightness set from the UI and over MQTT | keep | M2.4 | `test_settings.py`, `test_board_display.py`, `test_makapix.py` (the command, by hook). Over MQTT: M4.5-a |
 | [x] | PICO-8 streaming | drop | | C5 |
 

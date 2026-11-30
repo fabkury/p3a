@@ -98,6 +98,15 @@ bool museum_put_number(char *out, size_t len, size_t *at, uint32_t n)
     return museum_put(out, len, at, text);
 }
 
+uint32_t museum_start(const museum_t *museum, uint32_t offset)
+{
+    if (museum == NULL || museum->offset_cap == 0 || museum->page_items == 0) {
+        return 0;
+    }
+    const uint32_t start = offset % museum->offset_cap;
+    return start - start % museum->page_items;
+}
+
 bool museum_key_ok(const char *key)
 {
     if (key == NULL) {

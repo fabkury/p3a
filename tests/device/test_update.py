@@ -237,6 +237,10 @@ def test_a_release_is_installed_tried_kept_and_can_be_gone_back_from(rig):
     status = look(api)
     assert status["available"] is True and status["latest"]["bytes"] == len(new)
 
+    # A restart the old firmware needed, on record: it is the old firmware's own.
+    assert uart.command("recovery wifi fail 2")["total"] >= 1
+    assert api.get("/api/v2/status").data["recovery_restarts"]["wifi"] >= 1
+
     start = uart.mark()
     job = api.call("POST", "/api/v2/update/install")
     assert job.status == 202, job.body
@@ -266,8 +270,14 @@ def test_a_release_is_installed_tried_kept_and_can_be_gone_back_from(rig):
     # On trial until the network is back, then kept.
     api = Api(lab.wait_online(uart, timeout=60)["ip"])
     assert api.get("/api/v2/update").data["on_trial"] is True
+    restarts = api.get("/api/v2/status").data["recovery_restarts"]
+    if api.get("/api/v2/update").data["on_trial"]:
+        assert restarts["wifi"] >= 1, "the count is still there while the new firmware is on trial"
     status = kept(api)
     assert status["running"] == NEW and status["other"] == before["running"] and "undone" not in status
+    # Kept: the restarts the firmware before this one needed are forgotten.
+    assert api.get("/api/v2/status").data["recovery_restarts"] == {"touch": 0, "wifi": 0, "link": 0}
+    assert uart.command("recovery wifi") == {"action": "", "total": 0, "streak": 0}
     uart.wait_for(r"is reachable: kept", timeout=5, since=start)
 
     # Kept means kept: an ordinary restart stays on it.

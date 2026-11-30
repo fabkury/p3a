@@ -120,6 +120,11 @@ bool museum_put(char *out, size_t len, size_t *at, const char *text);
 bool museum_put_encoded(char *out, size_t len, size_t *at, const char *text);
 bool museum_put_number(char *out, size_t len, size_t *at, uint32_t n);
 
+// Where a channel's listing starts for its offset: at the top of the page the
+// offset falls on, the offset first wrapped at the museum's cap. 0 for a
+// museum that pages by token (no cap).
+uint32_t museum_start(const museum_t *museum, uint32_t offset);
+
 // A key goes into a picture's address as it is: only characters that are
 // safe in a part of a path (letters, digits, - . _ ~ and the colon of
 // Harvard's "urn-3:HUAM:..."), and not too long for a record.

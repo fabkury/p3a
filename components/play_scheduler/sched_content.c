@@ -388,24 +388,20 @@ static bool save_one(void)
 
 // --- old indices ----------------------------------------------------------------------
 
-// Once per boot, when the date is known: the indices of channels that no
-// playset has played for two months are deleted. They are caches of what a
-// source lists, and a channel that comes back is listed afresh. The active
-// playset's are kept whatever their age.
-static bool drop_stale_indices(void)
+// The indices of channels that no playset has played for two months are
+// deleted. They are caches of what a source lists, and a channel that comes
+// back is listed afresh. The active playset's are kept whatever their age.
+// Nothing is judged old without a date.
+uint32_t play_scheduler_drop_stale_indices(void)
 {
-    static bool done;
-    if (done || !p3a_clock_is_set()) {
-        return false;
-    }
-    done = true;
     char path[P3A_FS_PATH_MAX];
-    if (sd_path_get_subdir("channels", path, sizeof(path)) != ESP_OK) {
-        return false;
+    if (!p3a_clock_is_set() || p3a_storage_is_handed_over() ||
+        sd_path_get_subdir("channels", path, sizeof(path)) != ESP_OK) {
+        return 0;
     }
     DIR *dir = opendir(path);
     if (dir == NULL) {
-        return false;
+        return 0;
     }
     const size_t base = strlen(path);
     const time_t now = time(NULL);
@@ -435,6 +431,18 @@ static bool drop_stale_indices(void)
     if (dropped > 0) {
         ESP_LOGI(TAG, "%u indices of channels not played for two months were dropped", (unsigned)dropped);
     }
+    return dropped;
+}
+
+// The content task's turn at it: once per boot, when the date is known.
+static bool drop_stale_indices(void)
+{
+    static bool done;
+    if (done || !p3a_clock_is_set()) {
+        return false;
+    }
+    done = true;
+    play_scheduler_drop_stale_indices();
     return true;
 }
 

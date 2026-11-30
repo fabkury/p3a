@@ -73,8 +73,7 @@ static esp_err_t museum_refresh(const p3a_channel_ref_t *channel, p3a_index_t *i
         err = P3A_ERR_NO_KEY;
     }
     // An offset starts the listing on the page it falls on.
-    uint32_t start = museum->offset_cap > 0 ? channel->offset % museum->offset_cap : 0;
-    start -= start % museum->page_items;
+    uint32_t start = museum_start(museum, channel->offset);
     uint32_t pages = 0;
     char next[MUSEUM_NEXT_LEN] = "";
     const http_fetch_header_t headers[] = {{"Accept", museum->accept != NULL ? museum->accept : "application/json"}};

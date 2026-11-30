@@ -8,6 +8,9 @@
 // !sched auto on|off         whether the device moves on by itself. Off from boot in a test
 //                            build, so that tests find on the panel what they put there
 // !sched pause on|off
+// !sched sweep               drops the stale index files now, as the content task does once per boot
+// !sched age-index <id> <s>  dates a channel's index file <s> seconds back
+// !sched has-index <id>      whether that channel has an index file on the card
 //
 //   POST /api/v2/test/local?name=<file name>   body: a file, written into the user's
 //                                              animations folder (no body: the file is removed)
@@ -15,13 +18,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
+#include <utime.h>
 
 #include "cJSON.h"
 #include "esp_log.h"
 #include "fs_atomic.h"
 #include "p3a_err.h"
 #include "p3a_http.h"
+#include "p3a_storage.h"
 #include "p3a_test_internal.h"
 #include "play_scheduler.h"
 #include "playset.h"
@@ -118,7 +125,8 @@ static void cmd_sched(const char *args)
     while (*args == ' ') {
         args++;
     }
-    unsigned source = 0;
+    unsigned source = 0, age_s = 0;
+    char id[40] = "";
     if (strcmp(args, "status") == 0) {
         cmd_status();
     } else if (strcmp(args, "next") == 0) {
@@ -132,6 +140,35 @@ static void cmd_sched(const char *args)
         reply_result(play_scheduler_set_paused(args[7] == 'n'));
     } else if (sscanf(args, "refresh %u", &source) == 1) {
         reply_result(play_scheduler_refresh_source((uint8_t)source));
+    } else if (strcmp(args, "sweep") == 0) {
+        char json[48];
+        snprintf(json, sizeof(json), "{\"dropped\":%u}", (unsigned)play_scheduler_drop_stale_indices());
+        p3a_test_reply_ok(json);
+    } else if (sscanf(args, "age-index %39s %u", id, &age_s) == 2) {
+        // The file's date is all the sweep goes by.
+        char dir[P3A_FS_PATH_MAX], path[P3A_FS_PATH_MAX + 64];
+        struct stat st;
+        if (strchr(id, '/') != NULL || strchr(id, '.') != NULL || sd_path_get_subdir("channels", dir, sizeof(dir)) != ESP_OK) {
+            p3a_test_reply_err("a channel's id, as sched status gives it");
+            return;
+        }
+        snprintf(path, sizeof(path), "%s/%s.idx", dir, id);
+        const time_t then = time(NULL) - (time_t)age_s;
+        const struct utimbuf times = {.actime = then, .modtime = then};
+        if (stat(path, &st) != 0) {
+            p3a_test_reply_ok("{\"found\":false}");
+        } else {
+            reply_result(utime(path, &times) == 0 ? ESP_OK : ESP_FAIL);
+        }
+    } else if (sscanf(args, "has-index %39s", id) == 1) {
+        char dir[P3A_FS_PATH_MAX], path[P3A_FS_PATH_MAX + 64];
+        struct stat st;
+        if (strchr(id, '/') != NULL || strchr(id, '.') != NULL || sd_path_get_subdir("channels", dir, sizeof(dir)) != ESP_OK) {
+            p3a_test_reply_err("a channel's id, as sched status gives it");
+            return;
+        }
+        snprintf(path, sizeof(path), "%s/%s.idx", dir, id);
+        p3a_test_reply_ok(stat(path, &st) == 0 ? "{\"found\":true}" : "{\"found\":false}");
     } else if (strncmp(args, "activate ", 9) == 0) {
         playset_t *playset = psram_calloc(1, sizeof(playset_t));
         cJSON *json = cJSON_Parse(args + 9);
@@ -143,7 +180,7 @@ static void cmd_sched(const char *args)
         free(playset);
         reply_result(err);
     } else {
-        p3a_test_reply_err("sched status|next|back|activate {playset}|refresh <source>|auto on|off|pause on|off");
+        p3a_test_reply_err("sched status|next|back|activate {playset}|refresh <source>|auto on|off|pause on|off|sweep|age-index <id> <s>|has-index <id>");
     }
 }
 

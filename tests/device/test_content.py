@@ -319,6 +319,54 @@ def test_the_first_artwork_of_a_new_playset_does_not_wait_for_every_channel(rig)
         rig.uart.command("content set", {"items": items("a", "b"), "result": "ok"})
 
 
+def test_the_index_of_a_channel_not_played_for_two_months_is_dropped(rig):
+    """The content task drops, once per boot, the index files of channels no playset has played
+    for 60 days. Here a file is dated back and the same sweep is asked for by hand."""
+    day = 86400
+    run = int(time.time())
+    gone = {"name": "Gone", "channels": [{"source": "test", "kind": f"gone{run}"}]}
+    stays = {"name": "Stays", "channels": [{"source": "test", "kind": f"stays{run}"}]}
+    uart = rig.uart
+    assert uart.command("content set", {"items": items("a"), "result": "ok"}) == {"items": 1}
+
+    def played(playset) -> str:
+        assert uart.command("sched activate", playset) == {"result": "ok"}
+        status = rig.wait("listed", lambda s: s["playset"] == playset["name"] and channel(s)["state"] == "ready"
+                          and channel(s)["records"] == 1, timeout=60)
+        channel_id = channel(status)["id"]
+        deadline = time.monotonic() + 30
+        while not uart.command(f"sched has-index {channel_id}")["found"] and time.monotonic() < deadline:
+            time.sleep(0.5)
+        assert uart.command(f"sched has-index {channel_id}") == {"found": True}, "its index is on the card"
+        return channel_id
+
+    assert uart.command("clock")["set"], "nothing is judged old without a date"
+    old = played(gone)
+    active = played(stays)
+    assert old != active
+
+    # Not yet two months: it stays.
+    assert uart.command(f"sched age-index {old} {59 * day}") == {"result": "ok"}
+    uart.command("sched sweep")
+    assert uart.command(f"sched has-index {old}") == {"found": True}
+
+    # Two months and a day, both: the one no playset plays goes, the active playset's stays.
+    assert uart.command(f"sched age-index {old} {61 * day}") == {"result": "ok"}
+    assert uart.command(f"sched age-index {active} {61 * day}") == {"result": "ok"}
+    assert uart.command("sched sweep")["dropped"] >= 1
+    assert uart.command(f"sched has-index {old}") == {"found": False}
+    assert uart.command(f"sched has-index {active}") == {"found": True}, "whatever its age"
+    assert channel(rig.status())["state"] == "ready"
+
+    # A channel that comes back is listed afresh.
+    asked = uart.command("content listed")["listed"]
+    assert uart.command("sched activate", gone) == {"result": "ok"}
+    rig.wait("listed again", lambda s: s["playset"] == "Gone" and channel(s)["state"] == "ready"
+             and channel(s)["records"] == 1, timeout=60)
+    assert uart.command("content listed")["listed"] == asked + 1
+    assert uart.command("sched age-index no-such-channel 5") == {"found": False}
+
+
 def test_two_playsets_hold_the_same_channel_at_different_sizes(rig):
     """A channel may say, in a playset, how many artworks it holds and how often it is listed
     (D100). Its index on the card is one: the playset that wants less plays the start of it, the

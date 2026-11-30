@@ -341,6 +341,37 @@ static void test_the_addresses(void)
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, museum_smk.image_url(&r, url, sizeof(url)));
 }
 
+static void test_an_offset_starts_the_listing_on_the_page_it_falls_on(void)
+{
+    const char *axis = NULL;
+    const museum_t *smk = museum_of_kind("smk:collection", &axis);
+    const museum_t *rijks = museum_of_kind("rijks:set", &axis);
+    TEST_ASSERT_NOT_NULL(smk);
+    TEST_ASSERT_NOT_NULL(rijks);
+    const uint32_t page = smk->page_items, cap = smk->offset_cap;
+    TEST_ASSERT_TRUE(page > 1 && cap > page);
+    TEST_ASSERT_EQUAL_UINT32(0, museum_start(smk, 0));
+    TEST_ASSERT_EQUAL_UINT32(0, museum_start(smk, page - 1));
+    TEST_ASSERT_EQUAL_UINT32(page, museum_start(smk, page));
+    TEST_ASSERT_EQUAL_UINT32(3 * page, museum_start(smk, 3 * page + 7));
+    // Past what the museum serves, the offset goes round.
+    TEST_ASSERT_EQUAL_UINT32(0, museum_start(smk, cap));
+    TEST_ASSERT_EQUAL_UINT32(museum_start(smk, 2 * page + 1), museum_start(smk, cap + 2 * page + 1));
+    TEST_ASSERT_EQUAL_UINT32(museum_start(smk, UINT32_MAX % cap), museum_start(smk, UINT32_MAX));
+    // Every museum: a start is the top of a page and within the cap.
+    for (size_t i = 0; museum_at(i) != NULL; i++) {
+        const museum_t *m = museum_at(i);
+        for (uint32_t offset = 0; offset < 30000; offset += 37) {
+            const uint32_t start = museum_start(m, offset);
+            TEST_ASSERT_TRUE_MESSAGE(m->offset_cap == 0 ? start == 0 : start < m->offset_cap && start % m->page_items == 0, m->id);
+        }
+    }
+    // A museum that pages by token starts at the top whatever is asked.
+    TEST_ASSERT_EQUAL_UINT32(0, rijks->offset_cap);
+    TEST_ASSERT_EQUAL_UINT32(0, museum_start(rijks, 12345));
+    TEST_ASSERT_EQUAL_UINT32(0, museum_start(NULL, 5));
+}
+
 static void test_keys_and_sizes(void)
 {
     TEST_ASSERT_TRUE(museum_key_ok("2016JL6674"));
@@ -504,6 +535,7 @@ int main(void)
     RUN_TEST(test_a_museum_that_cannot_be_played_says_why);
     RUN_TEST(test_a_channels_kind_names_a_museum_and_one_of_its_axes);
     RUN_TEST(test_the_addresses);
+    RUN_TEST(test_an_offset_starts_the_listing_on_the_page_it_falls_on);
     RUN_TEST(test_keys_and_sizes);
     RUN_TEST(test_what_is_not_a_listing_is_refused);
     RUN_TEST(test_cut_and_mutated_listings_do_no_harm);

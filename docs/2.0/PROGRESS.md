@@ -9,8 +9,8 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 18 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test. (2) The tests nobody has written, listed at the top of `PARITY.md`: the stale-index sweep, the bar while a URL is fetched, offsets on museum and pinned listings, the clearing of the restart counters. (3) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (4) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (5) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4 |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-29 after the long soak. On the former LAN since 2026-11-30 (set up by Fab from his phone), as `p3a-fab.local`, registered with Makapix Club and connected, the clock on and the time zone set as Fab had them |
+| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-30 with the new test commands (`sched sweep`, `age-index`, `has-index`). On the former LAN as `p3a-fab.local`, registered with Makapix Club and connected, the clock on and the time zone set as Fab had them |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -61,7 +61,7 @@ reopened (why).
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action) |
-| M6.2 Parity audit | in progress. 136 rows ticked, 18 open (2026-11-30), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
+| M6.2 Parity audit | in progress. 140 rows ticked, 14 open (2026-11-30), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
 
@@ -549,6 +549,52 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the four tests nobody had written
+
+Fab: go ahead with those that can be driven from here. All four could.
+
+- **The stale-index sweep.** The sweep is a function now
+  (`play_scheduler_drop_stale_indices()`), which the content task still
+  calls once per boot and the test hooks can call (`sched sweep`); a
+  hook dates an index file back (`sched age-index`), another says
+  whether a channel has one (`sched has-index`).
+  `test_content.py::test_the_index_of_a_channel_not_played_for_two_months_is_dropped`:
+  59 days stays, 61 days goes, the active playset's stays whatever its
+  age, and the channel that comes back is listed afresh. The sweep now
+  also does nothing while a computer has the card.
+- **A pinned channel's offset.**
+  `test_pins.py::test_a_channels_offset_leaves_out_the_first_pins_of_its_list`:
+  with two pins, an offset of one plays the second only; an offset of the
+  whole list or more is no offset.
+- **A museum channel's offset.** The rule was three lines inside the
+  listing loop; it is `museum_start()` in `museum_util.c` now (pure), with
+  a host test over every museum: the top of the page the offset falls on,
+  wrapped at the museum's cap, and none for the Rijksmuseum, which pages
+  by token.
+- **The bar while a URL is fetched.**
+  `test_pins.py::test_a_bar_is_on_the_screen_while_a_picture_is_fetched`:
+  a server on the workstation gives a 179 KB JPEG a piece at a time, and
+  the UI's state is read meanwhile: the notice, its words, a figure that
+  only rises, gone when the fetch ends, the picture playing.
+- **The restart counters cleared by a kept update.** In
+  `test_update.py`'s install test: a restart is put on record before the
+  install, is still there while the new firmware is on trial, and all
+  three counts are zero once it is kept.
+- **Found on the way, not changed**: with nothing at all to play, "show
+  URL" fetches under the "Nothing to play" screen and no bar is seen
+  until the picture appears. A person with an empty device sees no
+  progress for a large picture. Small; worth a look when the UI is next
+  touched.
+- Parity: four rows ticked. 140 ticked, 14 open, and none of the
+  open ones waits for a test that could be written here.
+- Tested: tree checks; host tests (44) on the workstation and under the
+  sanitizers in WSL; the test build flashed; on the device smoke,
+  `test_content.py`, `test_pins.py`, `test_update.py` (the whole update
+  cycle) and `test_museum.py` (18 cases with smoke), all passing; the
+  release build with its checks. The unit ends registered, connected,
+  its settings as they were. Not run: the whole device suite, the trace
+  build.
 
 ### 2026-11-30: M1.5-a in Fab's words
 

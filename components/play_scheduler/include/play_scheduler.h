@@ -73,6 +73,11 @@ bool play_scheduler_known(const p3a_record_t *record, p3a_record_t *out);
 esp_err_t play_scheduler_set_paused(bool paused);
 bool play_scheduler_is_paused(void);
 
+// Deletes the index files of channels that no playset has played for two
+// months, the active playset's excepted, and says how many went. The content
+// task does this once per boot; the call is here for the test hooks.
+uint32_t play_scheduler_drop_stale_indices(void);
+
 // Lists a source's channels of the active playset again, in the background:
 // for when something says they changed (an upload, a USB session).
 esp_err_t play_scheduler_refresh_source(uint8_t source);

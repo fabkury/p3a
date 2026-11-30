@@ -18,11 +18,10 @@ note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
 M6.2 requires every row ticked or dropped.
 
-**Where it stands (2026-11-29).** 135 rows ticked, 19 open. Nothing in the
+**Where it stands (2026-11-30).** 136 rows ticked, 18 open. Nothing in the
 open rows is missing code. They wait on:
 
-- **A manual check** (the ledger's checklist): the setup screen and the
-  setup network from a phone (M1.5-a), the BOOT button (M2.4-a), a like
+- **A manual check** (the ledger's checklist): what the setup screen shows on the panel (M3.3-a), the BOOT button (M2.4-a), a like
   sent to Makapix by a swipe and as a request (M4.5-b), the card on a real
   computer (M3.6-a).
 - **Another board** (M1.2-e, O14): the co-processor update, its screen,
@@ -224,7 +223,7 @@ Same pages and look, new internals (D11).
 
 | | Capability | 2.0 | M | Note |
 |---|---|---|---|---|
-| [ ] | Setup network `p3a-setup` with DNS capture and OS sign-in sheet | keep | M1.5 | Built and device-tested from the inside; a phone joining is manual check M1.5-a |
+| [x] | Setup network `p3a-setup` with DNS capture and OS sign-in sheet | keep | M1.5 | `test_setup.py` from the inside. From a phone (M1.5-a, 2026-11-30): an Android phone joined, the sign-in sheet opened by itself, the unit was set up. An iPhone was not tried |
 | [x] | Three first-connection attempts, then setup mode; after a first success, retry forever with back-off | changed | M1.5 | D35: three tries for a network that refuses, two minutes for one that is absent. Device-tested both ways |
 | [ ] | Health monitor, reconnect, reinit, and a single reboot when the Wi-Fi chip is stuck, then degraded offline playback | keep | M1.5 | Carried over on trust (M1.5): a Wi-Fi chip that is stuck cannot be had on demand |
 | [ ] | SDIO link failure: countdown and reboot, degraded mode after three | keep | M1.5 | Carried over on trust (M1.5): the counters and the rule are tested (`test_settings.py`), the failure cannot be provoked |

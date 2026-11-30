@@ -9,8 +9,8 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 19 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test. (2) The tests nobody has written, listed at the top of `PARITY.md`: the stale-index sweep, the bar while a URL is fetched, offsets on museum and pinned listings, the clearing of the restart counters. (3) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (4) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (5) Fab's: the manual checklist (M1.5-a's details among it), O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Current milestone | Phase 6: M6.2 (parity: 18 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test. (2) The tests nobody has written, listed at the top of `PARITY.md`: the stale-index sweep, the bar while a URL is fetched, offsets on museum and pinned listings, the clearing of the restart counters. (3) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (4) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (5) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4 |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -61,7 +61,7 @@ reopened (why).
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action) |
-| M6.2 Parity audit | in progress. 135 rows ticked, 19 open (2026-11-29), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
+| M6.2 Parity audit | in progress. 136 rows ticked, 18 open (2026-11-30), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
 
@@ -185,11 +185,11 @@ Open:
 Cleared:
 
 - **M1.5-a, setup from a phone.** Done by Fab on 2026-11-30, back on the
-  former LAN: he joined `p3a-setup` with his phone and set the unit up
-  on the network, "very successfully". Not yet said: which phone,
-  whether the sign-in sheet opened by itself, and whether a wrong
-  password was tried; the two parity rows that hang on those wait for
-  his word.
+  former LAN, with an Android phone (a Google Pixel 10 XL): he joined
+  `p3a-setup`, the sign-in sheet opened by itself, and the unit was set
+  up on the network, "very successfully". Not tried: an iPhone, and a
+  wrong password from the phone (a network that refuses is
+  device-tested, `test_setup.py`).
 - **M4.5-a, registering the dev unit with Makapix Club.** Done by Fab on
   2026-11-26. The registration was lost to a test the same day and
   recovered from the flash (ledger entries of that date); its snapshot is
@@ -545,6 +545,16 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: M1.5-a in Fab's words
+
+- An Android phone, a Google Pixel 10 XL. The Wi-Fi sign-in sheet opened
+  by itself. No wrong password was tried. The parity row for the setup
+  network and its sign-in sheet is ticked.
+- The row for the setup screen on the device stays open: nobody has
+  said what the panel showed meanwhile (the network's name, the two
+  addresses, that something had joined). M3.3-a covers the screens by
+  eye.
 
 ### 2026-11-30: the long soak's SD read timeout explained
 

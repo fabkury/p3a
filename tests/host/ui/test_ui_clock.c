@@ -70,7 +70,8 @@ static void test_the_time_is_written_in_24_or_12_hours(void)
 
 static void test_each_of_the_nine_places_is_where_it_says(void)
 {
-    const ui_clock_style_t base = {.scale = 4, .colour = 0xFFFFFF, .outline_colour = 0x000000, .outline = 3};
+    const ui_clock_style_t base = {.edge = UI_CLOCK_EDGE_MODERATE, .scale = 3, .colour = 0xFFFFFF, .outline_colour = 0x000000,
+                                   .outline = 3};
     for (int place = 0; place < 9; place++) {
         ui_clock_style_t style = base;
         style.place = (ui_clock_place_t)place;
@@ -94,7 +95,7 @@ static void test_each_of_the_nine_places_is_where_it_says(void)
 
 static void test_the_outline_surrounds_every_stroke_and_follows_the_rotation(void)
 {
-    ui_clock_style_t style = {.place = UI_CLOCK_CENTRE, .scale = 6, .colour = 0xFFFFFF, .outline_colour = 0x102030, .outline = 4};
+    ui_clock_style_t style = {.place = UI_CLOCK_CENTRE, .edge = UI_CLOCK_EDGE_MODERATE, .scale = 6, .colour = 0xFFFFFF, .outline_colour = 0x102030, .outline = 4};
     fresh(0);
     ui_draw_clock(&canvas, &font, &style, "1");
     int white = 0, dark = 0;
@@ -135,6 +136,40 @@ static void test_the_outline_surrounds_every_stroke_and_follows_the_rotation(voi
     TEST_ASSERT_TRUE(x0 > W / 2 && y1 < H / 2);
 }
 
+static void test_the_distance_to_the_edge_follows_the_size_and_the_setting(void)
+{
+    // Moderate at the default size is what every size had before the setting.
+    TEST_ASSERT_EQUAL(24, ui_clock_margin(3, UI_CLOCK_EDGE_MODERATE, 0));
+    TEST_ASSERT_EQUAL(12, ui_clock_margin(3, UI_CLOCK_EDGE_NARROW, 0));
+    TEST_ASSERT_EQUAL(48, ui_clock_margin(3, UI_CLOCK_EDGE_WIDE, 0));
+    TEST_ASSERT_EQUAL(8, ui_clock_margin(1, UI_CLOCK_EDGE_MODERATE, 0));
+    TEST_ASSERT_EQUAL(80, ui_clock_margin(10, UI_CLOCK_EDGE_MODERATE, 0));
+    TEST_ASSERT_EQUAL(165, ui_clock_margin(10, UI_CLOCK_EDGE_WIDE, 5));  // the outline is the clock's, not the gap's
+    TEST_ASSERT_EQUAL(24, ui_clock_margin(3, (ui_clock_edge_t)9, -2));   // nonsense in: moderate, no outline
+    TEST_ASSERT_EQUAL(0, ui_clock_margin(-1, UI_CLOCK_EDGE_WIDE, 0));
+
+    // On the canvas: the outline's outermost pixel is that far in, measured
+    // from the two edges a bottom-right clock is against, at every size.
+    for (int scale = 1; scale <= 10; scale++) {
+        int gap[3];
+        for (int edge = 0; edge < 3; edge++) {
+            const ui_clock_style_t style = {.place = UI_CLOCK_BOTTOM_RIGHT, .edge = (ui_clock_edge_t)edge, .scale = scale,
+                                            .colour = 0xFFFFFF, .outline_colour = 0x000000, .outline = 2};
+            fresh(0);
+            ui_draw_clock(&canvas, &font, &style, "14:05");
+            int x0, y0, x1, y1;
+            drawn_box(&x0, &y0, &x1, &y1);
+            TEST_ASSERT_TRUE(x1 > x0 && x0 >= 0);  // drawn, and whole: the widest clock still fits
+            gap[edge] = W - 1 - x1;
+            // The digits' own blank columns and rows may add a little; nothing is ever nearer.
+            const int margin = (int)ui_clock_margin(scale, (ui_clock_edge_t)edge, 2) - 2;
+            TEST_ASSERT_TRUE(gap[edge] >= margin && gap[edge] <= margin + 2 * scale);
+            TEST_ASSERT_TRUE(H - 1 - y1 >= margin);
+        }
+        TEST_ASSERT_TRUE(gap[0] < gap[1] && gap[1] < gap[2]);
+    }
+}
+
 int main(void)
 {
     FILE *f = fopen(UI_FONT_FILE, "rb");
@@ -152,6 +187,7 @@ int main(void)
     RUN_TEST(test_the_time_is_written_in_24_or_12_hours);
     RUN_TEST(test_each_of_the_nine_places_is_where_it_says);
     RUN_TEST(test_the_outline_surrounds_every_stroke_and_follows_the_rotation);
+    RUN_TEST(test_the_distance_to_the_edge_follows_the_size_and_the_setting);
     const int failed = UNITY_END();
     free(pixels);
     return failed;

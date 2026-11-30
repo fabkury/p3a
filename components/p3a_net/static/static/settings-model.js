@@ -42,6 +42,10 @@ export const PRESENTATION = {
             + 'the same weights but nudges any channel that has fallen behind.',
     },
     aspect_max_tenths: { help: '40 is four times as wide as tall (or as tall as wide).' },
+    clock_edge_distance: {
+        options: [['narrow', 'Narrow'], ['moderate', 'Moderate'], ['wide', 'Wide']],
+        help: 'How far the clock keeps from the edge of the screen. The distance grows with the clock’s size.',
+    },
     timezone: {
         zones: true,
         help: 'Pick a region, or type a POSIX time zone for any other.',
@@ -101,7 +105,7 @@ export const TABS = [
         { title: 'Screen Rotation (Clockwise)', keys: ['rotation'] },
         { title: 'Background Color', keys: ['background_color'] },
         { title: 'Boot Logo Animation', keys: ['intro_animation', 'intro_duration_ms'] },
-        { title: 'Clock', keys: ['clock_enabled', 'clock_24h', 'timezone', 'clock_position', 'clock_size', 'clock_color',
+        { title: 'Clock', keys: ['clock_enabled', 'clock_24h', 'timezone', 'clock_position', 'clock_size', 'clock_edge_distance', 'clock_color',
             'clock_outline_color', 'clock_outline'] },
         { title: 'Playback', keys: ['dwell_s', 'pick_mode', 'channel_select', 'playback_max_speed', 'aspect_filter',
             'aspect_max_tenths'] },

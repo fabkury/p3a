@@ -67,7 +67,7 @@ static atomic_int s_icon[P3A_ICON_PLACES];
 static _Atomic int64_t s_icon_until_ms[P3A_ICON_PLACES];
 // The clock's settings, read on the producer task.
 static atomic_bool s_clock_on, s_clock_24h;
-static atomic_int s_clock_place, s_clock_scale, s_clock_outline;
+static atomic_int s_clock_place, s_clock_scale, s_clock_outline, s_clock_edge;
 static _Atomic uint32_t s_clock_colour, s_clock_outline_colour;
 static atomic_int s_clock_minute = -1;  // the minute last drawn, to know when to draw again
 static atomic_bool s_covers;         // what the model says
@@ -177,6 +177,7 @@ static void draw_banner(uint8_t *buffer, void *ctx)
         ui_clock_text(local.tm_hour, local.tm_min, atomic_load(&s_clock_24h), text);
         const ui_clock_style_t clock = {
             .place = (ui_clock_place_t)atomic_load(&s_clock_place),
+            .edge = (ui_clock_edge_t)atomic_load(&s_clock_edge),
             .scale = atomic_load(&s_clock_scale),
             .colour = atomic_load(&s_clock_colour),
             .outline_colour = atomic_load(&s_clock_outline_colour),
@@ -279,6 +280,7 @@ static void take_settings(void)
     atomic_store(&s_clock_24h, settings.clock_24h);
     atomic_store(&s_clock_place, (int)settings.clock_position);
     atomic_store(&s_clock_scale, (int)settings.clock_size);
+    atomic_store(&s_clock_edge, (int)settings.clock_edge_distance);
     atomic_store(&s_clock_outline, (int)settings.clock_outline);
     atomic_store(&s_clock_colour, settings.clock_color);
     atomic_store(&s_clock_outline_colour, settings.clock_outline_color);
@@ -333,6 +335,7 @@ static void on_setting_changed(const p3a_event_t *event, void *ctx)
     case P3A_SET_CLOCK_24H:
     case P3A_SET_CLOCK_POSITION:
     case P3A_SET_CLOCK_SIZE:
+    case P3A_SET_CLOCK_EDGE_DISTANCE:
     case P3A_SET_CLOCK_COLOR:
     case P3A_SET_CLOCK_OUTLINE_COLOR:
     case P3A_SET_CLOCK_OUTLINE:

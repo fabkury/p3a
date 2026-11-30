@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the processing indicator gone from the first frame of what was asked for and the time zones listed with their offsets. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), set by Fab on the settings page on 2026-11-30. The overlay tests turn the clock off and set `UTC0` when they finish: put these back after running them |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the clock's distance to the edge as a setting. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 4, and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -548,6 +548,35 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the clock's distance to the edge is a setting, and follows its size
+
+- **Asked for by Fab.** The clock sat 24 pixels in from the screen's
+  edges at every size: crammed at a large size, adrift at a small one.
+- **A new setting, `clock_edge_distance`**: narrow, moderate (the
+  default) or wide. The distance is 4, 8 or 16 of the font's own pixels
+  at the clock's size (D104), so a third, two thirds or four thirds of
+  the line's height; the outline is added as before. Moderate at the
+  default size 3 is the 24 pixels there were. `ui_clock_margin()` in
+  `ui_clock.c`, pure. On the settings page it is a drop-down under
+  "Size", with a line of help.
+- **The overlay tests put the clock back.** Their teardown turned the
+  clock off and set `UTC0`, which is how Fab's settings were lost
+  earlier today. They now read the clock's settings before they start
+  and write those back.
+- Tested. Host: one new case in `test_ui_clock`, the margin's numbers
+  and, on the canvas at every size from 1 to 10, the three distances
+  measured from the drawn pixels (45 programs pass, with MinGW and in
+  WSL under the sanitizers); the settings generator's self-test. Node:
+  44 pass. Tree checks pass. Device (test build): the smoke and overlay
+  tests, 9 cases; the clock case now also sets narrow and wide and
+  compares the panel with the workstation's drawing pixel for pixel.
+  Release build flashed; on the settings page in Chrome the drop-down
+  was read, set to "Wide" (the device then said `wide`) and put back.
+- Not verified: by eye on the panel (M3.5-a covers the clock); the
+  device's settings tests (they reset the unit to its defaults, and the
+  setting needs no code of its own in the store); the rest of the device
+  suite; the trace build.
 
 ### 2026-11-30: the time zone list says each zone's offset
 

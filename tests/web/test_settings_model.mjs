@@ -58,6 +58,9 @@ test('each kind of setting gets its control', () => {
     assert.equal(rating.options[2][1], 'PG-13');
     const position = controlFor(entry('clock_position'));
     assert.deepEqual(position.options[0], ['top-left', 'top-left'], 'a value with no nicer name shows as itself');
+    const edge = controlFor(entry('clock_edge_distance'));
+    assert.deepEqual(edge.options, [['narrow', 'Narrow'], ['moderate', 'Moderate'], ['wide', 'Wide']]);
+    assert.equal(entry('clock_edge_distance').default, 'moderate');
     const rotation = controlFor(entry('rotation'));
     assert.equal(rotation.kind, 'choices');
     assert.deepEqual(rotation.options, [[0, '0°'], [90, '90°'], [180, '180°'], [270, '270°']]);

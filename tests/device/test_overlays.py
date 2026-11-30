@@ -25,7 +25,8 @@ pytestmark = pytest.mark.live
 IMAGES = REPO / "components" / "p3a_ui" / "images"
 ART = Image.new("RGB", (80, 80), (30, 90, 160))
 CLOCK_OFF = {"clock_enabled": False, "clock_24h": True, "clock_position": "top-right", "clock_size": 3,
-             "clock_color": "#FFFFFF", "clock_outline_color": "#000000", "clock_outline": 3, "timezone": "UTC0"}
+             "clock_color": "#FFFFFF", "clock_outline_color": "#000000", "clock_outline": 3, "timezone": "UTC0",
+             "clock_edge_distance": "moderate"}
 
 
 def overlay(tmp_path, under: Image.Image, mode: str, *args) -> Image.Image:
@@ -41,9 +42,12 @@ def rig(bring_up):
     uart = bring_up[0]
     api = Api(lab.provision(uart)["ip"])
     panel = Panel(api)
+    # The clock and the time zone are a person's own: they are put back as found.
+    found = api.get("/api/v2/settings").data
+    clock_as_found = {key: found[key] for key in CLOCK_OFF}
     panel.set(rotation=0, background_color="#000000", brightness=100, show_fps=False, **CLOCK_OFF)
     yield uart, api, panel
-    panel.set(**CLOCK_OFF, indicator_enabled=True, indicator_size=64)
+    panel.set(**clock_as_found, indicator_enabled=True, indicator_size=64)
     api.call("POST", "/api/v2/test/play/stop")
 
 
@@ -59,18 +63,24 @@ def test_the_clock_shows_the_local_time_where_and_how_the_settings_say(rig, tmp_
     set_clock(api, 1795529120)
     panel.set(clock_enabled=True)
     time.sleep(0.6)
-    assert panel.differing(overlay(tmp_path, plain, "clock", 2, 3, "FFFFFF", "000000", 3, "14:05"), 1) == 0
+    assert panel.differing(overlay(tmp_path, plain, "clock", 2, 3, "FFFFFF", "000000", 3, "14:05", 1), 1) == 0
 
     # Another zone, 12-hour, another corner, size and colours.
     panel.set(timezone="EST5EDT,M3.2.0,M11.1.0", clock_24h=False, clock_position="bottom-left", clock_size=5,
               clock_color="#FFD040", clock_outline_color="#402000", clock_outline=5)
     time.sleep(0.6)
-    assert panel.differing(overlay(tmp_path, plain, "clock", 6, 5, "FFD040", "402000", 5, "9:05"), 1) == 0
+    assert panel.differing(overlay(tmp_path, plain, "clock", 6, 5, "FFD040", "402000", 5, "9:05", 1), 1) == 0
+
+    # Nearer to the edge and farther from it: the distance is a setting, and it follows the size.
+    for edge, name in ((0, "narrow"), (2, "wide")):
+        panel.set(clock_edge_distance=name)
+        time.sleep(0.6)
+        assert panel.differing(overlay(tmp_path, plain, "clock", 6, 5, "FFD040", "402000", 5, "9:05", edge), 1) == 0
 
     # The minute turns on a still artwork: the clock is redrawn by itself.
     set_clock(api, 1795529120 + 58)  # 14:06:18 UTC
     time.sleep(1.0)
-    assert panel.differing(overlay(tmp_path, plain, "clock", 6, 5, "FFD040", "402000", 5, "9:06"), 1) == 0
+    assert panel.differing(overlay(tmp_path, plain, "clock", 6, 5, "FFD040", "402000", 5, "9:06", 2), 1) == 0
 
     panel.set(clock_enabled=False)
     time.sleep(0.6)

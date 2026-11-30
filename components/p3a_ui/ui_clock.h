@@ -33,8 +33,19 @@ typedef enum {
     UI_CLOCK_BOTTOM_RIGHT,
 } ui_clock_place_t;
 
+// How far the clock keeps from the screen's edges (the
+// `clock_edge_distance` setting). The distance follows the clock's size: a
+// large clock a fixed way in looks crammed against the edge, a small one
+// adrift.
+typedef enum {
+    UI_CLOCK_EDGE_NARROW = 0,
+    UI_CLOCK_EDGE_MODERATE,
+    UI_CLOCK_EDGE_WIDE,
+} ui_clock_edge_t;
+
 typedef struct {
     ui_clock_place_t place;
+    ui_clock_edge_t edge;
     int32_t scale;           // whole multiples of the font's size
     ui_colour_t colour;
     ui_colour_t outline_colour;
@@ -46,7 +57,15 @@ typedef struct {
 // "14:05", or with `h24` false "2:05" (no am or pm: the room is for digits).
 void ui_clock_text(int hour, int minute, bool h24, char out[UI_CLOCK_TEXT_LEN]);
 
-// Draws `text` at the style's place, a margin in from the screen's edges.
+// The pixels between the screen's edge and the clock's box (its line of
+// text, outline included) at a place on that edge: 4, 8 or 16 of the font's
+// own pixels at the clock's size, so a third, two thirds or four thirds of
+// the line's height. Moderate at size 3 is 24, what every size had before
+// the setting. Anything that is not narrow or wide is moderate.
+int32_t ui_clock_margin(int32_t scale, ui_clock_edge_t edge, int32_t outline);
+
+// Draws `text` at the style's place, ui_clock_margin() in from the screen's
+// edges.
 void ui_draw_clock(const ui_canvas_t *canvas, const ui_font_t *font, const ui_clock_style_t *style, const char *text);
 
 #ifdef __cplusplus

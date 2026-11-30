@@ -4,7 +4,7 @@
 //
 //   ui_preview <font> <rotation> screen    <out.bgr> <progress> <title> <text> [hint]
 //   ui_preview <font> <rotation> banner    <out.bgr> <progress> <title> <text> [under.bgr]
-//   ui_preview <font> <rotation> clock     <out.bgr> <place 0-8> <scale> <colour> <outline colour> <outline> <text> [under.bgr]
+//   ui_preview <font> <rotation> clock     <out.bgr> <place 0-8> <scale> <colour> <outline colour> <outline> <text> <edge 0-2> [under.bgr]
 //   ui_preview <font> <rotation> icon      <out.bgr> <left 0|1> <file.p3aimg> [under.bgr]
 //   ui_preview <font> <rotation> indicator <out.bgr> <size> <colour> [under.bgr]
 //
@@ -79,10 +79,11 @@ int main(int argc, char **argv)
             }
             ui_draw_screen(&canvas, &style, &content);
         }
-    } else if (strcmp(mode, "clock") == 0 && argc >= 11) {
-        under(argc, argv, 11);
+    } else if (strcmp(mode, "clock") == 0 && argc >= 12) {
+        under(argc, argv, 12);
         const ui_clock_style_t clock = {
             .place = (ui_clock_place_t)atoi(argv[5]),
+            .edge = (ui_clock_edge_t)atoi(argv[11]),
             .scale = atoi(argv[6]),
             .colour = colour(argv[7]),
             .outline_colour = colour(argv[8]),

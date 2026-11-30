@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 19 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) The SD read timeout of the long soak (one in 27 hours, session entry of 2026-11-29): find out what it was. (2) The tests nobody has written, listed at the top of `PARITY.md`: the stale-index sweep, the bar while a URL is fetched, offsets on museum and pinned listings, the clearing of the restart counters. (3) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (4) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (5) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test. (2) The tests nobody has written, listed at the top of `PARITY.md`: the stale-index sweep, the bar while a URL is fetched, offsets on museum and pinned listings, the clearing of the restart counters. (3) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (4) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (5) Fab's: the manual checklist (M1.5-a's details among it), O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4 |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -209,6 +209,7 @@ and proposals are in [DECISIONS.md](DECISIONS.md) under "Open decisions".
 | O22 | Answered 2026-11-28: dropped (D102) | closed |
 | O23 | Do the parity rows carried over on trust (behaviours for hardware that fails, which the dev unit cannot be made to do) hold the release? Proposed: no | M6.2 |
 | O24 | Answered 2026-11-28: in the release commit (D103) | closed |
+| O25 | Should p3a retry once an SD read that the IDF gave up on at its fixed 100 ms? One read in 553,711 did in the long soak (session entry of 2026-11-30). Proposed: yes, one retry, in a wrap beside the one of fix 8 | M6.4 |
 | O18 | Should the user's own files be scaled smoothly or with sharp pixels? 1.x used sharp pixels for everything on the card, which suits pixel art and makes photographs blocky. Options: keep sharp; go smooth; or decide per file (smooth for JPEG, sharp for the rest) | M2.4 |
 | O2 | Should 1.2.5 carry a notice about 2.0, and with what wording? | 1.2.5 |
 | O5 | Clock overlay: built with working answers (24 hour by default with a 12 hour setting, no seconds, hidden under any screen, one font). Say if any should differ | when convenient |
@@ -544,6 +545,40 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the long soak's SD read timeout explained
+
+Nothing was built or run for this: the run's own trace and log, and the
+IDF's sources.
+
+- **What happened.** The frame trace of RUN-20261128-01 has the read
+  itself: one sector (512 bytes, a directory or FAT sector for the open
+  of `download.part`), while a download was writing to the card, took
+  100,242 microseconds. The IDF's SD host programs the controller with a
+  data timeout of 100 ms, a constant in `sdmmc_host_set_data_timeout()`
+  that no setting reaches, and the controller gave the read up at that
+  mark (`ESP_ERR_TIMEOUT`, 0x107). The card's data came a moment later,
+  which is the "unhandled 00000088" line (data over, with a CRC flag,
+  after the request had ended). The next read found the card still
+  sending (status: illegal command) and failed too. The one after that
+  worked, 15 ms.
+- **So**: the card was slower than 100 ms once in 553,711 reads, under
+  write load, and the IDF does not try a read again. Not a fault in
+  p3a's code, and not a damaged card by this evidence (health ok, no
+  repair, nothing else in 27 hours).
+- **What p3a did with it was right**: one download failed and was made
+  again 23 seconds later. The health count went to 1 of 3 and back to 0
+  at the next good write: the count is of failures in a row, so rare
+  ones do not add up to a latch.
+- **What it could cost elsewhere**: the same miss on the read of an
+  artwork is one skipped artwork; on an index, a channel that is listed
+  again; inside a write, a failed save that `fs_atomic` leaves whole.
+  Each is survived, none is silent.
+- **A remedy, not made: O25.** A wrap of `sdmmc_read_sectors` that, on a
+  timeout, waits for the card to be idle and reads once more. It would
+  sit beside fix 8's wrap, and the trace build already wraps the same
+  function to time it. It touches the SD path the jitter work measured,
+  so it is Fab's to decide, and it would want a soak after.
 
 ### 2026-11-30: back on the former LAN; the unit set up from Fab's phone (M1.5-a)
 

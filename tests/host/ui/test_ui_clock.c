@@ -142,6 +142,8 @@ static void test_the_distance_to_the_edge_follows_the_size_and_the_setting(void)
     TEST_ASSERT_EQUAL(24, ui_clock_margin(3, UI_CLOCK_EDGE_MODERATE, 0));
     TEST_ASSERT_EQUAL(12, ui_clock_margin(3, UI_CLOCK_EDGE_NARROW, 0));
     TEST_ASSERT_EQUAL(48, ui_clock_margin(3, UI_CLOCK_EDGE_WIDE, 0));
+    TEST_ASSERT_EQUAL(6, ui_clock_margin(3, UI_CLOCK_EDGE_VERY_NARROW, 0));
+    TEST_ASSERT_EQUAL(72, ui_clock_margin(3, UI_CLOCK_EDGE_VERY_WIDE, 0));
     TEST_ASSERT_EQUAL(8, ui_clock_margin(1, UI_CLOCK_EDGE_MODERATE, 0));
     TEST_ASSERT_EQUAL(80, ui_clock_margin(10, UI_CLOCK_EDGE_MODERATE, 0));
     TEST_ASSERT_EQUAL(165, ui_clock_margin(10, UI_CLOCK_EDGE_WIDE, 5));  // the outline is the clock's, not the gap's
@@ -151,8 +153,8 @@ static void test_the_distance_to_the_edge_follows_the_size_and_the_setting(void)
     // On the canvas: the outline's outermost pixel is that far in, measured
     // from the two edges a bottom-right clock is against, at every size.
     for (int scale = 1; scale <= 10; scale++) {
-        int gap[3];
-        for (int edge = 0; edge < 3; edge++) {
+        int gap[5];
+        for (int edge = 0; edge < 5; edge++) {
             const ui_clock_style_t style = {.place = UI_CLOCK_BOTTOM_RIGHT, .edge = (ui_clock_edge_t)edge, .scale = scale,
                                             .colour = 0xFFFFFF, .outline_colour = 0x000000, .outline = 2};
             fresh(0);
@@ -166,7 +168,7 @@ static void test_the_distance_to_the_edge_follows_the_size_and_the_setting(void)
             TEST_ASSERT_TRUE(gap[edge] >= margin && gap[edge] <= margin + 2 * scale);
             TEST_ASSERT_TRUE(H - 1 - y1 >= margin);
         }
-        TEST_ASSERT_TRUE(gap[0] < gap[1] && gap[1] < gap[2]);
+        TEST_ASSERT_TRUE(gap[0] < gap[1] && gap[1] < gap[2] && gap[2] < gap[3] && gap[3] < gap[4]);
     }
 }
 

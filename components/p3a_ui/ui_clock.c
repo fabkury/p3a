@@ -19,7 +19,23 @@ void ui_clock_text(int hour, int minute, bool h24, char out[UI_CLOCK_TEXT_LEN])
 
 int32_t ui_clock_margin(int32_t scale, ui_clock_edge_t edge, int32_t outline)
 {
-    const int32_t units = edge == UI_CLOCK_EDGE_NARROW ? 4 : edge == UI_CLOCK_EDGE_WIDE ? 16 : 8;
+    int32_t units = 8;
+    switch (edge) {
+    case UI_CLOCK_EDGE_VERY_NARROW:
+        units = 2;
+        break;
+    case UI_CLOCK_EDGE_NARROW:
+        units = 4;
+        break;
+    case UI_CLOCK_EDGE_WIDE:
+        units = 16;
+        break;
+    case UI_CLOCK_EDGE_VERY_WIDE:
+        units = 24;
+        break;
+    default:
+        break;
+    }
     return (scale < 0 ? 0 : scale) * units + (outline < 0 ? 0 : outline);
 }
 

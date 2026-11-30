@@ -33,7 +33,7 @@
     {"key": "clock_24h", "type": "bool", "default": true, "group": "clock", "label": "24-hour time"},
     {"key": "clock_position", "type": "enum", "default": "top-right", "values": ["top-left", "top", "top-right", "left", "centre", "right", "bottom-left", "bottom", "bottom-right"], "group": "clock", "label": "Position"},
     {"key": "clock_size", "type": "int", "default": 3, "min": 1, "max": 10, "group": "clock", "label": "Size"},
-    {"key": "clock_edge_distance", "type": "enum", "default": "moderate", "values": ["narrow", "moderate", "wide"], "group": "clock", "label": "Distance to edge"},
+    {"key": "clock_edge_distance", "type": "enum", "default": "moderate", "values": ["very-narrow", "narrow", "moderate", "wide", "very-wide"], "group": "clock", "label": "Distance to edge"},
     {"key": "clock_color", "type": "color", "default": "#ffffff", "group": "clock", "label": "Color"},
     {"key": "clock_outline_color", "type": "color", "default": "#000000", "group": "clock", "label": "Outline color"},
     {"key": "clock_outline", "type": "int", "default": 3, "min": 0, "max": 6, "group": "clock", "label": "Outline thickness (0 for none)"},

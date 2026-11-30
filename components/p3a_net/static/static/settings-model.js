@@ -43,7 +43,7 @@ export const PRESENTATION = {
     },
     aspect_max_tenths: { help: '40 is four times as wide as tall (or as tall as wide).' },
     clock_edge_distance: {
-        options: [['narrow', 'Narrow'], ['moderate', 'Moderate'], ['wide', 'Wide']],
+        options: [['very-narrow', 'Very narrow'], ['narrow', 'Narrow'], ['moderate', 'Moderate'], ['wide', 'Wide'], ['very-wide', 'Very wide']],
         help: 'How far the clock keeps from the edge of the screen. The distance grows with the clock’s size.',
     },
     timezone: {

@@ -38,9 +38,11 @@ typedef enum {
 // large clock a fixed way in looks crammed against the edge, a small one
 // adrift.
 typedef enum {
-    UI_CLOCK_EDGE_NARROW = 0,
+    UI_CLOCK_EDGE_VERY_NARROW = 0,
+    UI_CLOCK_EDGE_NARROW,
     UI_CLOCK_EDGE_MODERATE,
     UI_CLOCK_EDGE_WIDE,
+    UI_CLOCK_EDGE_VERY_WIDE,
 } ui_clock_edge_t;
 
 typedef struct {
@@ -58,10 +60,10 @@ typedef struct {
 void ui_clock_text(int hour, int minute, bool h24, char out[UI_CLOCK_TEXT_LEN]);
 
 // The pixels between the screen's edge and the clock's box (its line of
-// text, outline included) at a place on that edge: 4, 8 or 16 of the font's
-// own pixels at the clock's size, so a third, two thirds or four thirds of
-// the line's height. Moderate at size 3 is 24, what every size had before
-// the setting. Anything that is not narrow or wide is moderate.
+// text, outline included) at a place on that edge: 2, 4, 8, 16 or 24 of the
+// font's own pixels at the clock's size, so from a sixth of the line's
+// height to twice it. Moderate at size 3 is 24, what every size had before
+// the setting. Anything that is not one of the five is moderate.
 int32_t ui_clock_margin(int32_t scale, ui_clock_edge_t edge, int32_t outline);
 
 // Draws `text` at the style's place, ui_clock_margin() in from the screen's

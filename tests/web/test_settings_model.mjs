@@ -59,7 +59,8 @@ test('each kind of setting gets its control', () => {
     const position = controlFor(entry('clock_position'));
     assert.deepEqual(position.options[0], ['top-left', 'top-left'], 'a value with no nicer name shows as itself');
     const edge = controlFor(entry('clock_edge_distance'));
-    assert.deepEqual(edge.options, [['narrow', 'Narrow'], ['moderate', 'Moderate'], ['wide', 'Wide']]);
+    assert.deepEqual(edge.options, [['very-narrow', 'Very narrow'], ['narrow', 'Narrow'], ['moderate', 'Moderate'], ['wide', 'Wide'],
+        ['very-wide', 'Very wide']]);
     assert.equal(entry('clock_edge_distance').default, 'moderate');
     const rotation = controlFor(entry('rotation'));
     assert.equal(rotation.kind, 'choices');

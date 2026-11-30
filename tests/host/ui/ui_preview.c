@@ -4,7 +4,7 @@
 //
 //   ui_preview <font> <rotation> screen    <out.bgr> <progress> <title> <text> [hint]
 //   ui_preview <font> <rotation> banner    <out.bgr> <progress> <title> <text> [under.bgr]
-//   ui_preview <font> <rotation> clock     <out.bgr> <place 0-8> <scale> <colour> <outline colour> <outline> <text> <edge 0-2> [under.bgr]
+//   ui_preview <font> <rotation> clock     <out.bgr> <place 0-8> <scale> <colour> <outline colour> <outline> <text> <edge 0-4> [under.bgr]
 //   ui_preview <font> <rotation> icon      <out.bgr> <left 0|1> <file.p3aimg> [under.bgr]
 //   ui_preview <font> <rotation> indicator <out.bgr> <size> <colour> [under.bgr]
 //

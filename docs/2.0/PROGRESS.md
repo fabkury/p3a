@@ -573,6 +573,16 @@ what was verified and at which tier, the commit.
   compares the panel with the workstation's drawing pixel for pixel.
   Release build flashed; on the settings page in Chrome the drop-down
   was read, set to "Wide" (the device then said `wide`) and put back.
+- **Two more, the same day, at Fab's word:** very narrow and very wide,
+  2 and 24 of the font's pixels (6 and 72 pixels at size 3). Host, node,
+  tree checks and the smoke and overlay device tests again (9 pass; the
+  clock case compares all five with the workstation's drawing), release
+  build flashed. The page's drop-down was not opened again: the unit
+  serves the new list, read with curl. An enum setting is stored by its
+  place in the list, so the unit's stored "moderate" read back as
+  "narrow" after the list grew at the front; it was set to moderate
+  again by hand. No device outside the lab has the setting, so nothing
+  migrates, but a list that has shipped must only grow at its end.
 - Not verified: by eye on the panel (M3.5-a covers the clock); the
   device's settings tests (they reset the unit to its defaults, and the
   setting needs no code of its own in the store); the rest of the device

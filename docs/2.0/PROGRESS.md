@@ -564,8 +564,18 @@ what was verified and at which tier, the commit.
   checks pass. Device: release build flashed, the settings page opened
   in Chrome on the dev unit and all its options read; Fab's zone still
   selected.
+- **A glitch it caused, seen by Fab and fixed the same day:** a
+  drop-down is as wide as its longest option, and with the offsets the
+  longest ("Paris, Berlin, Madrid, Rome, Amsterdam (UTC+1, UTC+2 in
+  summer)") made the list wider than its section. Drop-downs now never
+  leave their row (`.setting-select` in `common.css`: `max-width: 100%`,
+  an ellipsis for what does not fit). Measured in Chrome on the dev
+  unit, release build, at a 948 px window: the list ends where its row
+  ends, and so does every other drop-down on the open tab.
 - Not verified: no device test covers the page's drop-down; other
-  browsers.
+  browsers; a phone's width (the window would not be made narrower from
+  here); the drop-downs on the settings page's other tabs and on the
+  other pages, which take the same rule.
 
 ### 2026-11-30: the processing indicator is gone from the first frame of what was asked for
 

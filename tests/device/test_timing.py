@@ -114,6 +114,38 @@ def test_the_trace_reads_out_and_continues_where_it_left_off(api):
     assert all(int(f["seq"]) >= next_seq for f in again)
 
 
+def test_the_trace_says_whose_artwork_is_on_the_panel(api, uart):
+    """The scheduler's mark and its console line: what a soak's analysis lays
+    decode overruns at a source and a format with (host/jitter-lab/artworks.py)."""
+    name = "zz-timing-shown.gif"
+    start = api.get("/api/v2/debug/frames/stats").data["next_seq"]
+    since = uart.mark()
+    body = (CORPUS / "good" / "gif" / "opaque_anim.gif").read_bytes()
+    try:
+        reply = api.call("POST", f"/api/v2/files?name={name}", body, timeout=30)
+        assert reply.status == 200 and reply.data["playing"] is True
+        line = uart.wait_for(r"sched: shown: at=(\d+) source=1 format=2 detail=0 size=\d+x\d+ id=zz-timing-shown\.gif\s*$",
+                             timeout=20, since=since)
+        time.sleep(0.5)
+        _, marks, next_seq = frames_since(api, start)
+        mine = [m for m in marks if m["kind"] == "artwork"]
+        assert mine and int(mine[-1]["arg"]) == 1 | (2 << 8), mine   # a local file, a GIF
+        assert abs(int(mine[-1]["t_us"]) - int(line.group(1))) < 50_000, "the line's time is the mark's"
+        # The swap is marked first: its generation is where the analysis begins the showing.
+        assert any(m["kind"] == "swap" and int(m["seq"]) < int(mine[-1]["seq"]) for m in marks)
+
+        # A picture something else puts on the panel is nobody's artwork.
+        play(api, body)
+        time.sleep(0.5)
+        _, marks, _ = frames_since(api, next_seq)
+        mine = [m for m in marks if m["kind"] == "artwork"]
+        assert mine and int(mine[-1]["arg"]) == 0, mine
+    finally:
+        # Not left on the card: it would play in every soak's channel of the user's own files.
+        api.call("POST", f"/api/v2/test/local?name={name}")
+        api.call("POST", "/api/v2/player/refresh")
+
+
 @pytest.mark.parametrize("label,size,frames,delay_ms,fmt,smooth", [
     ("small GIF, 10 fps, nearest", 64, 12, 100, "gif", False),
     ("240 px GIF, 25 fps, nearest", 240, 16, 40, "gif", False),

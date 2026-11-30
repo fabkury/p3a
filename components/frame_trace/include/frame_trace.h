@@ -62,9 +62,18 @@ typedef enum {
     FT_MARK_SD_READ,        // arg: bytes (link-time wrap of sdmmc_read_sectors, diag builds)
     FT_MARK_FLASH_OP,       // arg: (op<<28)|len, op 1 read 2 write 3 erase (wrap of esp_flash_*)
     FT_MARK_VERIFY,         // lai_verify_run_slice (download_mgr sweep)
+    FT_MARK_ARTWORK,        // arg: FT_ARTWORK_ARG(), whose artwork the frames are from here on (0: nobody's)
     FT_MARK_USER = 32,      // free-form, arg-defined
     FT_MARK_COUNT_ = 48,
 } ft_mark_kind_t;
+
+// What an FT_MARK_ARTWORK mark says of the artwork that reached the panel:
+// its source and format as its record numbers them (p3a_source_t,
+// p3a_format_t) and which of the source's files it is (Giphy's file, Klipy's
+// product; 0 elsewhere). The scheduler writes one each time something is
+// shown; host/jitter-lab/artworks.py reads them, to say whose decode
+// overruns a run's are.
+#define FT_ARTWORK_ARG(source, format, detail)     ((uint32_t)(uint8_t)(source) | ((uint32_t)(uint8_t)(format) << 8) | ((uint32_t)(uint8_t)(detail) << 16))
 
 // Frame flags
 #define FT_FLAG_MAX_SPEED   (1u << 0)   // max-speed playback, no playhead

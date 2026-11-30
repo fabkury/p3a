@@ -92,8 +92,10 @@ dozen ns per record, no allocation and no logging in the hot path.
     late: overrun, out of scope, flagged and excluded from the pass bar).
   - **MARK**, from any task via `frame_trace_mark(kind, phase, arg)`: SD
     read/write spans, flash ops, NVS commits, loader loads, downloads, cache
-    refreshes, verify sweeps, HTTP requests, MQTT receives, swaps, resyncs,
-    slow log calls, provocations, user marks (`ft_mark_kind_t` in
+    refreshes, verify sweeps, HTTP requests, MQTT receives, swaps, the
+    artwork shown (its source and format, for laying decode overruns at
+    them: `host/jitter-lab/README.md`), resyncs, slow log calls,
+    provocations, user marks (`ft_mark_kind_t` in
     `frame_trace.h`).
 - **Stall detector and UART report.** The consumer only posts; a reporter
   task on core 0 at priority 2 prints one `JTR|` block per stall (rate

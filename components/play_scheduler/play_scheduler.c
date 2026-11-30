@@ -21,6 +21,7 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_timer.h"
+#include "frame_trace.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "p3a_blob.h"
@@ -395,12 +396,56 @@ static void tell_deliver(tell_t *t)
     }
 }
 
+// In a build that traces frames: says in the trace, and on the console, whose
+// artwork the frames are from here on, so that a run's late frames can be
+// laid at a source and a format (host/jitter-lab/artworks.py). NULL when
+// what is on the panel is not the scheduler's. Called without the lock.
+#if CONFIG_P3A_FRAME_TRACE
+static void trace_shown(const p3a_record_t *record)
+{
+    if (record == NULL) {
+        frame_trace_mark(FT_MARK_ARTWORK, FT_PHASE_EVENT, 0);
+        return;
+    }
+    char id[P3A_RECORD_FILENAME_LEN + 8];
+    uint8_t detail = 0;
+    switch (record->source) {
+        case P3A_SOURCE_GIPHY:
+            snprintf(id, sizeof(id), "%s", record->identity.giphy.id);
+            detail = record->identity.giphy.file;
+            break;
+        case P3A_SOURCE_KLIPY:
+            snprintf(id, sizeof(id), "%llu", (unsigned long long)record->identity.klipy.id);
+            detail = record->identity.klipy.product;
+            break;
+        case P3A_SOURCE_MUSEUM:
+            snprintf(id, sizeof(id), "%u:%s", (unsigned)record->identity.museum.museum_id, record->identity.museum.iiif_key);
+            break;
+        case P3A_SOURCE_LOCAL:
+            snprintf(id, sizeof(id), "%s", record->identity.local.filename);
+            break;
+        default:
+            snprintf(id, sizeof(id), "%u", (unsigned)record->id32);
+            break;
+    }
+    // The time is the mark's, to the millisecond: the console's line is
+    // matched to the mark by it. The id comes last: a file's name may hold spaces.
+    const int64_t at = esp_timer_get_time();
+    frame_trace_mark(FT_MARK_ARTWORK, FT_PHASE_EVENT, FT_ARTWORK_ARG(record->source, record->format, detail));
+    ESP_LOGI(TAG, "shown: at=%lld source=%u format=%u detail=%u size=%ux%u id=%s", (long long)at, (unsigned)record->source,
+             (unsigned)record->format, (unsigned)detail, (unsigned)record->width, (unsigned)record->height, id);
+}
+#else
+#define trace_shown(record) ((void)0)
+#endif
+
 static void on_shown(uint32_t token, void *ctx)
 {
     (void)ctx;
     if (!(token & OUR_TOKENS)) {
         // Something else put a picture on the panel (a test). The scheduler
         // leaves it there until it is asked for something.
+        trace_shown(NULL);
         tell_t tell;
         LOCK();
         sched->playing = false;
@@ -416,6 +461,10 @@ static void on_shown(uint32_t token, void *ctx)
         return;
     }
     tell_t tell;
+#if CONFIG_P3A_FRAME_TRACE
+    p3a_record_t traced;
+    bool trace = false;
+#endif
     LOCK();
     if (token == sched->pending_token) {
         sched->pending_token = 0;
@@ -443,9 +492,18 @@ static void on_shown(uint32_t token, void *ctx)
         }
         sched_recent_add(&sched->recent, recent_id(&sched->current));
         sched_turn_shown(&sched->turn, sched_now_ms());
+#if CONFIG_P3A_FRAME_TRACE
+        traced = sched->current;
+        trace = true;
+#endif
     }
     tell_prepare(&tell);
     UNLOCK();
+#if CONFIG_P3A_FRAME_TRACE
+    if (trace) {
+        trace_shown(&traced);
+    }
+#endif
     tell_deliver(&tell);
     sched_changed();
 }

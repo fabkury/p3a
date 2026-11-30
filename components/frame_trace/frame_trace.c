@@ -77,6 +77,7 @@ static const char *const s_kind_names[FT_MARK_COUNT_] = {
     [FT_MARK_SD_READ]     = "sd_read",
     [FT_MARK_FLASH_OP]    = "flash_op",
     [FT_MARK_VERIFY]      = "verify",
+    [FT_MARK_ARTWORK]     = "artwork",
     [FT_MARK_USER]        = "user",
 };
 

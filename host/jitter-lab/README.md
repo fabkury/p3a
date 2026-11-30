@@ -39,8 +39,49 @@ both present on the laptop) or PowerShell 7.
 | `pull_frames.py RUN [--every 120] [--hours N] [--once]` | Incremental `GET /api/debug/frames?since=` → `frames.csv`; `stats.jsonl`; `device.jsonl` (`/api/state`, `/api/memory`). Cursor in `pull_state.json`. |
 | `snapshot_settings.py save\|restore\|set\|show RUN` | Redacted settings snapshot before a run; restore of show_fps / max_speed / brightness / rotation / dwell / active playset afterwards. |
 | `analyze.py RUN` | `frames.csv` + `stalls.jsonl` → `report.md` + `summary.json`: lateness percentiles/histogram, stall list with mark attribution and UART task deltas, overrun (out-of-scope) separation. |
+| `soak.py --hours N [--mix work\|stress64] [--format gif\|webp]` | A soak against 2.0, start to report: sets the workload, runs the logger and the puller, analyzes, restores the unit. `--format` asks Giphy and Klipy for that format and lists every channel again. |
+| `artworks.py` | Used by `analyze.py`: lays a run's decode overruns at a source and a format, from the scheduler's `artwork` marks and its `shown:` console lines. See "Whose the decode overruns are" below. `test_artworks.py` is its test. |
 | `soak.ps1 -Start/-Status/-Stop -Run RUN` | Detached logger + puller (survive the agent session), pids in `pids.json`; `-Stop` does a final pull and runs `analyze.py`. |
 | `find_port.ps1` | Read-only COM probe. **Resets the board.** Last resort. |
+
+## Whose the decode overruns are
+
+A frame the decoder could not finish in time is acceptable when nothing
+faster exists. Giphy and Klipy give most artworks as GIF and as WebP, and
+GIF decodes much faster, so the rule is: **a WebP from Giphy or Klipy is an
+avoidable overrun; every other overrun is acceptable.**
+
+In a build that traces, the scheduler writes an `artwork` mark each time an
+artwork reaches the panel (source, format, and which of the source's files)
+and a console line `sched: shown: at=<us> source= format= detail= size= id=`
+that names it. `analyze.py` gives every frame to the showing it belongs to
+and adds a section to `report.md`, "Decode overruns by source and format",
+and a `decode` object to `summary.json`:
+
+- per class (`giphy webp`, `makapix webp`, ...): showings, frames, overruns
+  (the existing count: 50 ms late or more, explained by the producer),
+  frames **behind** (the producer finished after the frame's time,
+  `ready_margin_us < 0`, with a producer time normal for the artwork), the
+  **time lost** (the lateness of those frames, which the renderer never
+  takes back: it is how much slower the artwork played) and the showings
+  that lost 5% or more of their time;
+- the avoidable share of each of those. The one to quote is the share of
+  the time lost: few frames of a slow artwork are ever 50 ms late, because
+  the renderer times each frame from the one before (REBASED);
+- the artworks that lost the most time, by id.
+
+Both formats default to GIF, so on the unit's own settings the avoidable
+class holds only Klipy's fallbacks (a WebP where Klipy has no GIF). The
+study is two runs:
+
+```powershell
+python host/p3a-lab/lab.py flash trace
+python host/jitter-lab/soak.py --hours 3                 # what a unit plays as shipped
+python host/jitter-lab/soak.py --hours 3 --format webp   # what it plays when asked for WebP
+```
+
+A run made by firmware older than the mark says so in its report and
+counts nothing by class.
 
 ## Device endpoints added by the diag build (`CONFIG_P3A_FRAME_TRACE`)
 

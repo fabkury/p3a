@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) Fab's to start: the two soaks that say what part of the decode overruns is avoidable (`host/jitter-lab/README.md`, "Whose the decode overruns are") |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the clock's distance to the edge as a setting. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 4, and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the artwork mark's change in the tree (which a release build does not carry). Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 4, and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -548,6 +548,60 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the trace says whose artwork is on the panel, and the analysis says whose the decode overruns are
+
+- **Asked for by Fab.** A decode overrun is acceptable only when nothing
+  faster exists. Giphy and Klipy give GIF and WebP, and GIF decodes much
+  faster, so the rule is: a WebP from Giphy or Klipy is an avoidable
+  overrun, every other is acceptable. The question is what part of p3a's
+  overruns is avoidable. Fab's answers: tooling only (the soaks are his
+  to start), the console line in trace builds only, and both measures.
+- **The trace could not say.** A frame carried the renderer's generation
+  and nothing said which artwork that was; 2.0 logged nothing on a swap.
+- **A mark and a line, in builds that trace.** When an artwork reaches
+  the panel the scheduler writes `FT_MARK_ARTWORK` (source, format, and
+  the source's own file number, packed by `FT_ARTWORK_ARG`) and logs
+  `sched: shown: at=<us> source= format= detail= size= id=`. A picture
+  that is not the scheduler's writes the mark with 0. A release build
+  carries neither (`trace_shown` in `play_scheduler.c`).
+- **`host/jitter-lab/artworks.py`** (pure, used by `analyze.py`) gives
+  each frame to its showing, by the generation of the swap before the
+  mark, and counts by source and format: the overruns as before (50 ms
+  late or more) and every frame the producer finished after its time,
+  whose lateness is time the artwork lost for good. The second measure
+  is the one that sees a slow artwork: the renderer times each frame
+  from the one before (REBASED), so few of its frames are 50 ms late.
+  The report gains "Decode overruns by source and format", with the
+  avoidable share of each measure and the slowest artworks by id;
+  `summary.json` gains `decode`.
+- **`soak.py --format gif|webp`** asks Giphy and Klipy for a format,
+  lists every channel again, and puts the two settings back. `soak.py`
+  now refuses a build with the test hooks: they hold the artwork on the
+  panel (`p3a_test_sched_start`), so such a run measures nothing. A run
+  of seven minutes on the trace-test build showed it: 8 frames.
+- Tested. Host: `test_artworks.py`, 17 cases, added to CI (the numbers are compared with `p3a_record.h` and the
+  mark's packing with `frame_trace.h`); the 45 host programs and the
+  tree checks pass. The analyzer run again on RUN-20261128-01 gives the
+  same summary as before plus the new object. Builds: release (with its
+  checks), trace, trace-test. Device (trace-test build): smoke and
+  timing, 13 cases, one new: an uploaded GIF gives the mark, the line
+  with the mark's time, and a swap before it; a test's own picture
+  gives 0. In the first run the lossless WebP case had one frame 800 ms
+  late (producer 936 ms, just after the flash); alone it passed, and it
+  is not explained. Soak: none. End to end on the trace build,
+  RUN-20261130-02, nine minutes: 14 showings, all named.
+- **What those nine minutes say, as a first look and no more.** The dev
+  unit's Klipy format is WebP. Klipy's WebP: 4 showings, all slow, 90 s
+  lost of 96 s of play (about half speed), all 888 overruns of the run.
+  Giphy's GIF: 12 s lost, nearly all in one 450x450 file. The avoidable
+  share of the time lost was 88%. Over the 27 hours of RUN-20261128-01,
+  made before the mark, 166,000 of 880,000 frames were behind and an
+  hour was lost of 18.3 of play, with no way to say whose.
+- Seen and not followed: in that run four showings stayed 60 or 90 s at
+  a 30 s dwell, one of them a 36x28 GIF from the card.
+- Dev unit: the release build again, "Work mix" active, settings as
+  they were, still registered. The test's file is removed from the card.
 
 ### 2026-11-30: the clock's distance to the edge is a setting, and follows its size
 

@@ -195,6 +195,12 @@ Landed with the final merge of `feat/jitter` (`f65f1dd4`, 2026-08-30):
   seen again after fix 7/7b.
 - The exact hardware reason a CMD13 storm slows both cores stays open; the
   fix does not depend on it.
+- **Whose the decode overruns are** (tooling of 2026-11-30, no run made
+  with it yet). A decode overrun is out of scope only when nothing faster
+  exists: a WebP from Giphy or Klipy is avoidable, because the same artwork
+  comes as a GIF. The trace now marks the artwork shown and `analyze.py`
+  reports overruns by source and format (`host/jitter-lab/README.md`,
+  "Whose the decode overruns are").
 - Phase 4 leftover: a `cpu0_critical` provoke (H6) was never built; H6 is
   glass-only and Fab's eyes are the detector.
 

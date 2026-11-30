@@ -23,6 +23,9 @@ Attribution: for every stall, marks whose [begin,end] overlaps
 [present - lateness - window, present] are listed; kinds are scored by how often
 they co-occur vs. their base rate. Also joins UART JTR| reports (task run-time
 deltas) by nearest seq.
+
+Decode overruns are then laid at a source and a format (artworks.py): a WebP
+from Giphy or Klipy is avoidable, the rest acceptable.
 """
 import argparse
 import csv
@@ -31,6 +34,8 @@ import statistics
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+import artworks
 
 HERE = Path(__file__).resolve().parent
 VSYNC_US = 16667
@@ -120,6 +125,21 @@ def pair_marks(marks):
     return intervals
 
 
+def formats_asked(run_dir: Path):
+    """The formats Giphy and Klipy were asked for during the run: what soak.py
+    set, else what the unit had before it. None when the run does not say."""
+    asked = {}
+    try:
+        before = json.loads((run_dir / "before.json").read_text(encoding="utf-8"))["settings"]
+        asked = {"giphy": before["giphy_format"], "klipy": before["klipy_format"]}
+        fmt = json.loads((run_dir / "run.json").read_text(encoding="utf-8")).get("format")
+        if fmt:
+            asked = {"giphy": fmt, "klipy": fmt}
+    except (OSError, KeyError, ValueError, TypeError):
+        pass
+    return asked or None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
@@ -137,7 +157,7 @@ def main():
         return 1
     frames, marks = load_rows(run_dir)
     epochs = sorted({f["ep"] for f in frames})
-    intervals = pair_marks(marks)
+    intervals = pair_marks([m for m in marks if m["kind"] != "artwork"])   # it comes with every swap: no news for a stall
     stall_us, warn_us, window_us = a.stall_ms * 1000, a.warn_ms * 1000, int(a.window_s * 1e6)
 
     stills = [f for f in frames if (f["flags"] & FLAG_RESYNCED) and f["decode"] == 0 and f["upscale"] == 0
@@ -160,6 +180,8 @@ def main():
         norm = med_gen.get(f["gen"], 0)
         anomalous = f["produce"] >= max(3 * norm, norm + f["dur"] * 1000)
         is_overrun = f["margin"] < 0 and (-f["margin"] >= f["late"] - VSYNC_US) and not anomalous
+        f["starved"] = anomalous
+        f["overrun"] = is_overrun and f["late"] >= warn_us
         if is_overrun and f["late"] >= warn_us:
             overrun.append(f)
         elif f["late"] >= stall_us:
@@ -173,6 +195,13 @@ def main():
         ts = [f["t"] for f in frames if f["ep"] == ep]
         if len(ts) > 1:
             span_s += (max(ts) - min(ts)) / 1e6
+
+    # ---- whose the decode overruns are
+    shows = artworks.showings(marks, EPOCH_GEN, EPOCH_T_US)
+    artworks.assign(frames, shows)
+    uart = run_dir / "uart.log"
+    named = artworks.name_showings(shows, artworks.console_lines(uart.read_text(encoding="utf-8", errors="replace"))) if uart.exists() else 0
+    decode = artworks.tally(valid, shows)
 
     # ---- attribution
     kind_base = Counter(i["kind"] for i in intervals)
@@ -301,6 +330,8 @@ def main():
         gens = Counter(f["gen"] for f in overrun)
         w(f"- by generation (artwork epoch): {dict(gens.most_common(10))}\n")
 
+    out += artworks.report(decode, shows, named, a.warn_ms, formats_asked(run_dir))
+
     # ---- producer anomalies: produce_us >= 3x the generation median. These are
     # the raw events behind stalls (the 3-buffer slack hides some from the
     # lateness metric) and give many more samples for attribution.
@@ -361,6 +392,7 @@ def main():
         "lateness_p99_us": pct(lat_sorted, 0.99) if lat_sorted else 0,
         "lateness_max_us": lat_sorted[-1] if lat_sorted else 0,
         "attribution": dict(kind_hits.most_common()),
+        "decode": artworks.summary(decode, shows),
     }
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps(summary))

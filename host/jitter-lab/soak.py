@@ -4,7 +4,7 @@
 log the UART, pull the frame trace, then analyze (docs/2.0/TESTING.md, T5).
 
     python host/p3a-lab/lab.py flash trace          # a build that traces; keeps the unit's Wi-Fi
-    python host/jitter-lab/soak.py --hours 3 [--mix work|stress64] [--note "..."]
+    python host/jitter-lab/soak.py --hours 3 [--mix work|stress64] [--format gif|webp] [--note "..."]
 
 It replaces soak.ps1, stress.py's set-up and snapshot_settings.py, which
 speak 1.x's API. The pieces that already speak 2.x do the work:
@@ -30,6 +30,12 @@ The mixes:
   stress64  64 channels across every source: the playset shape that
             livelocked 1.x's SD card under memory pressure. For the memory
             soak, not for the jitter pass bar.
+
+With --format, Giphy and Klipy are asked for that format and every channel
+is listed again at the start, for the study of whose decode overruns a run's
+are (artworks.py). Without it the unit's own two settings stand. The files
+of the other format already on the card are no longer listed and stop
+playing; the new ones play as they are downloaded.
 
 Run data stays in host/jitter-lab/runs/<RUN>/ (not tracked).
 """
@@ -115,6 +121,7 @@ def main() -> int:
     ap.add_argument("--mix", choices=sorted(MIXES), default="work")
     ap.add_argument("--host", default=f"http://{EXPECTED_HOSTNAME}.local")
     ap.add_argument("--every", type=float, default=120.0, help="seconds between pulls of the frame ring")
+    ap.add_argument("--format", choices=("gif", "webp"), help="ask Giphy and Klipy for this format, and list every channel again")
     ap.add_argument("--note", default="")
     ap.add_argument("--keep", action="store_true", help="leave the workload on the unit afterwards")
     a = ap.parse_args()
@@ -135,7 +142,9 @@ def main() -> int:
     if probe.status_code != 200:
         raise SystemExit("this build does not trace: flash one that does (python host/p3a-lab/lab.py flash trace)")
     if requests.get(dev.host + "/api/v2/test/log", timeout=15).status_code == 200:
-        print("note: this build has the test hooks; the pass bar is measured on a build that only adds the trace")
+        # The hooks stop the device from moving on by itself (p3a_test_sched_start): one artwork for the whole run.
+        raise SystemExit("this build has the test hooks, which hold the artwork on the panel: a soak of it measures nothing. "
+                         "Flash the build that only adds the trace (python host/p3a-lab/lab.py flash trace)")
 
     run = new_run_id()
     run_dir = HERE / "runs" / run
@@ -148,11 +157,14 @@ def main() -> int:
                                          encoding="utf-8")
     keys = lab.load_secrets().get("api_keys", {})
     wanted = {setting: keys[name] for name, setting in KEY_SETTINGS.items() if keys.get(name)}
-    changed = dev.call("PATCH", "/api/v2/settings", {**wanted, "dwell_s": 30})["changed"]
+    formats = {"giphy_format": a.format, "klipy_format": a.format} if a.format else {}
+    changed = dev.call("PATCH", "/api/v2/settings", {**wanted, **formats, "dwell_s": 30})["changed"]
     playset = MIXES[a.mix]()
     dev.call("PUT", "/api/v2/player/playset", playset)
+    if a.format:
+        dev.call("POST", "/api/v2/player/refresh")
     meta = {"run": run, "started": dt.datetime.now().isoformat(timespec="seconds"), "hours": a.hours, "mix": a.mix,
-            "channels": len(playset["channels"]), "note": a.note, "firmware": status["version"], "built": status["built"],
+            "channels": len(playset["channels"]), "format": a.format, "note": a.note, "firmware": status["version"], "built": status["built"],
             "keys_set": sorted(wanted), "settings_changed": [c for c in changed if not c.endswith("_api_key")]}
     (run_dir / "run.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(f"{run}: {a.mix} mix, {len(playset['channels'])} channels, {a.hours} h, firmware {status['version']}", flush=True)
@@ -182,7 +194,7 @@ def main() -> int:
         if not a.keep:
             try:
                 dev.call("PUT", "/api/v2/player/playset", before_playset)
-                dev.call("PATCH", "/api/v2/settings", {"dwell_s": before_settings["dwell_s"]})
+                dev.call("PATCH", "/api/v2/settings", {k: before_settings[k] for k in ("dwell_s", *formats)})
             except (SystemExit, requests.RequestException) as why:
                 print(f"could not restore the unit: {why}")
 

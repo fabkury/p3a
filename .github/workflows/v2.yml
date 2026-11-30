@@ -39,7 +39,7 @@ jobs:
       - name: Lab unit tests
         run: |
           python3 -m pip install --quiet pyserial pytest
-          python3 -m pytest -q host/p3a-lab/test_lab.py
+          python3 -m pytest -q host/p3a-lab/test_lab.py host/jitter-lab/test_artworks.py
 
   host-tests:
     name: Host tests (ASan, UBSan)

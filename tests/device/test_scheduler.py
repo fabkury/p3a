@@ -148,6 +148,21 @@ def test_back_walks_the_history_and_next_walks_forward_again(rig):
     assert rig.on_panel() == tuple(FILES[present][1:])
 
 
+def test_the_processing_indicator_is_gone_from_the_first_frame_of_what_was_asked_for(rig):
+    """The mark says "I heard you" over the artwork that is leaving. Word that the new one is shown comes
+    after its first frame is drawn, so the overlay must find out by itself: the mark is never drawn over
+    the artwork a person asked for."""
+    rig.uart.command("settings set", {"indicator_enabled": True, "indicator_size": 64})
+    held_back = rig.uart.command("ui indicator")["held_back"]
+    for _ in range(8):
+        rig.step("next")
+        time.sleep(0.3)  # the UI has heard by now: a mark drawn late would have been drawn
+        token = rig.api.get("/api/v2/test/play").data["token"]
+        assert token != 0 and rig.uart.command("ui indicator")["token"] != token,             "the mark was drawn over the artwork that was asked for"
+    # And it was the overlay's doing: on some of those first frames the UI's last word was still "busy".
+    assert rig.uart.command("ui indicator")["held_back"] > held_back
+
+
 def test_an_artwork_that_fails_costs_nothing_and_leaves_the_last_one_playing(rig):
     before = rig.status()
     playing, panel = before["current"], rig.on_panel()

@@ -17,6 +17,10 @@
 // !ui credit                           the artwork (the player's token) a source's mark was
 //                                      last drawn under, and which draw of it was the
 //                                      first to have the mark (1: its first frame)
+// !ui indicator                        the artwork (the player's token) the blue
+//                                      processing indicator was last drawn over, and on
+//                                      how many frames it was held back because the
+//                                      artwork waited for was already on them
 //
 // The numbers are p3a_screen_t and p3a_notice_t. What is then on the screen
 // is read from GET /api/v2/ui.
@@ -99,6 +103,14 @@ static void cmd_ui(const char *args)
         p3a_ui_credit_get_status(&st);
         char reply[64];
         snprintf(reply, sizeof(reply), "{\"token\":%u,\"first_draw\":%u}", (unsigned)st.token, (unsigned)st.first_draw);
+        p3a_test_reply_ok(reply);
+        return;
+    }
+    if (strcmp(args, "indicator") == 0) {
+        p3a_ui_indicator_status_t st;
+        p3a_ui_indicator_get_status(&st);
+        char reply[64];
+        snprintf(reply, sizeof(reply), "{\"token\":%u,\"held_back\":%u}", (unsigned)st.token, (unsigned)st.held_back);
         p3a_test_reply_ok(reply);
         return;
     }

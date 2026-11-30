@@ -48,6 +48,9 @@ static esp_timer_handle_t s_tick;
 // Whose artwork each request is, for the display's task. Not in `sched`:
 // it is read without the lock, and before the scheduler has started.
 static sched_asked_t s_asked;
+// The request a person is waiting to see, for the display's task too: 0
+// when the last request made was the device's own.
+static _Atomic uint32_t s_awaited;
 
 int64_t sched_now_ms(void)
 {
@@ -102,6 +105,11 @@ static esp_err_t request(turn_kind_t kind, const p3a_record_t *record, uint32_t 
     animation_player_status_t on_panel;
     animation_player_get_status(&on_panel);
     sched_asked_note(&s_asked, req.token, record->source, on_panel.token);
+    // And before the call for the same reason: the processing indicator
+    // must be gone from that frame. Every request of a person's turn passes
+    // here (a retry, another pick after one passed over), so this is never
+    // the token of an attempt already given up.
+    atomic_store(&s_awaited, sched->turn.busy && sched->turn.origin != SCHED_TURN_AUTO ? req.token : 0);
     err = animation_player_play(&req);
     if (err != ESP_OK) {
         sched->pending_token = 0;
@@ -743,6 +751,11 @@ bool play_scheduler_current(p3a_record_t *out)
 int play_scheduler_source_of(uint32_t token)
 {
     return sched_asked_source(&s_asked, token);
+}
+
+uint32_t play_scheduler_awaited(void)
+{
+    return atomic_load(&s_awaited);
 }
 
 void play_scheduler_get_playset(playset_t *out)

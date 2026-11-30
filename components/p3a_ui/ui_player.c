@@ -118,3 +118,11 @@ ui_indicator_show_t ui_indicator_now(const ui_indicator_t *indicator, int64_t no
     }
     return now_ms < indicator->failed_until_ms ? UI_INDICATOR_FAILED : UI_INDICATOR_OFF;
 }
+
+ui_indicator_show_t ui_indicator_on_frame(ui_indicator_show_t show, uint32_t on_panel, uint32_t awaited)
+{
+    if (show == UI_INDICATOR_BUSY && awaited != 0 && on_panel == awaited) {
+        return UI_INDICATOR_OFF;
+    }
+    return show;
+}

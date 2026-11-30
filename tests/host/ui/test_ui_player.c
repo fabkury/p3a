@@ -152,6 +152,28 @@ static void test_the_indicator_is_busy_while_a_person_waits_and_red_briefly_afte
     TEST_ASSERT_EQUAL(UI_INDICATOR_OFF, ui_indicator_now(&ind, 9800));
 }
 
+// What the player last said lags the panel by a frame or more: the frame
+// itself settles whether the wait is over.
+static void test_the_indicator_is_gone_from_the_first_frame_of_what_was_asked_for(void)
+{
+    const uint32_t old = 0x80000007u, wanted = 0x80000008u;
+    // Still the artwork from before: the mark stays.
+    TEST_ASSERT_EQUAL(UI_INDICATOR_BUSY, ui_indicator_on_frame(UI_INDICATOR_BUSY, old, wanted));
+    // What was asked for is on this frame, and the player has not said so yet.
+    TEST_ASSERT_EQUAL(UI_INDICATOR_OFF, ui_indicator_on_frame(UI_INDICATOR_BUSY, wanted, wanted));
+    // A second tap while the first one's artwork is up: that one is waited for no longer.
+    TEST_ASSERT_EQUAL(UI_INDICATOR_BUSY, ui_indicator_on_frame(UI_INDICATOR_BUSY, wanted, wanted + 1));
+    // Nothing on the panel and nobody waited for: two zeros are not a match.
+    TEST_ASSERT_EQUAL(UI_INDICATOR_BUSY, ui_indicator_on_frame(UI_INDICATOR_BUSY, 0, 0));
+    TEST_ASSERT_EQUAL(UI_INDICATOR_BUSY, ui_indicator_on_frame(UI_INDICATOR_BUSY, 0, wanted));
+    // A picture that is not the scheduler's (a test's) is nobody's wait.
+    TEST_ASSERT_EQUAL(UI_INDICATOR_BUSY, ui_indicator_on_frame(UI_INDICATOR_BUSY, 5, wanted));
+    // The red mark and no mark are left as they are.
+    TEST_ASSERT_EQUAL(UI_INDICATOR_FAILED, ui_indicator_on_frame(UI_INDICATOR_FAILED, wanted, wanted));
+    TEST_ASSERT_EQUAL(UI_INDICATOR_OFF, ui_indicator_on_frame(UI_INDICATOR_OFF, old, wanted));
+    TEST_ASSERT_EQUAL(UI_INDICATOR_OFF, ui_indicator_on_frame(UI_INDICATOR_OFF, wanted, wanted));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -162,5 +184,6 @@ int main(void)
     RUN_TEST(test_a_sources_trouble_is_said_over_the_artwork_by_name);
     RUN_TEST(test_a_failed_request_is_put_in_plain_words);
     RUN_TEST(test_the_indicator_is_busy_while_a_person_waits_and_red_briefly_after_a_failure);
+    RUN_TEST(test_the_indicator_is_gone_from_the_first_frame_of_what_was_asked_for);
     return UNITY_END();
 }

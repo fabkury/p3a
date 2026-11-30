@@ -27,6 +27,7 @@
 #include "ui_credit.h"
 #include "ui_draw.h"
 #include "ui_internal.h"
+#include "ui_player.h"
 
 static const char *TAG = "ui";
 
@@ -57,6 +58,10 @@ static atomic_bool s_credit_on;
 // many times that artwork had been drawn when its credit first was: 1 when
 // the mark was there from the first frame.
 static _Atomic uint32_t s_credit_token, s_credit_first_draw;
+// The artwork the blue indicator was last drawn over (the player's token),
+// and on how many frames it was held back because what was waited for was
+// on them. See p3a_ui_indicator_get_status().
+static _Atomic uint32_t s_indicator_token, s_indicator_held_back;
 // An icon per corner and when it goes, in milliseconds since boot.
 static atomic_int s_icon[P3A_ICON_PLACES];
 static _Atomic int64_t s_icon_until_ms[P3A_ICON_PLACES];
@@ -125,9 +130,12 @@ static void draw_banner(uint8_t *buffer, void *ctx)
     // job runs after the player's report, which follows the artwork's first
     // frame, and the mark must be on that frame.
     const ui_colour_t ground = atomic_load(&s_ground);
-    if (atomic_load(&s_credit_on)) {
-        animation_player_status_t player;
+    const int told = atomic_load(&s_indicator);
+    animation_player_status_t player = {0};
+    if (atomic_load(&s_credit_on) || told == UI_INDICATOR_BUSY) {
         animation_player_get_status(&player);
+    }
+    if (atomic_load(&s_credit_on)) {
         const int source = play_scheduler_source_of(player.token);
         const p3a_source_ops_t *credited = source >= 0 ? p3a_source_get((uint8_t)source) : NULL;  // its table lives for good
         const uint8_t *credit = NULL, *credit_end = NULL;
@@ -192,11 +200,23 @@ static void draw_banner(uint8_t *buffer, void *ctx)
     }
     // Last, so that it is seen over a notice's band: the band says why
     // something failed, the indicator that something was asked for.
-    const int indicator = atomic_load(&s_indicator), size = atomic_load(&s_indicator_size);
-    if (indicator != 0 && size > 0) {
+    //
+    // What `s_indicator` says comes from a job that runs on the player's
+    // report, which follows the first frame of what was asked for. That
+    // frame must already be without the mark, so this frame is asked which
+    // artwork it shows, as for the source's mark above.
+    const int indicator = (int)ui_indicator_on_frame((ui_indicator_show_t)told, player.token, play_scheduler_awaited());
+    const int size = atomic_load(&s_indicator_size);
+    if (indicator != told) {
+        atomic_fetch_add(&s_indicator_held_back, 1);
+    }
+    if (indicator != UI_INDICATOR_OFF && size > 0) {
         ui_canvas_t corner;
         canvas_for(buffer, &corner);
-        ui_draw_indicator(&corner, size, indicator == 1 ? 0x2090FF : 0xFF3030);
+        ui_draw_indicator(&corner, size, indicator == UI_INDICATOR_BUSY ? 0x2090FF : 0xFF3030);
+        if (indicator == UI_INDICATOR_BUSY) {
+            atomic_store(&s_indicator_token, player.token);
+        }
     }
 }
 
@@ -233,6 +253,12 @@ void p3a_ui_credit_get_status(p3a_ui_credit_status_t *out)
 {
     out->token = atomic_load(&s_credit_token);
     out->first_draw = atomic_load(&s_credit_first_draw);
+}
+
+void p3a_ui_indicator_get_status(p3a_ui_indicator_status_t *out)
+{
+    out->token = atomic_load(&s_indicator_token);
+    out->held_back = atomic_load(&s_indicator_held_back);
 }
 
 void ui_display_set_indicator(int show)

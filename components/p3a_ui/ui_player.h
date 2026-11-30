@@ -91,6 +91,15 @@ void ui_indicator_update(ui_indicator_t *indicator, const ui_player_facts_t *fac
 // What to draw now.
 ui_indicator_show_t ui_indicator_now(const ui_indicator_t *indicator, int64_t now_ms);
 
+// What to draw on one frame. `show` is what the player's state last said,
+// and it lags: word that what was asked for is on the panel comes after
+// that artwork's first frame is drawn. So the frame is asked too: `on_panel`
+// is the request whose artwork this frame shows and `awaited` the request
+// the person is waiting to see (0 for none, either). Once that artwork is
+// on the frame the wait is over, whatever `show` still says. The red mark
+// is not held back: it speaks of a request that never reached the panel.
+ui_indicator_show_t ui_indicator_on_frame(ui_indicator_show_t show, uint32_t on_panel, uint32_t awaited);
+
 #define UI_INDICATOR_FAILED_MS     3000
 #define UI_PLAYER_PROBLEM_TTL_MS   8000
 #define UI_PLAYER_LOADING_AFTER_MS 1500  // how long the panel may be dark before "getting ready" is said

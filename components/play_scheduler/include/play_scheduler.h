@@ -158,6 +158,14 @@ bool play_scheduler_current(p3a_record_t *out);
 // still names the one before. Waits for nothing: for the display's task.
 int play_scheduler_source_of(uint32_t token);
 
+// The token of the request a person asked for and is waiting to see (next,
+// back, "show this"), or 0 when the last request made was the device's own.
+// It goes on naming that request after it is shown, until another request
+// is made. Set before the request is made, so it holds for the artwork's
+// first frame, when the status still says `asked`. Waits for nothing: for
+// the display's task.
+uint32_t play_scheduler_awaited(void);
+
 // A copy of the active playset.
 void play_scheduler_get_playset(playset_t *out);
 

@@ -81,6 +81,15 @@ typedef struct {
 } p3a_ui_credit_status_t;
 void p3a_ui_credit_get_status(p3a_ui_credit_status_t *out);
 
+// The processing indicator, as drawn: it must be gone from the first frame
+// of what a person asked for.
+typedef struct {
+    uint32_t token;      // the artwork its blue mark was last drawn over: the player's token; 0 before the first
+    uint32_t held_back;  // frames since boot on which the mark was due by the player's last word and was not
+                         // drawn, because the artwork waited for was on them
+} p3a_ui_indicator_status_t;
+void p3a_ui_indicator_get_status(p3a_ui_indicator_status_t *out);
+
 // The boot animations by name, for the `intro_animation` setting's choices.
 int p3a_ui_intro_count(void);
 const char *p3a_ui_intro_name(int index);  // NULL past the end

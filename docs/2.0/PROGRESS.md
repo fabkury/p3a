@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-30 with the mark drawn from an artwork's first frame and the test command `ui credit`. On the former LAN as `p3a-fab.local`, registered with Makapix Club and connected, the clock on and the time zone set as Fab had them |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the processing indicator gone from the first frame of what was asked for. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is off and the time zone is `UTC0`: that is how this session found them, not as Fab had set them (an earlier run of the overlay tests turns the clock off when it finishes) |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -548,6 +548,37 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the processing indicator is gone from the first frame of what was asked for
+
+- **Found by Fab's eye:** after a tap the blue mark stayed over the new
+  artwork for a moment. 1.x took it off with the old artwork. The mark
+  followed the scheduler's `asked`, which ends on the player's "shown"
+  report: that report comes after the new artwork's first frame, and
+  after the previous artwork is unloaded, and the UI hears of it through
+  an event and a job.
+- **Fixed, the way the source's mark was.** The overlay asks of the frame
+  it is drawing: the player says which request is on the panel, the
+  scheduler says which request a person is waiting to see
+  (`play_scheduler_awaited()`, an atomic written before every request of
+  a person's turn, a retry or a second pick included), and when they are
+  the same the blue mark is not drawn, whatever the UI's last word was
+  (`ui_indicator_on_frame()`, pure). The red mark is untouched. Nothing
+  in `animation_player` or in the renderer's timing code changed.
+- Tested. Host: one new case in `test_ui_player` (45 programs pass, with
+  MinGW and in WSL under the sanitizers). Tree checks pass. Device (test
+  build, flashed): the smoke, scheduler and overlay tests, 15 cases
+  pass. The new scheduler case steps "next" eight times and reads,
+  through a new test command (`ui indicator`), that the blue mark was
+  never drawn over the artwork asked for, and that on some of those
+  first frames the overlay did hold it back (so the lag is real and the
+  rule is what removed it). Release build made, its checks pass.
+- Not verified: by eye on the panel (Fab's, who saw the fault); the trace
+  build, frame timing, and the rest of the device suite; "show this" and
+  "back" on the device (the same code path as "next"; only "next" is
+  stepped).
+- The dev unit was left on the release build, with the playset it had
+  ("Work mix") made active again and its settings as found.
 
 ### 2026-11-30: a source's mark is there from its artwork's first frame
 

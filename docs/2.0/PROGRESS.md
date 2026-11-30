@@ -166,6 +166,10 @@ Open:
   usable SD card" screen needs the card taken out: power off, remove it,
   power on, tap "Format this card" (it should say no card was found), then
   put the card back.
+  And the setup screen, next time the unit is in setup (`p3a-setup` on
+  the air): the panel should name the network to join and give both
+  addresses, and say when something has joined. No test can read it,
+  because the API is not reachable from the LAN then.
 - **M3.4-a, real fingers.** With something playing: tap the right half
   (next), the left half (back); hold a finger still for a little over two
   seconds (the information screen; the same again closes it); turn two

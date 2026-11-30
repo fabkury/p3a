@@ -40,6 +40,8 @@ def test_a_session_takes_the_card_and_ends_in_a_restart(bring_up):
     # Nothing writes to it either, and each refusal says why.
     api.call("POST", "/api/v2/files?name=zz-usb-2.png", PNG).error(409, "CARD_IN_USE")
     api.call("POST", "/api/v2/player/next").error(409, "CARD_IN_USE")
+    api.call("POST", "/api/v2/player/show", {"url": "https://www.gstatic.com/webp/gallery/1.webp"}).error(409, "CARD_IN_USE")
+    api.call("POST", "/api/v2/update/install").error(409, "CARD_IN_USE")  # an install wants the card left alone too
     reply = api.call("PUT", "/api/v2/playsets/zz-usb", {"channels": [{"source": "local"}]})
     assert reply.status >= 400, "a playset is not saved onto a card the computer owns"
     # Gestures do nothing under this screen.

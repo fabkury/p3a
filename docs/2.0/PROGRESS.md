@@ -9,8 +9,8 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 23 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) What nobody has clicked or tested, listed at the top of `PARITY.md`: in Chrome, a large JPEG uploaded from the home page, the show-URL box, the settings page's logo section; tests for the stale-index sweep and for show URL refused during a USB session; and removing the dev unit's Makapix registration for real, by the API and by the settings page's button, with `lab.py nvs restore` after each (Fab said yes on 2026-11-28; take a fresh `lab.py nvs save registered` first, and check `registered` and the link afterwards). (2) The SD read timeout of the long soak (one in 27 hours, session entry of 2026-11-29): find out what it was. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Current milestone | Phase 6: M6.2 (parity: 19 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Next action | (1) The SD read timeout of the long soak (one in 27 hours, session entry of 2026-11-29): find out what it was. (2) The tests nobody has written, listed at the top of `PARITY.md`: the stale-index sweep, the bar while a URL is fetched, offsets on museum and pinned listings, the clearing of the restart counters. (3) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (4) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (5) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4 |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -61,7 +61,7 @@ reopened (why).
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action) |
-| M6.2 Parity audit | in progress. Re-audited 2026-11-28: 131 rows ticked, 23 open, and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
+| M6.2 Parity audit | in progress. 135 rows ticked, 19 open (2026-11-29), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
 
@@ -552,6 +552,35 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-29: what was never clicked, clicked; the registration removed and put back
+
+After the soak the unit has the test build again, with the clock and
+the time zone set as Fab had them.
+
+- **Removing a Makapix registration, for real** (Fab's leave of
+  2026-11-28), after a fresh `lab.py nvs save registered`. Over the API:
+  `DELETE /api/v2/makapix` answered ok, the unit said not registered,
+  `last_result` "unregistered", no link; a second call was refused
+  (NOT_REGISTERED). From the settings page in Chrome: the button asks
+  first, then the tab shows "Not registered" and offers to register.
+  After each, `lab.py nvs restore registered`: registered, the link
+  connected. The unit ends registered.
+- **The JPEG shrink**, in Chrome: a 3000 by 2000 JPEG made in the page
+  and given to the file input left as `zz-shrink.png`, 25 KB, and played
+  at once.
+- **The show-URL box**, in Chrome: an address typed, Show clicked, the
+  picture fetched and on the screen, the box emptied.
+- **The logo section** of the settings page is there with its switch,
+  between Playback and Advanced.
+- **`test_usb.py`** now also asks for a URL to be shown and for an
+  update to be installed while a computer has the card: both refused
+  (CARD_IN_USE). Smoke and the USB test pass (7 cases).
+- Parity: four rows ticked by this; the sheet's top is rewritten.
+- Not done: a test for the stale-index sweep (it needs a file dated 60
+  days back, and no hook dates a file). The two test pictures were
+  removed from the card with the test hook: the API has no call that
+  deletes a file of the user's, as 1.x had none.
 
 ### 2026-11-29: the long soak passed (RUN-20261128-01); M6.1 done
 

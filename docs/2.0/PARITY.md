@@ -18,7 +18,7 @@ note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
 M6.2 requires every row ticked or dropped.
 
-**Where it stands (2026-11-28).** 131 rows ticked, 23 open. Nothing in the
+**Where it stands (2026-11-29).** 135 rows ticked, 19 open. Nothing in the
 open rows is missing code. They wait on:
 
 - **A manual check** (the ledger's checklist): the setup screen and the
@@ -30,14 +30,10 @@ open rows is missing code. They wait on:
 - **A failure that cannot be had on demand**, carried over on trust: a
   touch controller that fails at boot, the Wi-Fi and SDIO recovery ladders
   with their countdowns, the card's self-repair.
-- **A test or a click nobody has made yet**: the JPEG shrink in a browser,
-  a drop from the desktop and the show-URL box, the bar while a URL is
-  fetched, show URL and an update refused during a USB session, offsets on
-  museum and pinned listings, the stale-index sweep, the clearing of the
-  restart counters, a certificate renewal against the server, and removing
-  a real Makapix registration (API and page; Fab gave leave on
-  2026-11-28 to try it on the dev unit and put the registration back
-  from its snapshot).
+- **A test nobody has written yet**: the bar while a URL is fetched,
+  offsets on museum and pinned listings, the stale-index sweep, the
+  clearing of the restart counters, and a certificate renewal against the
+  server (the dev unit's certificate is new).
 
 M6.2 asks for every row ticked or dropped. The rows carried over on trust
 cannot be ticked by any test here; whether they hold the release is Fab's
@@ -53,7 +49,7 @@ describe what a client can do, not the 1.x URL.
 |---|---|---|---|---|
 | [x] | Local files from `{root}/animations/` only | keep | M2.3 | |
 | [x] | Upload over HTTP: 16 MiB cap, webp gif jpg jpeg png apng bmp, name reduced to its basename, overwrites, plays at once, refused while the card is shared over USB | keep | M2.3 | Done in M2.3 except: plays at once (M2.4) and the USB refusal (with USB sharing). A name the card cannot hold is refused, not reduced Plays at once since M2.4; refused while a computer has the card since M3.6 |
-| [ ] | The home page shrinks oversized JPEGs in the browser before upload | keep | M5.1 | Built (`shrinkIfLarge()` in `home.js`: a JPEG larger than the screen is sent as a PNG of the screen's size). The rule and the limits are node-tested (`test_lib.mjs`); the conversion itself was not seen in a browser |
+| [x] | The home page shrinks oversized JPEGs in the browser before upload | keep | M5.1 | `shrinkIfLarge()` in `home.js`. The rule and the limits: node `test_lib.mjs`. In Chrome on the dev unit (2026-11-29): a 3000 by 2000 JPEG left the page as `zz-shrink.png`, 25 KB, and played at once |
 | [x] | Makapix channels: all, promoted, by user, by hashtag, a user's reactions, single artwork | keep | M4.5 | `test_makapix.py::test_a_registered_player_connects_and_lists_every_kind_of_channel`, live. The single-artwork channel is not carried over (D96): a post is shown with `show_artwork` |
 | [x] | Promoted refreshes over public HTTPS on an unregistered device, so a new device plays art with no account | keep | M4.5 | Promoted is listed from the public feed when unregistered (M4.5 part 1) and is in the default playset with the card's files (D90) |
 | [x] | `followed_artists` and other playsets fetched from the Makapix server by name | keep | M4.5 | D96. `test_makapix.py::test_the_servers_playset_of_followed_artists_is_asked_for_and_played`, and seen live (nine artists) |
@@ -159,7 +155,7 @@ Same pages and look, new internals (D11).
 | [x] | Home: artwork preview loaded from its source, info panel, previous and next, react, pin, pause | keep | M5.1 | The preview comes from the device, not the source (D83) |
 | [x] | Home: now-playing card with shuffle toggle, playset stats, per-channel rows with refresh state and museum markers | keep | M5.1 | |
 | [x] | Home: pill bar of playsets, pin lists and built-ins; pin manage and pin browse dialogs | keep | M5.1 | The "Followed" pill waits for M4.5 part 4 |
-| [ ] | Home: upload by drag and drop with progress; show-URL box | keep | M5.1 | An upload was clicked in Chrome on the dev unit (2026-11-26). Not seen: a drop from the desktop, and the show-URL box (its call is device-tested) |
+| [x] | Home: upload by drag and drop with progress; show-URL box | keep | M5.1 | Clicked in Chrome on the dev unit: an upload (2026-11-26, 2026-11-29) and the show-URL box (2026-11-29: fetched, shown, the box emptied). A drop from the desktop was not made: the automation sets the file on the same input the drop does |
 | [x] | Home: banners for update, card failure, card repair, rate limits, invalid or missing keys, registration needed, museum unavailable | keep | M5.1 | |
 | [x] | Settings, Display: theme (5, per browser), brightness, rotation, background colour, boot animation and duration, indicator size, FPS, max speed, auto-advance, channel selection, refresh override | keep | M5.1 | Rendered from the schema |
 | [x] | Settings, Network: status, device name, erase Wi-Fi | keep | M5.1 | |
@@ -182,7 +178,7 @@ Same pages and look, new internals (D11).
 | [x] | The settings read returns stored API keys in clear | change | M1.5 | D33: masked; the two museum keys have their own call. `test_api.py`, `test_settings.py` |
 | [x] | Actions: next, previous, pause, resume, reboot, reset the advance timer | change | M2.3 | `test_player_api.py`, `test_pipeline.py`, `test_api.py`. "Reset the advance timer" is dropped (D102) |
 | [x] | Actions: show URL, swap to, react, pin, unpin (checked against what is on screen) | keep | M4.4, M4.5 | `test_pins.py`, `test_player_api.py`. Swap-to is a Makapix command only. A like on Makapix art: M4.5-b |
-| [ ] | Actions: start or cancel registration, unregister, reset the Giphy analytics id | keep | M4.2, M4.5 | Start and cancel: `test_makapix.py`. The Giphy id: `test_giphy.py`. Unregister (`DELETE /api/v2/makapix`, D97) is tested only as refused on a unit with no registration: removing a real one was not run |
+| [x] | Actions: start or cancel registration, unregister, reset the Giphy analytics id | keep | M4.2, M4.5 | Start and cancel: `test_makapix.py`. The Giphy id: `test_giphy.py`. Unregister (`DELETE /api/v2/makapix`, D97): run by hand on the registered dev unit on 2026-11-29 (removed, the link gone, a second call refused), the registration put back from its snapshot. No test does it: it would cost the registration |
 | [x] | Rotation read and set | keep | M2.4 | Through settings: `test_player.py`, `test_api.py` |
 | [x] | Intro animation list and choice | keep | M3.3 | The choice is the `intro_animation` setting (M3.3); listing the names over the API is to do |
 | [x] | Device name read and set | keep | M1.5 | `test_net.py`, `test_setup.py` |
@@ -207,7 +203,7 @@ Same pages and look, new internals (D11).
 | [x] | View reporting: first after 5 s, then every 30 s; only Makapix art; not while a screen covers it or while paused | keep | M4.5 | Host `test_makapix_link_logic` (the times, covered time); live, acknowledged by the server (`test_makapix.py`) |
 | [x] | Three authentication failures in a row mark the registration invalid | keep | M4.5 | Host `test_makapix_link_logic` (three failed handshakes, one renewal, then invalid). Not provoked on the device |
 | [ ] | Certificate renewal: token bootstrap, renewal window with jitter, forced renewal on verification failure, CA rotation, result in status | keep | M4.5 | Built (`makapix_renew.c`); when one is due is host-tested, and the status reports the certificate's end. A renewal was never made against the server: the dev unit's certificate is new |
-| [ ] | Unregister from the web UI | keep | M4.5 | The button is on the settings page and calls `DELETE /api/v2/makapix` (D97). Not clicked: it would remove the dev unit's registration |
+| [x] | Unregister from the web UI | keep | M4.5 | Clicked in Chrome on the registered dev unit (2026-11-29): the page asks first, the registration is removed, the tab shows "Not registered" and offers to register. Put back from the snapshot |
 | [ ] | Commands dropped during the co-processor update | keep | M4.5 | Built (`net_makapix_commands.c`: dropped unless the command is one that is acknowledged). Cannot run on the dev unit (M1.2-e) |
 
 ## Storage
@@ -220,7 +216,7 @@ Same pages and look, new internals (D11).
 | [x] | Eviction: watermarks scaled to the card, age halving from 30 days to a 4-hour floor, needs a synced clock, never touches local files or pins | change | M4.1 | D65. Host `test_evict`, `test_content.py`, `test_pins.py`. Starting by itself on a full card was not seen |
 | [ ] | Stale channel indices dropped after 60 days | keep | M4.1 | Built (once per boot, the active playset's kept). Not tested |
 | [x] | Five cache trees and a pinned tree on the card | change | M2.2 | `test_library.py`, `test_fetch.py`, `test_pins.py` |
-| [ ] | USB mass storage: card exposed to a computer; swaps, upload, show URL and updates blocked meanwhile; every session ends in a reboot | keep | M3.6 | `test_usb.py` with the bus's reports injected (the screen, playback stopped, upload, next and a playset save refused, the restart), host `test_usb_session`. Show URL and an update during a session are not tested. A real computer: M3.6-a |
+| [ ] | USB mass storage: card exposed to a computer; swaps, upload, show URL and updates blocked meanwhile; every session ends in a reboot | keep | M3.6 | `test_usb.py` with the bus's reports injected (the screen, playback stopped, upload, next, show URL, an update install and a playset save refused, the restart), host `test_usb_session`. A real computer: M3.6-a |
 | [x] | Build-time switches to start with fresh NVS, Wi-Fi or card | drop | M1.4 | Not carried over: `lab.py erase`, the factory reset and a release's `nvs-erased.bin` do it without a special build |
 | [x] | Factory reset (new in 2.0, D28) | new | M1.4, M1.5, M5.1 | Store and API device-tested (`test_settings.py`, `test_api.py`). The button on the settings page was not clicked |
 

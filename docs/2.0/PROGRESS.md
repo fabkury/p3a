@@ -9,17 +9,17 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.1 (the long soak is running) and M6.2 (parity: 23 rows open, each with what it waits on). Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) When RUN-20261128-01 ends (about 18:45 on 2026-11-29): read `host/jitter-lab/runs/RUN-20261128-01/report.md` and `%USERPROFILE%\.p3a-lab\soak\soak-20261128.out.log`, record the verdict here and in `docs/jitter/REPORT.md`, close M6.1 if it passed. Then `lab.py up`, and set the unit's clock and time zone again as Fab had them (`clock_enabled` true, `timezone` `EST5EDT,M3.2.0,M11.1.0`: the suite's factory reset cleared them). (2) What nobody has clicked or tested, listed at the top of `PARITY.md`: in Chrome, a large JPEG uploaded from the home page, the show-URL box, the settings page's new logo section; then tests for the stale-index sweep and for show URL refused during a USB session; and removing the dev unit's Makapix registration for real, by the API and by the settings page's button, with `lab.py nvs restore` after each (Fab said yes on 2026-11-28; take a fresh `lab.py nvs save registered` first, and check `registered` and the link afterwards). Chrome is connected; stub `window.confirm` before clicking a button that asks. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy` (it passed in the whole suite of 2026-11-28). (4) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4 |
-| Blocked on | Nothing. The dev unit is busy with the soak until about 18:45 on 2026-11-29: do not flash it, reset it or open its serial port before then |
-| In flight | RUN-20261128-01: `soak.py --hours 27 --mix work`, started 2026-11-28 15:42 as a detached process on the workstation, which is kept from idle sleep while it runs (closing the lid would still stop it). When it ends it writes the report and puts the unit's playset and dwell back by itself |
+| Current milestone | Phase 6: M6.2 (parity: 23 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Next action | (1) What nobody has clicked or tested, listed at the top of `PARITY.md`: in Chrome, a large JPEG uploaded from the home page, the show-URL box, the settings page's logo section; tests for the stale-index sweep and for show URL refused during a USB session; and removing the dev unit's Makapix registration for real, by the API and by the settings page's button, with `lab.py nvs restore` after each (Fab said yes on 2026-11-28; take a fresh `lab.py nvs save registered` first, and check `registered` and the link afterwards). (2) The SD read timeout of the long soak (one in 27 hours, session entry of 2026-11-29): find out what it was. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4 |
+| Blocked on | Nothing |
+| In flight | Nothing |
 | Uncommitted work | None |
 
 ## Dev unit
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, trace configuration (`build-trace`), flashed 2026-11-28 for the long soak, on the tree of that date. On the Wi-Fi as `p3a-fab.local`, registered with Makapix Club. Its status says "built Nov 25": that is the compile date of one file that was not recompiled, not the age of the code |
+| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-29 after the long soak. On the Wi-Fi as `p3a-fab.local`, registered with Makapix Club, the clock on and the time zone set as Fab had them |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -60,7 +60,7 @@ reopened (why).
 | M5.2 Firmware OTA for 2.x | done 2026-11-25 but for manual check M5.2-a (one update from GitHub itself). Tiers: host tests, device tests (the whole cycle from a mirror), and the cycle clicked through the update page in Chrome |
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
-| M6.1 Soaks | in progress. Done 2026-11-26: the jitter pass bar (RUN-20261125-02, 3 h) and the 63-channel memory soak (RUN-20261126-01, 3 h), both without a stall or a reset. Running: the long run, 27 hours by Fab's choice in place of the 72 first thought of (RUN-20261128-01, ends about 18:45 on 2026-11-29) |
+| M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action) |
 | M6.2 Parity audit | in progress. Re-audited 2026-11-28: 131 rows ticked, 23 open, and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked, a test nobody wrote). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
@@ -552,6 +552,38 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-29: the long soak passed (RUN-20261128-01); M6.1 done
+
+- **PASS.** The trace build, the work mix (8 channels, one of each kind
+  of source), 27.01 hours, 883,443 frames. No in-scope stall of 100 ms
+  or more, no warning, no reset, no gap in the coverage, no serial drop.
+  Lateness: p50 2.0 ms, p90 17.2 ms, p99 53.7 ms, p99.9 81.6 ms.
+- Overruns (the decoder late on a heavy file, which the pass bar leaves
+  out): 10,770 frames, the worst 305 ms late. The p99 is higher than the
+  3-hour runs' (41 and 47.5 ms) and it is these frames that make it so:
+  what the mix happened to play, not the pipeline. No frame waited in
+  the queue.
+- **Memory held.** Internal RAM: 172 KB free at the end, 120 KB at the
+  lowest, level "ok" (it was 174 and 124 KB at 15 hours: no slow loss).
+  External RAM: 23.8 MB free at the end, 2.1 MB at the lowest. Five
+  artworks were refused for want of memory at a swap, and the scheduler
+  moved on (D95).
+- **One SD read timeout, not explained.** At 02:53 two sector reads came
+  back 0x107 (a timeout) and the open of the download's temporary file
+  failed with errno 5. The health count went to 1 of 3, one Klipy
+  download failed, the next one 23 seconds later worked, and nothing of
+  the kind in the 16 hours after. The card reads healthy, no repair. One
+  in 27 hours is neither a stall nor a reset and does not touch the pass
+  bar, but SD errors are firmware bugs until proven otherwise (D8): it
+  is under "Next action".
+- Expected: Klipy's rate limit met 81 times, each with its 15-minute
+  wait; 40 refusals of a file over the 16 MiB cap, the same few files
+  tried again each cycle (a record whose file is too large is not set
+  aside: worth a look); 20 missing blobs at the start, left by the
+  device suite's eviction tests.
+- The run put the unit's playset and dwell back by itself. CI was green
+  on `51940df9`.
 
 ### 2026-11-28: Fab answers O22 and O24
 

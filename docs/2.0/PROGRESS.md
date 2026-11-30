@@ -181,13 +181,12 @@ Open:
   `python host/p3a-lab/lab.py cmd "ui screen {\"screen\":8,\"up\":true,\"title\":\"Updating Wi-Fi\",\"text\":\"2.9.1 to 2.9.3. Do not unplug\",\"progress\":64}"`
   (take it down with `\"up\":false`). Sizes, colours and the banner's
   height are the numbers in `ui_style_default()`.
-- **M2.4-a, the BOOT button pauses.** With something playing, press the
-  BOOT button on the board once: the panel should go fully dark (backlight
-  off). Press again: the same artwork is back at the brightness it had.
-  `python host/p3a-lab/lab.py cmd "button"` shows the presses counted.
 
 Cleared:
 
+- **M2.4-a, the BOOT button pauses.** Cleared by Fab on 2026-11-30: he
+  pressed it and it works as it should. The device had counted two
+  presses and was playing again, not paused, at full brightness.
 - **M1.5-a, setup from a phone.** Done by Fab on 2026-11-30, back on the
   former LAN, with an Android phone (a Google Pixel 10 XL): he joined
   `p3a-setup`, the sign-in sheet opened by itself, and the unit was set
@@ -549,6 +548,13 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: the BOOT button, by Fab's hand (M2.4-a)
+
+- Fab pressed BOOT: pause and back, working normally. Read from the unit
+  afterwards: two presses counted, playing, not paused, brightness 100.
+  The parity row stays open for its other half, the button ignored
+  during a co-processor update, which needs the other board (M1.2-e).
 
 ### 2026-11-30: the four tests nobody had written
 

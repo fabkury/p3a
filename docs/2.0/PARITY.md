@@ -21,11 +21,11 @@ M6.2 requires every row ticked or dropped.
 **Where it stands (2026-11-30).** 140 rows ticked, 14 open. Nothing in the
 open rows is missing code. They wait on:
 
-- **A manual check** (the ledger's checklist): what the setup screen shows on the panel (M3.3-a), the BOOT button (M2.4-a), a like
+- **A manual check** (the ledger's checklist): what the setup screen shows on the panel (M3.3-a), a like
   sent to Makapix by a swipe and as a request (M4.5-b), the card on a real
   computer (M3.6-a).
 - **Another board** (M1.2-e, O14): the co-processor update, its screen,
-  and the commands dropped while it runs.
+  and the commands dropped and the BOOT button ignored while it runs.
 - **A failure that cannot be had on demand**, carried over on trust: a
   touch controller that fails at boot, the Wi-Fi and SDIO recovery ladders
   with their countdowns, the card's self-repair.
@@ -121,7 +121,7 @@ describe what a client can do, not the 1.x URL.
 | [x] | While a screen is up, taps reach only the SD-format controls | keep | M3.4 | Taps are ignored under a screen (M3.4); the format controls come with that screen (M3.3) |
 | [x] | During registration, long press cancels and returns to playback | keep | M3.4 | D93. `test_makapix.py::test_a_registration_shows_a_code_and_a_cancel_leaves_the_device_as_it_was` (the long press) |
 | [x] | During a firmware update, gestures are ignored | keep | M3.4 | |
-| [ ] | BOOT button toggles pause; ignored during the co-processor update | keep | M1.2, M2.4 | Pause itself is device-tested (`test_pipeline.py`). The button: manual check M2.4-a. Ignored during the co-processor update: cannot run on the dev unit (M1.2-e) |
+| [ ] | BOOT button toggles pause; ignored during the co-processor update | keep | M1.2, M2.4 | Pause itself is device-tested (`test_pipeline.py`); the button, by Fab's hand (M2.4-a, cleared 2026-11-30). Open only for "ignored during the co-processor update", which cannot run on the dev unit (M1.2-e) |
 | [ ] | Touch failure at boot: countdown and one reboot, then carry on without touch | keep | M3.4 | Carried over on trust: the counters and the rule are tested (`test_settings.py`), the countdown is a screen; a controller that fails cannot be had |
 
 ## On-screen UI

@@ -19,11 +19,11 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-29 after the long soak. On the Wi-Fi as `p3a-fab.local`, registered with Makapix Club, the clock on and the time zone set as Fab had them |
+| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-29 after the long soak. On the former LAN since 2026-11-30 (set up by Fab from his phone), as `p3a-fab.local`, registered with Makapix Club and connected, the clock on and the time zone set as Fab had them |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
-| Secrets file | Complete: four API keys read from the unit, Wi-Fi password filled in by Fab |
+| Secrets file | Complete: four API keys read from the unit, two Wi-Fi networks filled in by Fab. `wifi`, which the lab uses, is the former LAN the unit is on again since 2026-11-30; `wifi_2` is the other one |
 
 ## Milestones
 
@@ -143,20 +143,6 @@ Open:
   up dark blue and clearly dim. Put it back with
   `python host/p3a-lab/lab.py cmd "settings factory-reset"` and another
   reboot: black and bright again.
-- **M1.5-a, setup from a phone.** Put the unit in setup with
-  `python host/p3a-lab/lab.py cmd "net forget"` and
-  `python host/p3a-lab/lab.py cmd reboot`. On a phone, join the Wi-Fi
-  network `p3a-setup` (no password). The phone should open the setup page
-  by itself within a few seconds (its "sign in to network" sheet); if it
-  does not, open `http://192.168.4.1/`. Check that the page looks right,
-  type the Wi-Fi name and password and the device name `fab`, and press
-  "Save & connect": the page should say "Saved! Rebooting now" with
-  `http://p3a-fab.local/` as the address, and within about 15 seconds
-  `python host/p3a-lab/lab.py cmd "net status"` should report `"up": true`.
-  Worth trying on both an iPhone and an Android phone if both are at hand.
-  Also worth one try with a wrong password: the unit should offer
-  `p3a-setup` again within about a minute. If anything goes wrong,
-  `python host/p3a-lab/lab.py provision` puts the unit back online.
 - **M3.6-a, the card on a computer.** Plug a cable from the board's USB
   port marked for the P4's own USB (not the one the lab's serial console
   uses) into a computer. The device's screen should say the card is in use
@@ -198,6 +184,12 @@ Open:
 
 Cleared:
 
+- **M1.5-a, setup from a phone.** Done by Fab on 2026-11-30, back on the
+  former LAN: he joined `p3a-setup` with his phone and set the unit up
+  on the network, "very successfully". Not yet said: which phone,
+  whether the sign-in sheet opened by itself, and whether a wrong
+  password was tried; the two parity rows that hang on those wait for
+  his word.
 - **M4.5-a, registering the dev unit with Makapix Club.** Done by Fab on
   2026-11-26. The registration was lost to a test the same day and
   recovered from the flash (ledger entries of that date); its snapshot is
@@ -552,6 +544,25 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: back on the former LAN; the unit set up from Fab's phone (M1.5-a)
+
+- Fab moved back to the former LAN and set the dev unit up there from his
+  phone through `p3a-setup`: manual check M1.5-a, which he reports as a
+  clear success. The unit is up (RSSI -45), registered with Makapix Club
+  and connected, the card healthy.
+- **A new snapshot.** `lab.py nvs save registered` now holds this
+  network with the registration. The snapshot of the other LAN is kept
+  as `nvs-registered-other-lan.bin`: restoring it here would take the
+  unit off the network.
+- **The lab knows this LAN again.** It provisions from the secrets
+  file's `wifi` entry, which was the other network; Fab swapped the two
+  entries.
+- Tested on the device (the test build as flashed, no reflash): smoke,
+  `test_setup.py` and `test_net.py`, 27 cases, all passed, with
+  `test_the_setup_network_is_on_the_air`, which had waited for this LAN.
+  Afterwards the unit is on the network, registered, its clock and time
+  zone as set.
 
 ### 2026-11-29: what was never clicked, clicked; the registration removed and put back
 

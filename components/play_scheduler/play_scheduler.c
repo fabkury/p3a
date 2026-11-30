@@ -33,6 +33,7 @@
 #include "p3a_source.h"
 #include "playset_store.h"
 #include "psram_alloc.h"
+#include "sched_asked.h"
 #include "sched_state.h"
 
 static const char *TAG = "sched";
@@ -44,6 +45,9 @@ static const char *TAG = "sched";
 sched_state_t *sched;
 SemaphoreHandle_t sched_lock;
 static esp_timer_handle_t s_tick;
+// Whose artwork each request is, for the display's task. Not in `sched`:
+// it is read without the lock, and before the scheduler has started.
+static sched_asked_t s_asked;
 
 int64_t sched_now_ms(void)
 {
@@ -93,6 +97,11 @@ static esp_err_t request(turn_kind_t kind, const p3a_record_t *record, uint32_t 
     sched->pending_generation = sched->generation;
     sched->pending_since_ms = sched_now_ms();
     sched->pending_overdue_said = false;
+    // Before the call too: the artwork's first frame may be drawn before
+    // the player reports anything, and its source's mark goes on that frame.
+    animation_player_status_t on_panel;
+    animation_player_get_status(&on_panel);
+    sched_asked_note(&s_asked, req.token, record->source, on_panel.token);
     err = animation_player_play(&req);
     if (err != ESP_OK) {
         sched->pending_token = 0;
@@ -729,6 +738,11 @@ bool play_scheduler_current(p3a_record_t *out)
     }
     UNLOCK();
     return playing;
+}
+
+int play_scheduler_source_of(uint32_t token)
+{
+    return sched_asked_source(&s_asked, token);
 }
 
 void play_scheduler_get_playset(playset_t *out)

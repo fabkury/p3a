@@ -281,6 +281,8 @@ def test_giphy_is_named_in_the_band_under_its_gifs(rig):
             assert band_pixels()[1] > 200, "the GIF that comes back has its credit"
         finally:
             rig.remove("zz-giphy-between.png")
+        # From the artwork's very first frame, not a frame or a few later.
+        rig.credit_is_there_from_the_first_frame("giphy")
         rig.uart.command("settings set", {"source_credit": False})
         try:
             time.sleep(1.0)

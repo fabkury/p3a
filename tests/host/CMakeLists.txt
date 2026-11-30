@@ -234,6 +234,9 @@ p3a_host_test(test_sched_refresh
 p3a_host_test(test_sched_turn
     SOURCES player/test_sched_turn.c ${SCHEDULER}/sched_turn.c
     INCLUDES ${SCHEDULER})
+p3a_host_test(test_sched_asked
+    SOURCES player/test_sched_asked.c ${SCHEDULER}/sched_asked.c
+    INCLUDES ${SCHEDULER})
 p3a_host_test(test_sched_pick
     SOURCES player/test_sched_pick.c ${SCHEDULER}/sched_pick.c ${SCHEDULER}/sched_core.c
     INCLUDES ${SCHEDULER})

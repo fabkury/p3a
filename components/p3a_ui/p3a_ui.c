@@ -20,7 +20,6 @@
 #include "freertos/semphr.h"
 #include "p3a_err.h"
 #include "p3a_event.h"
-#include "animation_player.h"
 #include "p3a_job.h"
 #include "p3a_source.h"
 #include "p3a_storage.h"
@@ -226,16 +225,6 @@ static esp_err_t player_job(void *arg)
         changed |= ui_model_notice_show(&s_model, P3A_NOTICE_PLAY_PROBLEM, &words, UI_PLAYER_PROBLEM_TTL_MS, 0, now_ms());
     }
     s_problems_seen = facts.problems;
-    // The source's name under its artwork, when it has one to show.
-    p3a_record_t shown;
-    const p3a_source_ops_t *credit = NULL;
-    animation_player_status_t on_panel = {0};
-    if (play_scheduler_current(&shown)) {
-        const p3a_source_ops_t *ops = p3a_source_get(shown.source);
-        credit = ops != NULL && ops->credit != NULL ? ops : NULL;
-        animation_player_get_status(&on_panel);
-    }
-    ui_display_set_credit(credit, on_panel.token, on_panel.width, on_panel.height);
     const ui_source_problem_t source = ui_player_source_problem(&facts, &words);
     if (source == UI_SOURCE_FINE) {
         changed |= ui_model_notice_hide(&s_model, P3A_NOTICE_SOURCE_PROBLEM);

@@ -106,6 +106,8 @@ def test_klipy_is_credited_with_its_mark_under_its_gifs(rig):
         shot = Image.open(io.BytesIO(rig.api.get("/api/v2/test/screenshot", timeout=60).body)).convert("RGB")
         left, top = 720 - 12 - mark_w, band_top + (720 - band_top - mark_h) // 2
         assert shot.crop((left, top, left + mark_w, top + mark_h)).tobytes() == expected.tobytes()
+        # From the artwork's very first frame, not a frame or a few later.
+        rig.credit_is_there_from_the_first_frame("klipy")
     finally:
         rig.uart.command("settings set", {key: settings[key] for key in ("background_color", "rotation", "clock_enabled",
                                                                          "source_credit")})

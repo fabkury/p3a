@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-30 with the new test commands (`sched sweep`, `age-index`, `has-index`). On the former LAN as `p3a-fab.local`, registered with Makapix Club and connected, the clock on and the time zone set as Fab had them |
+| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-11-30 with the mark drawn from an artwork's first frame and the test command `ui credit`. On the former LAN as `p3a-fab.local`, registered with Makapix Club and connected, the clock on and the time zone set as Fab had them |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -548,6 +548,35 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-11-30: a source's mark is there from its artwork's first frame
+
+- **Found by Fab's eye:** under a Giphy or Klipy artwork the mark came a
+  frame or so after the picture. The overlay drew it only under the
+  artwork a UI job had named, and that job runs on the player's "shown"
+  report, which follows the artwork's first frame.
+- **Fixed.** The overlay asks, of the frame it is drawing: the player
+  says which request is on the panel and how large its picture is, and
+  the scheduler says whose it is (`play_scheduler_source_of()`). The
+  scheduler notes every request's source before it makes the request
+  (`sched_asked.c`, pure: the last eight, never forgetting the one on the
+  panel), and reading it takes no lock. The job's part and
+  `ui_display_set_credit()` are gone. Nothing in `animation_player` or
+  in the renderer's timing code changed.
+- **A side effect, for the better:** an artwork that reaches the panel
+  after a newer request was already made (the scheduler ignores its
+  "shown") is now credited as its own, not as the one before it.
+- Tested. Host: `test_sched_asked`, 4 cases (45 programs pass, with
+  MinGW and in WSL under the sanitizers). Tree checks pass. Device (test
+  build, flashed): the smoke, Giphy, Klipy and overlay tests, 21 cases
+  pass. The Giphy and Klipy credit cases now step through four wide
+  artworks each and read, through a new test command (`ui credit`), on
+  which draw of the artwork its mark first went on: the first, every
+  time.
+- Not verified: by eye on the panel (Fab's, who saw the fault); that the
+  new assertion fails on the firmware before the fix (that firmware has
+  no `ui credit`); the release and trace builds, and the rest of the
+  device suite.
 
 ### 2026-11-30: the BOOT button, by Fab's hand (M2.4-a)
 

@@ -74,6 +74,13 @@ typedef struct {
 } p3a_ui_touch_status_t;
 void p3a_ui_touch_get_status(p3a_ui_touch_status_t *out);
 
+// The source's mark under an artwork (ui_credit.h), as last drawn.
+typedef struct {
+    uint32_t token;       // the artwork it was last drawn under: the player's token; 0 before the first
+    uint32_t first_draw;  // how many times that artwork had been drawn when its mark first was: 1 is "from its first frame"
+} p3a_ui_credit_status_t;
+void p3a_ui_credit_get_status(p3a_ui_credit_status_t *out);
+
 // The boot animations by name, for the `intro_animation` setting's choices.
 int p3a_ui_intro_count(void);
 const char *p3a_ui_intro_name(int index);  // NULL past the end

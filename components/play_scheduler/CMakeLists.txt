@@ -4,6 +4,7 @@ idf_component_register(
     SRCS "play_scheduler.c"
          "playset.c"
          "playset_store.c"
+         "sched_asked.c"
          "sched_content.c"
          "sched_core.c"
          "sched_history.c"

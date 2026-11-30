@@ -14,6 +14,9 @@
 //                                      computer were there (it cannot then read the
 //                                      card, but the device behaves as if it could)
 // !ui usb                              whether the card is handed over
+// !ui credit                           the artwork (the player's token) a source's mark was
+//                                      last drawn under, and which draw of it was the
+//                                      first to have the mark (1: its first frame)
 //
 // The numbers are p3a_screen_t and p3a_notice_t. What is then on the screen
 // is read from GET /api/v2/ui.
@@ -89,6 +92,14 @@ static void cmd_ui(const char *args)
     }
     if (strcmp(args, "touched") == 0) {
         cmd_touched();
+        return;
+    }
+    if (strcmp(args, "credit") == 0) {
+        p3a_ui_credit_status_t st;
+        p3a_ui_credit_get_status(&st);
+        char reply[64];
+        snprintf(reply, sizeof(reply), "{\"token\":%u,\"first_draw\":%u}", (unsigned)st.token, (unsigned)st.first_draw);
+        p3a_test_reply_ok(reply);
         return;
     }
     if (strncmp(args, "usb", 3) == 0) {

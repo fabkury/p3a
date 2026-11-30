@@ -63,6 +63,34 @@ class Rig:
         data = self.api.get("/api/v2/test/play").data
         return data["width"], data["height"], data["frame_count"]
 
+    def credit_first_draw(self) -> int:
+        """Which draw of the artwork on the panel was the first with its source's mark under it: 1 is its
+        first frame. 0 when it has had no mark."""
+        for _ in range(5):
+            token = self.api.get("/api/v2/test/play").data["token"]
+            credit = self.uart.command("ui credit")
+            if self.api.get("/api/v2/test/play").data["token"] == token:
+                return credit["first_draw"] if credit["token"] == token else 0
+        raise AssertionError("the artwork on the panel kept changing")
+
+    def credit_is_there_from_the_first_frame(self, source: str, wanted: int = 4, steps: int = 16) -> None:
+        """Steps through artworks of `source` and checks, under each that leaves a band tall enough for the
+        mark, that the mark was drawn with the artwork's very first frame."""
+        checked = 0
+        for _ in range(steps):
+            status = self.step("next")
+            if status["current_source"] != source:
+                continue
+            width, height, _ = self.on_panel()
+            shown_h = 720 * height // width if width >= height else 720
+            if 720 - ((720 - shown_h) // 2 + shown_h) < 60:
+                continue  # too little room below for a mark: nothing to check
+            assert self.credit_first_draw() == 1, "the mark is drawn with the artwork's first frame"
+            checked += 1
+            if checked == wanted:
+                return
+        raise AssertionError(f"only {checked} wide artworks of {source} in {steps} steps")
+
 
 @pytest.fixture(scope="module")
 def rig(bring_up):

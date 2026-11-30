@@ -151,6 +151,13 @@ void play_scheduler_get_status(play_scheduler_status_t *out);
 // caller that needs nothing else of the status.
 bool play_scheduler_current(p3a_record_t *out);
 
+// Whose artwork the player's request `token` is (the token of what is on
+// the panel, from the player's status): its source's number, or -1 when
+// the scheduler did not ask for it. Known from before the request is made,
+// so it holds for the artwork's first frame, when play_scheduler_current()
+// still names the one before. Waits for nothing: for the display's task.
+int play_scheduler_source_of(uint32_t token);
+
 // A copy of the active playset.
 void play_scheduler_get_playset(playset_t *out);
 

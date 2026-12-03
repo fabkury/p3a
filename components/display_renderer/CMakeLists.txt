@@ -3,6 +3,7 @@
 # What draws the frames (the player, the UI) registers with it from above.
 idf_component_register(
     SRCS "display_fps_overlay.c"
+         "display_fps_place.c"
          "display_ppa_upscaler.c"
          "display_renderer.c"
          "display_upscaler.c"

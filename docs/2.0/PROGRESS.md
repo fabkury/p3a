@@ -549,6 +549,40 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
+### 2026-12-03: the FPS counter keeps out of the clock's corner
+
+- **Asked for by Fab.** The counter is drawn at the top right, the
+  clock's default place, and the two were drawn over each other there.
+- **With the clock on and set to the top right, the counter is at the
+  top left.** In every other case it is where it was. No other place of
+  the clock reaches it: the widest clock in the top middle ends 190
+  pixels short of the edge. Whether the clock is drawn yet (it waits
+  for the time) is not asked, so the counter does not move when the
+  time arrives.
+- **How**: the clock is the UI's, a layer above the renderer, so the
+  renderer reads the clock's two settings (`clock_enabled`,
+  `clock_position`) as it reads `show_fps`. The rule is
+  `display_fps_place.c`, pure. A change of side draws a frame for the
+  counter's sake, so it moves on a still artwork too. In a trace build
+  the lateness figure moves with it and the red stall block stays on
+  the side towards the middle of the screen.
+- Not changed: a corner icon (a like, an error) is drawn at the top
+  left or right too and may still meet the counter for its four seconds.
+- Tested. Host: `test_fps_place`, new (46 programs pass, with MinGW and
+  in WSL under the sanitizers). Tree checks pass. Device (test build):
+  the smoke and overlay tests, 10 cases, with a new one that reads the
+  panel: the counter at the top right with no clock and with a clock
+  elsewhere, at the top left (and gone from the right) with the clock
+  in the top right, and back when the clock is switched off, all over
+  a still artwork.
+- **A test that depended on the clock being off.**
+  `test_the_fps_overlay_appears_and_goes_with_its_setting` expects a
+  black panel and failed after the overlay tests, which put a person's
+  clock back on. The player tests now switch the clock off for
+  themselves and put it back as found. Both FPS cases then passed.
+- Not verified: by eye on the panel; the trace build's two additions,
+  which no test looks at (the trace build was not built).
+
 ### 2026-12-03: the clock's digits stand further apart
 
 - **Asked for by Fab**, who saw large clocks cramped and took it for a

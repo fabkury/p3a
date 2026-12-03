@@ -151,7 +151,11 @@ def panel(bring_up):
     uart = bring_up[0]
     api = Api(lab.provision(uart)["ip"])
     p = Panel(api)
-    p.set(rotation=0, background_color="#000000", brightness=100, show_fps=False, playback_max_speed=False)
+    # The clock is a person's own and is drawn over what these tests look at:
+    # off for the tests, and put back as found.
+    clock_was_on = api.get("/api/v2/settings").data["clock_enabled"]
+    p.set(rotation=0, background_color="#000000", brightness=100, show_fps=False, playback_max_speed=False,
+          clock_enabled=False)
     # Something for the scheduler to have: with an empty folder the UI says
     # "Nothing to play" on the panel whenever these tests stop the player.
     keep = "/api/v2/test/local?name=zz-player-keep.png"
@@ -159,6 +163,7 @@ def panel(bring_up):
     uart.command("sched refresh 1")
     time.sleep(1.0)
     yield p
+    p.set(clock_enabled=clock_was_on)
     api.call("POST", keep)
     uart.command("sched refresh 1")
     api.call("POST", "/api/v2/test/play/blank?on=0")

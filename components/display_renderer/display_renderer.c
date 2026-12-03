@@ -7,6 +7,7 @@
 // code as the jitter work left it (docs/jitter/REPORT.md). Do not change the
 // timing there without re-measuring against the pass bar.
 
+#include "display_fps_place.h"
 #include "display_renderer_priv.h"
 
 #include <stdatomic.h>
@@ -99,6 +100,7 @@ static atomic_int s_rotation = DISPLAY_ROTATION_0;
 static atomic_bool s_max_speed;
 static atomic_uint s_background;  // 0xRRGGBB
 atomic_bool g_display_show_fps;
+atomic_bool g_display_fps_at_left;
 
 // --- sources and overlays ---
 typedef struct {
@@ -143,6 +145,7 @@ static void take_settings(void)
     atomic_store(&s_max_speed, settings.playback_max_speed);
     atomic_store(&s_background, settings.background_color);
     atomic_store(&g_display_show_fps, settings.show_fps);
+    atomic_store(&g_display_fps_at_left, display_fps_at_left(settings.clock_enabled, (int)settings.clock_position));
 }
 
 static void on_setting_changed(const p3a_event_t *event, void *ctx)
@@ -153,6 +156,8 @@ static void on_setting_changed(const p3a_event_t *event, void *ctx)
     case P3A_SET_PLAYBACK_MAX_SPEED:
     case P3A_SET_BACKGROUND_COLOR:
     case P3A_SET_SHOW_FPS:
+    case P3A_SET_CLOCK_ENABLED:   // the FPS counter keeps out of the clock's corner
+    case P3A_SET_CLOCK_POSITION:
         take_settings();
         break;
     default:

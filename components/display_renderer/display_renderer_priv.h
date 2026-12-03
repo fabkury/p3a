@@ -156,6 +156,11 @@ void display_fps_overlay_register(void);
 // True while the show_fps setting is on (display_renderer.c follows it).
 extern atomic_bool g_display_show_fps;
 
+// True while the counter is at the viewer's top left, out of the way of a
+// clock set to the top right (display_fps_place.h; display_renderer.c
+// follows the clock's two settings).
+extern atomic_bool g_display_fps_at_left;
+
 // display_fps_overlay.c: true when a frame must be drawn for the counter's sake.
 bool display_fps_overlay_due(void);
 

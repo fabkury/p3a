@@ -87,6 +87,39 @@ def test_the_clock_shows_the_local_time_where_and_how_the_settings_say(rig, tmp_
     assert panel.differing(plain, 1) == 0, "and off again leaves the artwork as it was"
 
 
+def test_the_fps_counter_leaves_the_top_right_to_a_clock_that_is_there(rig):
+    uart, api, panel = rig
+    panel.show(Image.new("RGB", (8, 8)))
+    set_clock(api, 1795529120)
+
+    def corners() -> tuple[bool, bool]:
+        # Whether anything is drawn in the top left and the top right: the
+        # counter is within 60 pixels of its side and 30 of the top.
+        frame = shot(api)
+        return (frame.crop((0, 0, 60, 30)).getbbox() is not None,
+                frame.crop((PANEL - 60, 0, PANEL, 30)).getbbox() is not None)
+
+    try:
+        panel.set(show_fps=True)
+        time.sleep(1.5)
+        assert corners() == (False, True), "its home is the top right"
+        # A clock in any other place leaves it there.
+        panel.set(clock_enabled=True, clock_position="bottom-right")
+        time.sleep(1.5)
+        assert corners() == (False, True)
+        # The clock in the top right, far enough in not to be in the corner
+        # looked at: the counter is at the top left, and nowhere else.
+        panel.set(clock_position="top-right", clock_size=10, clock_edge_distance="wide")
+        time.sleep(1.5)
+        assert corners() == (True, False), "the counter moved to the top left, on a still artwork too"
+        # The clock switched off, still set to the top right: back home.
+        panel.set(clock_enabled=False)
+        time.sleep(1.5)
+        assert corners() == (False, True)
+    finally:
+        panel.set(show_fps=False, **CLOCK_OFF)
+
+
 def test_a_swipe_is_answered_with_an_icon_that_goes_by_itself(rig, tmp_path):
     uart, api, panel = rig
     panel.show(ART)

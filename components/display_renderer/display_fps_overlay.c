@@ -6,6 +6,7 @@
  * @brief FPS overlay rendering for display
  */
 
+#include "display_fps_place.h"
 #include "display_renderer_priv.h"
 #include "frame_trace.h"
 
@@ -113,8 +114,9 @@ static void fps_draw_char(uint8_t *buffer, const fps_rot_xform_t *t,
     }
 }
 
-// Draw FPS overlay on top-right of screen
-static void fps_draw_overlay(uint8_t *buffer, uint32_t fps)
+// Draw FPS overlay at the viewer's top right, or top left when the clock has
+// the top right (display_fps_place.h)
+static void fps_draw_overlay(uint8_t *buffer, uint32_t fps, bool at_left)
 {
     // Format: "XXX" (up to 3 digits)
     char fps_str[8];
@@ -130,9 +132,9 @@ static void fps_draw_overlay(uint8_t *buffer, uint32_t fps)
     // overlay; all positions below are in logical (user-oriented) space.
     const fps_rot_xform_t xform = fps_rot_xform(display_renderer_get_rotation(), P3A_DISPLAY_WIDTH);
 
-    // Position at the user's top-right
+    // Position at the user's top corner
     int total_width = len * char_w - scale;  // Remove trailing space
-    int x = P3A_DISPLAY_WIDTH - total_width - padding;
+    int x = display_fps_left_edge(at_left, P3A_DISPLAY_WIDTH, total_width, padding);
     int y = padding;
 
     // Draw background rectangle (semi-transparent effect via darker bg)
@@ -164,8 +166,9 @@ static void fps_draw_overlay(uint8_t *buffer, uint32_t fps)
 #if CONFIG_P3A_FRAME_TRACE
 // Jitter work stream (docs/jitter): worst presented-frame lateness over the
 // trailing ~10 s in ms, drawn under the FPS number in yellow, plus a red block
-// to its left for 2 s after a recorded stall. Only when show_fps is on.
-static void ft_draw_overlay(uint8_t *buffer)
+// beside it (towards the middle of the screen) for 2 s after a recorded
+// stall. Only when show_fps is on.
+static void ft_draw_overlay(uint8_t *buffer, bool at_left)
 {
     bool stall_recent = false;
     const int32_t worst_us = frame_trace_overlay_worst_us(&stall_recent);
@@ -179,7 +182,7 @@ static void ft_draw_overlay(uint8_t *buffer)
     const int padding = 6;
     const fps_rot_xform_t xform = fps_rot_xform(display_renderer_get_rotation(), P3A_DISPLAY_WIDTH);
     const int total_width = len * char_w - scale;
-    const int x = P3A_DISPLAY_WIDTH - total_width - padding;
+    const int x = display_fps_left_edge(at_left, P3A_DISPLAY_WIDTH, total_width, padding);
     const int y = padding + char_h + 8;
 
     for (int by = y - 2; by < y + char_h + 2; by++) {
@@ -192,7 +195,7 @@ static void ft_draw_overlay(uint8_t *buffer)
         fps_draw_char(buffer, &xform, x + i * char_w, y, ch_idx, scale, 255, 255, 0, 0, 0, 0);
     }
     if (stall_recent) {
-        const int sx = x - 4 - 16;
+        const int sx = at_left ? x + total_width + 4 + 4 : x - 4 - 16;
         for (int by = y; by < y + char_h; by++) {
             for (int bx = sx; bx < sx + 12; bx++) {
                 fps_draw_pixel(buffer, &xform, bx, by, 255, 0, 0);
@@ -207,6 +210,7 @@ static void ft_draw_overlay(uint8_t *buffer)
 // The producer asks here before each frame whether the counter needs one
 // drawn for its own sake. Producer task only, like the draw below.
 static bool s_fps_drawn_shown;    // whether the last frame drawn carried the counter
+static bool s_fps_drawn_left;     // and on which side
 static int64_t s_fps_last_draw_us;
 static bool s_fps_own_redraw;     // the next frame is drawn for the counter, not by the source
 
@@ -215,6 +219,9 @@ bool display_fps_overlay_due(void)
     const bool show = atomic_load(&g_display_show_fps);
     if (show != s_fps_drawn_shown) {
         return true;  // switched on or off since the last frame
+    }
+    if (show && atomic_load(&g_display_fps_at_left) != s_fps_drawn_left) {
+        return true;  // the clock took its corner or gave it back
     }
     if (show && esp_timer_get_time() - s_fps_last_draw_us >= 1000000) {
         s_fps_own_redraw = true;  // once a second, so that a still shows a live "0"
@@ -229,7 +236,9 @@ static void fps_update_and_draw(uint8_t *buffer, void *ctx)
     (void)ctx;
     int64_t now_us = esp_timer_get_time();
     const bool s_fps_show_cached = atomic_load(&g_display_show_fps);
+    const bool at_left = atomic_load(&g_display_fps_at_left);
     s_fps_drawn_shown = s_fps_show_cached;
+    s_fps_drawn_left = at_left;
     s_fps_last_draw_us = now_us;
 
     // Frames the source produced are counted; a redraw made for the counter is not.
@@ -254,11 +263,11 @@ static void fps_update_and_draw(uint8_t *buffer, void *ctx)
     
     // Draw overlay if enabled
     if (s_fps_show_cached && buffer) {
-        fps_draw_overlay(buffer, s_fps_current);
+        fps_draw_overlay(buffer, s_fps_current, at_left);
     }
 #if CONFIG_P3A_FRAME_TRACE
     if (s_fps_show_cached && buffer) {
-        ft_draw_overlay(buffer);
+        ft_draw_overlay(buffer, at_left);
     }
 #endif
 }

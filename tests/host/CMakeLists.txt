@@ -275,6 +275,9 @@ target_compile_definitions(test_ui_image PRIVATE MARK_DIR="${P3A_COMPONENTS}/")
 p3a_host_test(test_ui_credit
     SOURCES ui/test_ui_credit.c ${UI}/ui_credit.c
     INCLUDES ${UI})
+p3a_host_test(test_fps_place
+    SOURCES display/test_fps_place.c ${P3A_COMPONENTS}/display_renderer/display_fps_place.c
+    INCLUDES ${P3A_COMPONENTS}/display_renderer ${UI})
 p3a_host_test(test_ui_clock
     SOURCES ui/test_ui_clock.c ${UI}/ui_clock.c ${UI}/ui_canvas.c ${UI}/ui_font.c
     INCLUDES ${UI})

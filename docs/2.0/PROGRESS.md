@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-11-30 with the artwork mark's change in the tree (which a release build does not carry). Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 4, and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-03 with the clock's wider spacing (D105). Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 4, and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -577,6 +577,8 @@ what was verified and at which tier, the commit.
   `test_the_indicator_flashes_red_when_a_request_cannot_be_shown`
   failed once, `POST /api/v2/player/next` answering 409 at its first
   step, and passed when run again by itself. It draws no text.
+- Dev unit: the release build flashed; its clock settings as they were
+  (size 4, narrow, outline 4), "Work mix" made active again.
 - Not verified: by eye on the panel, which is Fab's (M3.5-a).
 
 ### 2026-11-30: the trace says whose artwork is on the panel, and the analysis says whose the decode overruns are

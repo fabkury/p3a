@@ -109,20 +109,22 @@ static uint32_t next_char(const char **text)
 }
 
 // Measures, and draws when there is a canvas, the text from `text` up to
-// `end` (or a newline or the terminator).
-static int32_t run_grown(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
-                         ui_colour_t colour, const char *text, const char *end, int32_t grow)
+// `end` (or a newline or the terminator). `spacing` is extra pixels between
+// one character and the next: none before the first or after the last.
+static int32_t run_spaced(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
+                          ui_colour_t colour, const char *text, const char *end, int32_t grow, int32_t spacing)
 {
     if (font->data == NULL || scale <= 0) {
         return 0;
     }
-    int32_t pen = 0;
+    int32_t pen = 0, drawn = 0;  // `pen` in the font's pixels, the spacing apart in the screen's
     while ((end == NULL || text < end) && *text != '\0' && *text != '\n') {
         const uint8_t *e = glyph(font, next_char(&text));
         if (e == NULL) {
             continue;
         }
         const int32_t advance = e[2];
+        const int32_t left = x + pen * scale + drawn * spacing;
         if (canvas != NULL) {
             const uint8_t *rows = font->data + u32(e + 4);
             const int32_t row_bytes = (advance + 7) / 8;
@@ -139,26 +141,33 @@ static int32_t run_grown(const ui_canvas_t *canvas, const ui_font_t *font, int32
                     while (c < advance && (row[c / 8] & (0x80 >> (c % 8)))) {
                         c++;
                     }
-                    ui_canvas_fill(canvas, x + (pen + from) * scale - grow, y + r * scale - grow,
+                    ui_canvas_fill(canvas, left + from * scale - grow, y + r * scale - grow,
                                    (c - from) * scale + 2 * grow, scale + 2 * grow, colour);
                 }
             }
         }
         pen += advance;
+        drawn++;
     }
-    return pen * scale;
+    return pen * scale + (drawn > 1 ? (drawn - 1) * spacing : 0);
 }
 
 static int32_t run(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
                    ui_colour_t colour, const char *text, const char *end)
 {
-    return run_grown(canvas, font, x, y, scale, colour, text, end, 0);
+    return run_spaced(canvas, font, x, y, scale, colour, text, end, 0, 0);
 }
 
-int32_t ui_text_draw_grown(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
-                           ui_colour_t colour, const char *text, int32_t grow)
+int32_t ui_text_width_spaced(const ui_font_t *font, const char *text, int32_t scale, int32_t spacing)
 {
-    return text ? run_grown(canvas, font, x, y, scale, colour, text, NULL, grow < 0 ? 0 : grow) : 0;
+    return text ? run_spaced(NULL, font, 0, 0, scale, 0, text, NULL, 0, spacing < 0 ? 0 : spacing) : 0;
+}
+
+int32_t ui_text_draw_spaced(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
+                            ui_colour_t colour, const char *text, int32_t spacing, int32_t grow)
+{
+    return text ? run_spaced(canvas, font, x, y, scale, colour, text, NULL, grow < 0 ? 0 : grow, spacing < 0 ? 0 : spacing)
+                : 0;
 }
 
 int32_t ui_text_width(const ui_font_t *font, const char *text, int32_t scale)

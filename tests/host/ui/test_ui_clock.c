@@ -172,6 +172,45 @@ static void test_the_distance_to_the_edge_follows_the_size_and_the_setting(void)
     }
 }
 
+static void test_the_digits_stand_two_of_the_fonts_pixels_apart_at_every_size(void)
+{
+    TEST_ASSERT_EQUAL(1, ui_clock_spacing(1));
+    TEST_ASSERT_EQUAL(3, ui_clock_spacing(3));
+    TEST_ASSERT_EQUAL(10, ui_clock_spacing(10));
+    TEST_ASSERT_EQUAL(0, ui_clock_spacing(-4));
+
+    // On the canvas, along the row through the top of the bowls of "00": a
+    // zero's ink is 6 of the font's pixels wide in a cell of 7, so the next
+    // zero's ink begins 8 further on with the pixel added, and the two are
+    // 2 apart.
+    for (int scale = 1; scale <= 10; scale++) {
+        const ui_clock_style_t style = {.place = UI_CLOCK_TOP_LEFT, .edge = UI_CLOCK_EDGE_MODERATE, .scale = scale,
+                                        .colour = 0xFFFFFF, .outline_colour = 0x000000, .outline = 0};
+        fresh(0);
+        ui_draw_clock(&canvas, &font, &style, "00");
+        const int left = (int)ui_clock_margin(scale, UI_CLOCK_EDGE_MODERATE, 0), y = left + 2 * scale;
+        TEST_ASSERT_EQUAL_HEX32(0xFFFFFF, at(left, y));
+        TEST_ASSERT_EQUAL_HEX32(0xFFFFFF, at(left + 6 * scale - 1, y));
+        for (int x = left + 6 * scale; x < left + 8 * scale; x++) {
+            TEST_ASSERT_EQUAL_HEX32(0x555555, at(x, y));
+        }
+        TEST_ASSERT_EQUAL_HEX32(0xFFFFFF, at(left + 8 * scale, y));
+        TEST_ASSERT_EQUAL_HEX32(0xFFFFFF, at(left + 14 * scale - 1, y));
+        TEST_ASSERT_EQUAL_HEX32(0x555555, at(left + 14 * scale, y));
+
+        // Centred, the wider line is still in the middle: as much artwork on
+        // its left as on its right, give or take the digits' blank column.
+        ui_clock_style_t centred = style;
+        centred.place = UI_CLOCK_CENTRE;
+        fresh(0);
+        ui_draw_clock(&canvas, &font, &centred, "00:00");
+        int x0, y0, x1, y1;
+        drawn_box(&x0, &y0, &x1, &y1);
+        TEST_ASSERT_EQUAL(34 * scale - scale, x1 - x0 + 1);  // 30 of cells, 4 gaps, less the last blank column
+        TEST_ASSERT_INT_WITHIN((unsigned)scale, x0, W - 1 - x1);
+    }
+}
+
 int main(void)
 {
     FILE *f = fopen(UI_FONT_FILE, "rb");
@@ -190,6 +229,7 @@ int main(void)
     RUN_TEST(test_each_of_the_nine_places_is_where_it_says);
     RUN_TEST(test_the_outline_surrounds_every_stroke_and_follows_the_rotation);
     RUN_TEST(test_the_distance_to_the_edge_follows_the_size_and_the_setting);
+    RUN_TEST(test_the_digits_stand_two_of_the_fonts_pixels_apart_at_every_size);
     const int failed = UNITY_END();
     free(pixels);
     return failed;

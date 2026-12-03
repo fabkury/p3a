@@ -549,6 +549,36 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
+### 2026-12-03: the clock's digits stand further apart
+
+- **Asked for by Fab**, who saw large clocks cramped and took it for a
+  spacing that did not follow the size. It did follow: the gap between
+  two digits is one of the font's own pixels, so 3 pixels at size 3 and
+  10 at size 10. But that gap is as thin as a stroke, beside digits
+  whose hollows are four wide, and what passes in a line of small text
+  reads as cramped in digits meant to be seen across a room.
+- **One more of the font's pixels between the clock's characters, at
+  every size** (D105): the gap is two. Fab chose it from a drawing of
+  three rules side by side at sizes 1 to 10. The widest clock, "00:00"
+  at size 10, is now 340 pixels of the panel's 720.
+- **How**: `ui_text_width_spaced()` and `ui_text_draw_spaced()` in
+  `ui_font.c` take a number of screen pixels to add between one
+  character and the next (the second replaces `ui_text_draw_grown()`,
+  which only the clock used). `ui_clock_spacing()` in `ui_clock.c` says
+  how many, pure. No other text changes, and no setting was added.
+- Tested. Host: one new case in `test_ui_text` (measured, drawn, grown)
+  and one in `test_ui_clock` (the gap measured from the drawn pixels at
+  every size from 1 to 10, and a centred clock still centred); 45
+  programs pass, with MinGW and in WSL under the sanitizers. Tree
+  checks pass. Device (test build): the smoke and overlay tests, 9
+  cases; the clock case compares the panel with the workstation's
+  drawing pixel for pixel at five settings, and passed.
+- Seen and not followed: in that run
+  `test_the_indicator_flashes_red_when_a_request_cannot_be_shown`
+  failed once, `POST /api/v2/player/next` answering 409 at its first
+  step, and passed when run again by itself. It draws no text.
+- Not verified: by eye on the panel, which is Fab's (M3.5-a).
+
 ### 2026-11-30: the trace says whose artwork is on the panel, and the analysis says whose the decode overruns are
 
 - **Asked for by Fab.** A decode overrun is acceptable only when nothing

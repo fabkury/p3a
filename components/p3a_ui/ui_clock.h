@@ -66,6 +66,14 @@ void ui_clock_text(int hour, int minute, bool h24, char out[UI_CLOCK_TEXT_LEN]);
 // the setting. Anything that is not one of the five is moderate.
 int32_t ui_clock_margin(int32_t scale, ui_clock_edge_t edge, int32_t outline);
 
+// The pixels added between one character of the clock and the next: one of
+// the font's own pixels at the clock's size, which makes the gap between two
+// digits two of them. The font's own gap of one is as thin as a stroke, and
+// digits that far apart look cramped once they are large; half as much
+// again was tried and the doubled gap chosen, at every size (Fab,
+// 2026-12-03).
+int32_t ui_clock_spacing(int32_t scale);
+
 // Draws `text` at the style's place, ui_clock_margin() in from the screen's
 // edges.
 void ui_draw_clock(const ui_canvas_t *canvas, const ui_font_t *font, const ui_clock_style_t *style, const char *text);

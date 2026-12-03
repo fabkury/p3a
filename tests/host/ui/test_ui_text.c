@@ -171,6 +171,47 @@ static void test_text_is_measured_and_drawn_at_whole_multiples(void)
     guard_intact();
 }
 
+static void test_a_line_is_set_wider_by_pixels_between_its_characters(void)
+{
+    open_tiny();
+    TEST_ASSERT_EQUAL(8, ui_text_width_spaced(&font, "AA", 1, 2));    // 3 + 2 + 3
+    TEST_ASSERT_EQUAL(3, ui_text_width_spaced(&font, "A", 1, 5));     // nothing after the last
+    TEST_ASSERT_EQUAL(20, ui_text_width_spaced(&font, "AAA", 2, 1));  // screen pixels, whatever the scale
+    TEST_ASSERT_EQUAL(8, ui_text_width_spaced(&font, "AA\nAAAA", 1, 2));
+    TEST_ASSERT_EQUAL(6, ui_text_width_spaced(&font, "AA", 1, 0));
+    TEST_ASSERT_EQUAL(6, ui_text_width_spaced(&font, "AA", 1, -3));   // nonsense in: none
+    TEST_ASSERT_EQUAL(0, ui_text_width_spaced(&font, "", 1, 2));
+    TEST_ASSERT_EQUAL(0, ui_text_width_spaced(&font, NULL, 1, 2));
+
+    // Drawn as measured: the second letter starts two pixels later.
+    fresh(0);
+    TEST_ASSERT_EQUAL(8, ui_text_draw_spaced(&canvas, &font, 0, 0, 1, 0x00FF00, "AA", 2, 0));
+    TEST_ASSERT_EQUAL(10, lit());
+    TEST_ASSERT_EQUAL_HEX32(0x00FF00, at(2, 0));
+    TEST_ASSERT_EQUAL_HEX32(0, at(3, 0));
+    TEST_ASSERT_EQUAL_HEX32(0, at(4, 0));
+    TEST_ASSERT_EQUAL_HEX32(0x00FF00, at(5, 0));
+    TEST_ASSERT_EQUAL_HEX32(0x00FF00, at(5, 2));
+    TEST_ASSERT_EQUAL_HEX32(0, at(8, 0));
+
+    // With no spacing and no growth it is ui_text_draw.
+    fresh(0);
+    TEST_ASSERT_EQUAL(6, ui_text_draw_spaced(&canvas, &font, 0, 0, 1, 0x00FF00, "AA", 0, 0));
+    TEST_ASSERT_EQUAL(10, lit());
+    TEST_ASSERT_EQUAL_HEX32(0x00FF00, at(3, 0));
+
+    // Grown, every stroke is a pixel fatter on all sides, in the same places.
+    fresh(0);
+    ui_text_draw_spaced(&canvas, &font, 1, 1, 1, 0x0000FF, "AA", 2, 1);
+    TEST_ASSERT_EQUAL_HEX32(0x0000FF, at(0, 0));
+    TEST_ASSERT_EQUAL_HEX32(0x0000FF, at(4, 0));  // one past the first letter's top stroke
+    TEST_ASSERT_EQUAL_HEX32(0x0000FF, at(5, 0));  // one before the second's
+    TEST_ASSERT_EQUAL_HEX32(0x0000FF, at(9, 0));
+    TEST_ASSERT_EQUAL_HEX32(0, at(10, 0));
+    TEST_ASSERT_EQUAL_HEX32(0, at(4, 3));         // between the two stems the gap is still there
+    guard_intact();
+}
+
 static void test_utf8_is_read_and_what_the_font_lacks_becomes_a_question_mark(void)
 {
     open_tiny();
@@ -286,6 +327,7 @@ int main(void)
     RUN_TEST(test_what_falls_outside_is_left_out_and_nothing_is_written_past_the_buffer);
     RUN_TEST(test_a_frame_is_an_outline);
     RUN_TEST(test_text_is_measured_and_drawn_at_whole_multiples);
+    RUN_TEST(test_a_line_is_set_wider_by_pixels_between_its_characters);
     RUN_TEST(test_utf8_is_read_and_what_the_font_lacks_becomes_a_question_mark);
     RUN_TEST(test_a_block_wraps_at_spaces_breaks_long_words_and_aligns);
     RUN_TEST(test_a_file_that_is_not_a_font_is_refused);

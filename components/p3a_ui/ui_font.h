@@ -52,10 +52,18 @@ int32_t ui_text_width(const ui_font_t *font, const char *text, int32_t scale);
 int32_t ui_text_draw(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
                      ui_colour_t colour, const char *text);
 
-// The same line with every stroke `grow` pixels fatter on all sides: drawn
-// first in a second colour, it is an outline for the text drawn over it.
-int32_t ui_text_draw_grown(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
-                           ui_colour_t colour, const char *text, int32_t grow);
+// A line set wider: `spacing` more pixels between each character and the
+// next (none before the first or after the last). A font's own gap is one of
+// its pixels, as thin as a stroke: right for a line of small text, cramped
+// between digits large enough to be read across a room. Text that is
+// measured with a spacing is drawn with the same one.
+int32_t ui_text_width_spaced(const ui_font_t *font, const char *text, int32_t scale, int32_t spacing);
+
+// Draws that line, with every stroke `grow` pixels fatter on all sides:
+// drawn first in a second colour with a `grow`, it is an outline for the
+// same text drawn over it with none.
+int32_t ui_text_draw_spaced(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
+                            ui_colour_t colour, const char *text, int32_t spacing, int32_t grow);
 
 typedef enum { UI_ALIGN_LEFT = 0, UI_ALIGN_CENTRE, UI_ALIGN_RIGHT } ui_align_t;
 

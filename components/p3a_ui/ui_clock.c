@@ -39,6 +39,11 @@ int32_t ui_clock_margin(int32_t scale, ui_clock_edge_t edge, int32_t outline)
     return (scale < 0 ? 0 : scale) * units + (outline < 0 ? 0 : outline);
 }
 
+int32_t ui_clock_spacing(int32_t scale)
+{
+    return scale < 0 ? 0 : scale;
+}
+
 void ui_draw_clock(const ui_canvas_t *canvas, const ui_font_t *font, const ui_clock_style_t *style, const char *text)
 {
     if (font == NULL || font->data == NULL || style->scale <= 0) {
@@ -46,13 +51,14 @@ void ui_draw_clock(const ui_canvas_t *canvas, const ui_font_t *font, const ui_cl
     }
     const int32_t vw = ui_canvas_view_width(canvas), vh = ui_canvas_view_height(canvas);
     const int32_t outline = style->outline < 0 ? 0 : style->outline;
-    const int32_t w = ui_text_width(font, text, style->scale), h = font->height * style->scale;
+    const int32_t spacing = ui_clock_spacing(style->scale);
+    const int32_t w = ui_text_width_spaced(font, text, style->scale, spacing), h = font->height * style->scale;
     const int32_t margin = ui_clock_margin(style->scale, style->edge, outline);
     const int column = (int)style->place % 3, row = (int)style->place / 3 % 3;
     const int32_t x = column == 0 ? margin : column == 1 ? (vw - w) / 2 : vw - margin - w;
     const int32_t y = row == 0 ? margin : row == 1 ? (vh - h) / 2 : vh - margin - h;
     if (outline > 0) {
-        ui_text_draw_grown(canvas, font, x, y, style->scale, style->outline_colour, text, outline);
+        ui_text_draw_spaced(canvas, font, x, y, style->scale, style->outline_colour, text, spacing, outline);
     }
-    ui_text_draw(canvas, font, x, y, style->scale, style->colour, text);
+    ui_text_draw_spaced(canvas, font, x, y, style->scale, style->colour, text, spacing, 0);
 }

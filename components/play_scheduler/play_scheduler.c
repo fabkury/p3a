@@ -416,7 +416,8 @@ static void trace_shown(const p3a_record_t *record)
             break;
         case P3A_SOURCE_KLIPY:
             snprintf(id, sizeof(id), "%llu", (unsigned long long)record->identity.klipy.id);
-            detail = record->identity.klipy.product;
+            // The product in the lowest bit, the file above it.
+            detail = (uint8_t)((record->identity.klipy.product & 1) | (record->identity.klipy.file << 1));
             break;
         case P3A_SOURCE_MUSEUM:
             snprintf(id, sizeof(id), "%u:%s", (unsigned)record->identity.museum.museum_id, record->identity.museum.iiif_key);

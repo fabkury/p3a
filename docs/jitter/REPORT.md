@@ -201,9 +201,11 @@ Landed with the final merge of `feat/jitter` (`f65f1dd4`, 2026-08-30):
   Klipy give a GIF in several sizes and as WebP. On the shipped defaults
   (GIF, the large file) about a quarter of their showings lost 5% or more
   of their time; the 200-pixel file of the same artwork lost none. WebP
-  costs 3.2 times GIF's decode time a pixel. A rule that takes the smaller
-  file from what the listing says (bytes a frame for Giphy, bytes for
-  Klipy) is proposed and not decided: `docs/2.0/PROGRESS.md`, session log,
+  costs 3.2 times GIF's decode time a pixel. The firmware now takes the smaller
+  file by what the listing says (bytes a frame for Giphy, bytes for Klipy:
+  the `smooth_playback` setting, `docs/2.0/DECISIONS.md` D106). With it,
+  RUN-20261204-03, the play time lost fell from 6.8% to 0.9% for Giphy and
+  from 10.8% to 2.3% for Klipy's GIFs: `docs/2.0/PROGRESS.md`, session log,
   2026-12-04. The tooling: `host/jitter-lab/README.md`, "Whose the decode
   overruns are".
 - Phase 4 leftover: a `cpu0_critical` provoke (H6) was never built; H6 is

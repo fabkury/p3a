@@ -27,7 +27,7 @@ static const char *TAG = "giphy";
 
 #define NVS_NAMESPACE  "p3a_giphy"     // device state: the id Giphy gave this device
 #define NVS_RANDOM_ID  "random_id"
-#define RESPONSE_BYTES (256 * 1024)    // a page of 50 is about 100 KB
+#define RESPONSE_BYTES (256 * 1024)    // a page of 50 is about 135 KB
 #define URL_BYTES      640
 #define RANDOM_ID_LEN  64
 
@@ -143,6 +143,7 @@ static esp_err_t giphy_refresh(const p3a_channel_ref_t *channel, p3a_index_t *in
             .random_id = random_id,
             .file = giphy_file_for(settings->giphy_rendition, settings->giphy_format == P3A_GIPHY_FORMAT_WEBP),
             .prefer_downsized = settings->giphy_prefer_downsized,
+            .smooth = settings->smooth_playback,
             .offset = offset,
         };
         err = giphy_list_url(&request, url, URL_BYTES);
@@ -156,6 +157,7 @@ static esp_err_t giphy_refresh(const p3a_channel_ref_t *channel, p3a_index_t *in
         const giphy_parse_opts_t opts = {
             .file = request.file,
             .prefer_downsized = request.prefer_downsized,
+            .smooth = request.smooth,
             .screen_w = P3A_DISPLAY_WIDTH,
             .screen_h = P3A_DISPLAY_HEIGHT,
             .now = p3a_clock_is_set() ? (uint32_t)time(NULL) : 0,

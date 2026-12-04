@@ -36,8 +36,9 @@ def rig(bring_up):
                                   "klipy_format": "gif", "dwell_s": 600})
     yield r
     uart.command("sched activate", LOCAL_ONLY)
+    # The format too: the last test asks for WebP, and the unit was left on it for weeks.
     uart.command("settings set", {"klipy_api_key": "", "klipy_cache_size": 350, "klipy_rating": "pg-13",
-                                  "dwell_s": 30})
+                                  "klipy_format": "gif", "dwell_s": 30})
     uart.command("library evict 1000000000000 0 -", timeout=120)
 
 
@@ -111,6 +112,28 @@ def test_klipy_is_credited_with_its_mark_under_its_gifs(rig):
     finally:
         rig.uart.command("settings set", {key: settings[key] for key in ("background_color", "rotation", "clock_enabled",
                                                                          "source_credit")})
+
+
+def test_a_change_of_format_lists_other_files_and_the_old_ones_stop_playing(rig):
+    """Follows the tests above: Klipy's trending GIFs are on the card and playing. Which file is wanted is part
+    of a Klipy record, so the same channel listed again as WebP names other artworks, and no GIF of it plays on."""
+    assert rig.api.get("/api/v2/player").data["current"]["format"] == "gif"
+    before = rig.status()
+    rig.uart.command("settings set", {"klipy_format": "webp"})
+    try:
+        assert rig.api.call("POST", "/api/v2/player/refresh").status in (200, 202)
+        rig.wait("listed again", lambda s: channel(s)["listings"] > channel(before)["listings"]
+                 and channel(s)["state"] == "ready", timeout=90)
+        # Every record is a new artwork now: there is nothing to move on to until one of them is fetched.
+        rig.wait("two of the new files fetched", lambda s: s["downloads"] >= before["downloads"] + 2, timeout=120)
+        for _ in range(3):
+            rig.step("next")
+            rig.wait("the next one is playing", lambda s: s["playing"] and not s["loading"]
+                     and s["current_source"] == "klipy", timeout=60)
+            shown = rig.api.get("/api/v2/player").data["current"]
+            assert shown["source"] == "klipy" and shown["format"] == "webp", shown
+    finally:
+        rig.uart.command("settings set", {"klipy_format": "gif"})
 
 
 def test_a_sticker_search_as_webp(rig):

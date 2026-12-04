@@ -38,6 +38,9 @@ static char *read_file(const char *name, size_t *len)
 static const giphy_parse_opts_t DOWNSIZED = {.file = GIPHY_FILE_200_GIF, .prefer_downsized = true, .screen_w = 720,
                                              .screen_h = 720, .now = NOW};
 static const giphy_parse_opts_t FIXED = {.file = GIPHY_FILE_200_GIF, .screen_w = 720, .screen_h = 720, .now = NOW};
+// As shipped: the large file, but for a GIF that would play slow.
+static const giphy_parse_opts_t SMOOTH = {.file = GIPHY_FILE_200_GIF, .prefer_downsized = true, .smooth = true,
+                                          .screen_w = 720, .screen_h = 720, .now = NOW};
 
 static void check_against(const char *listing, const char *expected_name, const giphy_parse_opts_t *opts)
 {
@@ -75,6 +78,96 @@ static void test_recorded_listings_are_read_as_an_independent_reading_expects(vo
     check_against("giphy_trending.json", "giphy_trending.fixed.expected", &FIXED);
     check_against("giphy_search.json", "giphy_search.downsized.expected", &DOWNSIZED);
     check_against("giphy_search.json", "giphy_search.fixed.expected", &FIXED);
+    check_against("giphy_trending.json", "giphy_trending.smooth.expected", &SMOOTH);
+    check_against("giphy_search.json", "giphy_search.smooth.expected", &SMOOTH);
+}
+
+static void test_a_file_plays_slow_by_its_pixels_its_format_and_the_bytes_of_a_frame(void)
+{
+    const uint32_t screen = 720 * 720;
+    // Few pixels: never, whatever the file holds.
+    TEST_ASSERT_FALSE(giphy_plays_slow(130000, 90000000, 10, false, screen));
+    TEST_ASSERT_FALSE(giphy_plays_slow(130000, 0, 0, true, screen));
+    // More than the screen: always.
+    TEST_ASSERT_TRUE(giphy_plays_slow(720 * 721, 1000, 100, false, screen));
+    TEST_ASSERT_FALSE(giphy_plays_slow(720 * 720, 1000, 100, false, screen));
+    // Between the two, a GIF by the bytes of a frame: more than 60,000.
+    TEST_ASSERT_FALSE(giphy_plays_slow(130001, 60000 * 82, 82, false, screen));
+    TEST_ASSERT_TRUE(giphy_plays_slow(130001, 60000 * 82 + 1, 82, false, screen));
+    TEST_ASSERT_TRUE(giphy_plays_slow(480 * 480, 4000000000u, 1000, false, screen));  // past 32 bits when multiplied
+    // What the listing does not say is not held against the file.
+    TEST_ASSERT_FALSE(giphy_plays_slow(480 * 480, 0, 82, false, screen));
+    TEST_ASSERT_FALSE(giphy_plays_slow(480 * 480, 9000000, 0, false, screen));
+    TEST_ASSERT_FALSE(giphy_plays_slow(0, 9000000, 1, false, screen));
+    // A WebP that large: always.
+    TEST_ASSERT_TRUE(giphy_plays_slow(130001, 0, 0, true, screen));
+
+    // The small file is the 200-pixel one of the rendition and format asked for.
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_GIF, giphy_small_file(GIPHY_FILE_200_GIF));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_GIF, giphy_small_file(GIPHY_FILE_ORIGINAL_GIF));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_GIF, giphy_small_file(GIPHY_FILE_DOWNSIZED_MEDIUM));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_WEBP, giphy_small_file(GIPHY_FILE_ORIGINAL_WEBP));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200W_GIF, giphy_small_file(GIPHY_FILE_200W_GIF));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200W_WEBP, giphy_small_file(GIPHY_FILE_200W_WEBP));
+}
+
+#define ORIGINAL(frames) "\"original\":{\"width\":\"480\",\"height\":\"480\",\"size\":\"9000000\",\"frames\":\"" #frames "\"}"
+#define SMALL_FILES "\"fixed_height\":{\"width\":\"200\",\"height\":\"200\"},\"fixed_width\":{\"width\":\"200\",\"height\":\"201\"}"
+#define DOWNSIZED_AS(w, h, bytes) \
+    "\"downsized_medium\":{\"width\":\"" #w "\",\"height\":\"" #h "\",\"size\":\"" #bytes "\",\"url\":\"https://x/giphy.gif\"}"
+
+static void test_with_smooth_playback_a_gif_that_would_play_slow_is_taken_small(void)
+{
+    static const char *json =
+        "{\"data\":["
+        // 480x480, 4.8 MB in 100 frames: 48 KB a frame, the large file.
+        "{\"id\":\"light\",\"images\":{" SMALL_FILES "," ORIGINAL(100) "," DOWNSIZED_AS(480, 480, 4800000) "}},"
+        // The same in 40 frames: 120 KB a frame, the small one.
+        "{\"id\":\"heavy\",\"images\":{" SMALL_FILES "," ORIGINAL(40) "," DOWNSIZED_AS(480, 480, 4800000) "}},"
+        // As heavy, but 300x300: it plays on time at any weight.
+        "{\"id\":\"little\",\"images\":{" SMALL_FILES "," ORIGINAL(40) "," DOWNSIZED_AS(300, 300, 4800000) "}},"
+        // 1000x1000: more than the screen, whatever it weighs.
+        "{\"id\":\"huge\",\"images\":{" SMALL_FILES "," ORIGINAL(100) "," DOWNSIZED_AS(1000, 1000, 100000) "}},"
+        // No frame count, no size: nothing is known against the large file.
+        "{\"id\":\"unknown\",\"images\":{" SMALL_FILES ",\"downsized_medium\":{\"width\":\"480\",\"height\":\"480\","
+        "\"url\":\"https://x/giphy.gif\"}}}"
+        "]}";
+    p3a_record_t records[8];
+    uint32_t count = 0, items = 0;
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_parse_page(json, &SMOOTH, records, 8, &count, &items));
+    TEST_ASSERT_EQUAL(5, count);
+    TEST_ASSERT_EQUAL(GIPHY_FILE_ORIGINAL_GIF, records[0].identity.giphy.file);
+    TEST_ASSERT_EQUAL(480, records[0].width);
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_GIF, records[1].identity.giphy.file);
+    TEST_ASSERT_EQUAL(200, records[1].width);  // the size of the file taken
+    TEST_ASSERT_EQUAL(200, records[1].height);
+    TEST_ASSERT_EQUAL(GIPHY_FILE_ORIGINAL_GIF, records[2].identity.giphy.file);
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_GIF, records[3].identity.giphy.file);
+    TEST_ASSERT_EQUAL(GIPHY_FILE_ORIGINAL_GIF, records[4].identity.giphy.file);
+    for (uint32_t i = 0; i < count; i++) {
+        TEST_ASSERT_EQUAL(ESP_OK, p3a_record_check(&records[i]));
+    }
+
+    // Without the setting, every one of them is the large file.
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_parse_page(json, &DOWNSIZED, records, 8, &count, &items));
+    for (uint32_t i = 0; i < count; i++) {
+        TEST_ASSERT_EQUAL(GIPHY_FILE_ORIGINAL_GIF, records[i].identity.giphy.file);
+    }
+
+    // The rendition asked for is the original as WebP: a WebP that large is
+    // slow, and the small file is the 200-pixel WebP. Asked for by width: that one.
+    static const char *webp =
+        "{\"data\":[{\"id\":\"w\",\"images\":{" SMALL_FILES ",\"original\":{\"width\":\"480\",\"height\":\"480\","
+        "\"webp_size\":\"100000\",\"frames\":\"100\"}}}]}";
+    giphy_parse_opts_t opts = SMOOTH;
+    opts.prefer_downsized = false;
+    opts.file = GIPHY_FILE_ORIGINAL_WEBP;
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_parse_page(webp, &opts, records, 8, &count, &items));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200_WEBP, records[0].identity.giphy.file);
+    opts.file = GIPHY_FILE_200W_GIF;  // already a small file: left alone, with its own size
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_parse_page(webp, &opts, records, 8, &count, &items));
+    TEST_ASSERT_EQUAL(GIPHY_FILE_200W_GIF, records[0].identity.giphy.file);
+    TEST_ASSERT_EQUAL(201, records[0].height);
 }
 
 static void test_an_empty_listing_and_a_refusal_are_told_apart_from_damage(void)
@@ -206,6 +299,21 @@ static void test_the_listing_address_carries_what_was_asked_and_encodes_it(void)
                              "&limit=50&offset=150&rating=g&fields=id,trending_datetime,import_datetime,images.original"
                              "&random_id=abc%201&country_code=BR",
                              url);
+    // With smooth playback: the original for its frame count, and the small file to take in its place.
+    r = (giphy_list_request_t){.api_key = "K", .rating = "g", .file = GIPHY_FILE_200_GIF, .prefer_downsized = true,
+                               .smooth = true};
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_list_url(&r, url, sizeof(url)));
+    TEST_ASSERT_NOT_NULL(strstr(url, "&fields=id,trending_datetime,import_datetime,images.fixed_height,"
+                                     "images.downsized_medium,images.original"));
+    r.prefer_downsized = false;  // only the small file is asked for: nothing more to know
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_list_url(&r, url, sizeof(url)));
+    TEST_ASSERT_NOT_NULL(strstr(url, "import_datetime,images.fixed_height"));
+    TEST_ASSERT_NULL(strstr(url, "images.original"));
+    r.file = GIPHY_FILE_ORIGINAL_WEBP;  // the original itself: the small file with it
+    TEST_ASSERT_EQUAL(ESP_OK, giphy_list_url(&r, url, sizeof(url)));
+    TEST_ASSERT_NOT_NULL(strstr(url, "import_datetime,images.original,images.fixed_height"));
+    r = (giphy_list_request_t){.api_key = "KEY123", .query = "pixel art & \"cats\" \xC3\xA9", .rating = "g",
+                               .country = "BR", .random_id = "abc 1", .file = GIPHY_FILE_ORIGINAL_WEBP, .offset = 150};
     // Too long for the buffer is an error, never a cut address.
     char small[64];
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_SIZE, giphy_list_url(&r, small, sizeof(small)));
@@ -292,6 +400,8 @@ int main(void)
     RUN_TEST(test_recorded_listings_are_read_as_an_independent_reading_expects);
     RUN_TEST(test_an_empty_listing_and_a_refusal_are_told_apart_from_damage);
     RUN_TEST(test_items_that_cannot_be_used_are_skipped_but_counted);
+    RUN_TEST(test_a_file_plays_slow_by_its_pixels_its_format_and_the_bytes_of_a_frame);
+    RUN_TEST(test_with_smooth_playback_a_gif_that_would_play_slow_is_taken_small);
     RUN_TEST(test_dates_are_utc_and_anything_else_is_no_date);
     RUN_TEST(test_the_download_address_follows_the_file_in_the_record);
     RUN_TEST(test_the_listing_address_carries_what_was_asked_and_encodes_it);

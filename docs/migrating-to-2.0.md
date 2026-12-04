@@ -71,6 +71,9 @@ browser. [Flash p3a Firmware](flash-p3a.md) covers both in detail.
 - **A clock** over the artwork, if you want one.
 - Museum channels can skip very elongated artworks, and an artwork shown
   recently is less likely to be picked again soon.
+- **Fewer GIFs in slow motion.** p3a takes a smaller file of a Giphy or
+  Klipy GIF when the large one would be too heavy to play at its own
+  speed. A switch in Settings turns that off.
 
 ## Going back to 1.x
 

@@ -13,6 +13,10 @@
 //     when the listing says it exists and it is no larger than one and a
 //     half screens each way: a much better picture on a 720-pixel panel.
 //
+//   - with "smooth playback" on, the small file after all (200 pixels high,
+//     in the format asked for) when the large one would play in slow
+//     motion: giphy_plays_slow().
+//
 // Giphy makes a downsized-medium file only for some GIFs. For the rest the
 // listing's downsized_medium points at the original, giphy.gif, and asking
 // for the file by its guessed name is a 404. So the listing's own address
@@ -60,9 +64,25 @@ giphy_file_t giphy_file_for(const char *rendition, bool webp);
 // ...): what is asked for in `fields`.
 const char *giphy_file_rendition(giphy_file_t file);
 
+// The small file that stands in for one that would play slow: the 200-pixel
+// file of the rendition asked for when that is one, else fixed_height, in
+// the format asked for.
+giphy_file_t giphy_small_file(giphy_file_t file);
+
+// Whether a file would play in slow motion on this board, from what the
+// listing says of it: the pixels of a frame, the file's bytes and the
+// frame count (0 for what the listing does not say).
+//   - more pixels than the screen: yes
+//   - P3A_SMOOTH_PIXELS or fewer: no
+//   - a WebP above that: yes (it costs three times a GIF's time to decode)
+//   - a GIF above that: when a frame is more than P3A_SMOOTH_GIPHY_FRAME_BYTES;
+//     no when the bytes or the frame count are not known
+bool giphy_plays_slow(uint32_t pixels, uint32_t bytes, uint32_t frames, bool webp, uint32_t screen_pixels);
+
 typedef struct {
     giphy_file_t file;       // the configured file
     bool prefer_downsized;
+    bool smooth;             // take the small file of a GIF that would play slow
     uint16_t screen_w, screen_h;
     uint32_t now;            // Unix seconds, for an item with no date; 0 if the clock is not set
 } giphy_parse_opts_t;
@@ -86,6 +106,7 @@ typedef struct {
     const char *random_id;  // "" for none
     giphy_file_t file;
     bool prefer_downsized;
+    bool smooth;
     uint32_t offset;
 } giphy_list_request_t;
 

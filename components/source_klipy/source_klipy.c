@@ -42,6 +42,7 @@ static klipy_parse_opts_t opts_for(const p3a_settings_t *settings, uint8_t produ
     return (klipy_parse_opts_t){
         .product = product,
         .webp = settings->klipy_format == P3A_KLIPY_FORMAT_WEBP,
+        .smooth = settings->smooth_playback,
         .screen_w = P3A_DISPLAY_WIDTH,
         .screen_h = P3A_DISPLAY_HEIGHT,
         .now = p3a_clock_is_set() ? (uint32_t)time(NULL) : 0,
@@ -150,7 +151,9 @@ static esp_err_t klipy_url(const p3a_record_t *record, char *out, size_t len)
         err = key_refused(http_fetch_to_buffer(&req, body, ITEM_BYTES, &got, NULL));
     }
     if (err == ESP_OK) {
-        const klipy_parse_opts_t opts = opts_for(settings, record->identity.klipy.product);
+        // The file the record names, whatever the settings are by now.
+        klipy_parse_opts_t opts = opts_for(settings, record->identity.klipy.product);
+        opts.file = record->identity.klipy.file;
         err = klipy_parse_item_url(body, &opts, out, len);
     }
     free(url);

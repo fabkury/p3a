@@ -23,6 +23,8 @@ SCREEN = 720
 ID = re.compile(r"^[0-9A-Za-z_-]{1,31}$")
 DATE = re.compile(r"^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$")
 FILES = {"200.gif": 1, "giphy.gif": 5, "giphy-downsized-medium.gif": 7}
+# components/p3a_util/include/p3a_limits.h
+SMOOTH_PIXELS, SMOOTH_GIPHY_FRAME_BYTES, SMOOTH_KLIPY_BYTES = 130_000, 60_000, 500_000
 
 
 def when(text) -> int:
@@ -43,7 +45,15 @@ def size(v) -> int:
     return n if 0 < n <= 65535 else 0
 
 
-def giphy(name: str, prefer_downsized: bool, now: int) -> None:
+def count(v) -> int:
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return 0
+    return n if 0 < n < 2 ** 32 else 0
+
+
+def giphy(name: str, prefer_downsized: bool, now: int, smooth: bool = False) -> None:
     data = json.loads((HERE / f"{name}.json").read_bytes())["data"]
     lines = []
     for gif in data:
@@ -58,44 +68,73 @@ def giphy(name: str, prefer_downsized: bool, now: int) -> None:
         if prefer_downsized and last in ("giphy.gif", "giphy-downsized-medium.gif") and dw and dh \
                 and dw * 2 <= SCREEN * 3 and dh * 2 <= SCREEN * 3:
             file, w, h = FILES[last], dw, dh
+            # A GIF over the pixels that always play on time: slow when larger than the screen, or heavy by the frame.
+            frames = count(images.get("original", {}).get("frames"))
+            if smooth and w * h > SMOOTH_PIXELS and (
+                    w * h > SCREEN * SCREEN or (count(dm.get("size")) and frames
+                                                and count(dm.get("size")) > frames * SMOOTH_GIPHY_FRAME_BYTES)):
+                file, w, h = 1, size(fixed.get("width")), size(fixed.get("height"))
         at = when(gif.get("trending_datetime")) or when(gif.get("import_datetime")) or now
         lines.append(f"{gif['id']} {file} {w} {h} {at}")
-    suffix = "downsized" if prefer_downsized else "fixed"
+    suffix = "smooth" if smooth else "downsized" if prefer_downsized else "fixed"
     (HERE / f"{name}.{suffix}.expected").write_text(f"{len(data)}\n" + "\n".join(lines) + "\n", newline="\n")
     print(name, suffix, len(data), "items,", len(lines), "records,",
-          sum(1 for line in lines if line.split()[1] != "1"), "downsized")
+          sum(1 for line in lines if line.split()[1] != "1"), "large")
 
 
-def klipy_pick(file: dict, webp: bool):
-    """(url, width, height) of the file p3a takes, or None."""
+def klipy_pick(file: dict, webp: bool, want: str = "large"):
+    """(url, width, height, small) of the file p3a takes, or None. `want` is "large", "small" or "rule"."""
     for fmt in (("webp", "gif") if webp else ("gif", "webp")):
-        fit = best = None
+        files = []
         for tier in ("hd", "md", "sm", "xs"):
             one = (file.get(tier) or {}).get(fmt)
-            if not isinstance(one, dict) or not str(one.get("url", "")).startswith("https://static.klipy.com/"):
-                continue
-            c = (one["url"], size(one.get("width")), size(one.get("height")))
-            if best is None or c[1] * c[2] > best[1] * best[2]:
-                best = c
-            if c[1] * 2 <= SCREEN * 3 and c[2] * 2 <= SCREEN * 3 and (fit is None or c[1] * c[2] > fit[1] * fit[2]):
-                fit = c
-        if fit or best:
-            return fit or best
+            if isinstance(one, dict) and str(one.get("url", "")).startswith("https://static.klipy.com/"):
+                files.append((one["url"], size(one.get("width")), size(one.get("height")), one.get("size")))
+        if not files:
+            continue
+
+        def first_largest(candidates):  # of equals, the first tier listed
+            return max(candidates, key=lambda c: c[1] * c[2]) if candidates else None
+
+        fitting = [c for c in files if c[1] * 2 <= SCREEN * 3 and c[2] * 2 <= SCREEN * 3]
+        large = first_largest(fitting) or first_largest(files)
+        area = large[1] * large[2]
+        heavy = isinstance(large[3], int) and large[3] > SMOOTH_KLIPY_BYTES
+        slow = area > SMOOTH_PIXELS and (area > SCREEN * SCREEN or fmt == "webp" or heavy)
+        small = want == "small" or (want == "rule" and slow)
+        if small:
+            easy = first_largest([c for c in files if 0 < c[1] * c[2] <= SMOOTH_PIXELS])
+            chosen = easy or min(files, key=lambda c: c[1] * c[2])
+        else:
+            chosen = large
+        return chosen[0], chosen[1], chosen[2], small
     return None
 
 
-def klipy(name: str, webp: bool) -> None:
+def klipy(name: str, webp: bool, smooth: bool = False) -> None:
     page = json.loads((HERE / f"{name}.json").read_bytes())["data"]
     lines = []
     for item in page["data"]:
-        chosen = klipy_pick(item.get("file", {}), webp)
+        chosen = klipy_pick(item.get("file", {}), webp, "rule" if smooth else "large")
         if item.get("type") == "ad" or not isinstance(item.get("id"), int) or chosen is None:
             continue
-        lines.append(f"{item['id']} {chosen[1]} {chosen[2]} {chosen[0]}")
-    suffix = "webp" if webp else "gif"
+        # The file as the record names it: 1 GIF, 2 GIF small, 3 WebP, 4 WebP small (klipy_parse.h).
+        file = (3 if webp else 1) + (1 if chosen[3] else 0)
+        lines.append(f"{item['id']} {chosen[1]} {chosen[2]} {file} {chosen[0]}")
+    suffix = ("webp" if webp else "gif") + (".smooth" if smooth else "")
     head = f"{len(page['data'])} {1 if page.get('has_next') else 0}"
     (HERE / f"{name}.{suffix}.expected").write_text(head + "\n" + "\n".join(lines) + "\n", newline="\n")
-    print(name, suffix, len(page["data"]), "items,", len(lines), "records")
+    print(name, suffix, len(page["data"]), "items,", len(lines), "records,",
+          sum(1 for line in lines if line.split()[3] in ("2", "4")), "small")
+
+
+def klipy_item(name: str) -> None:
+    """Where the file a record names is: one line per value of identity.klipy.file."""
+    item = json.loads((HERE / f"{name}.json").read_bytes())["data"]["data"][0]
+    lines = [f"{file} {klipy_pick(item['file'], file in (3, 4), 'small' if file in (2, 4) else 'large')[0]}"
+             for file in (1, 2, 3, 4)]
+    (HERE / f"{name}.files.expected").write_text("\n".join(lines) + "\n", newline="\n")
+    print(name, "files", len(set(line.split()[1] for line in lines)), "different addresses")
 
 
 # --- Makapix -------------------------------------------------------------------------
@@ -302,6 +341,11 @@ if __name__ == "__main__":
     for listing in ("klipy_gifs_trending", "klipy_stickers_search", "klipy_gifs_item"):
         klipy(listing, False)
         klipy(listing, True)
+    for listing in ("klipy_gifs_trending", "klipy_stickers_search"):
+        klipy(listing, False, smooth=True)
+        klipy(listing, True, smooth=True)
+    klipy_item("klipy_gifs_item")
     for listing in ("giphy_trending", "giphy_search"):
         giphy(listing, True, 1700000000)
         giphy(listing, False, 1700000000)
+        giphy(listing, True, 1700000000, smooth=True)

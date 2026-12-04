@@ -86,6 +86,7 @@ typedef struct __attribute__((packed)) {
         struct __attribute__((packed)) {
             uint64_t id;
             uint8_t product;  // GIF or sticker, as the Klipy source numbers them
+            uint8_t file;     // which of the item's files, as the Klipy source numbers them; 0 for a record that names none
         } klipy;
         struct __attribute__((packed)) {
             uint16_t museum_id;

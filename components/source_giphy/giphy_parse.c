@@ -9,6 +9,7 @@
 
 #include "cJSON.h"
 #include "p3a_err.h"
+#include "p3a_limits.h"
 
 static const struct {
     const char *rendition;
@@ -102,6 +103,49 @@ static uint16_t dimension(const cJSON *v)
     return n > 0 && n <= UINT16_MAX ? (uint16_t)n : 0;
 }
 
+// A count the listing gives as text or as a number ("size", "frames"); 0 for
+// anything else.
+static uint32_t count_of(const cJSON *v)
+{
+    double n = 0;
+    if (cJSON_IsString(v)) {
+        n = (double)strtoul(v->valuestring, NULL, 10);
+    } else if (cJSON_IsNumber(v)) {
+        n = v->valuedouble;
+    }
+    return n >= 1 && n <= (double)UINT32_MAX ? (uint32_t)n : 0;
+}
+
+static bool is_webp(giphy_file_t file)
+{
+    return file == GIPHY_FILE_200_WEBP || file == GIPHY_FILE_200W_WEBP || file == GIPHY_FILE_ORIGINAL_WEBP;
+}
+
+static bool is_small(giphy_file_t file)
+{
+    return file == GIPHY_FILE_DEFAULT || file == GIPHY_FILE_200_GIF || file == GIPHY_FILE_200_WEBP ||
+           file == GIPHY_FILE_200W_GIF || file == GIPHY_FILE_200W_WEBP;
+}
+
+giphy_file_t giphy_small_file(giphy_file_t file)
+{
+    if (file == GIPHY_FILE_200W_GIF || file == GIPHY_FILE_200W_WEBP) {
+        return file;
+    }
+    return is_webp(file) ? GIPHY_FILE_200_WEBP : GIPHY_FILE_200_GIF;
+}
+
+bool giphy_plays_slow(uint32_t pixels, uint32_t bytes, uint32_t frames, bool webp, uint32_t screen_pixels)
+{
+    if (pixels == 0 || pixels <= P3A_SMOOTH_PIXELS) {
+        return false;  // 0: the listing does not say, and nothing is known against the file
+    }
+    if (pixels > screen_pixels || webp) {
+        return true;
+    }
+    return bytes != 0 && frames != 0 && (uint64_t)bytes > (uint64_t)frames * P3A_SMOOTH_GIPHY_FRAME_BYTES;
+}
+
 // Which file the listing's downsized_medium really is, by the last part of
 // its address: the dedicated file, the original, or neither (0).
 static giphy_file_t downsized_file(const cJSON *url)
@@ -152,6 +196,7 @@ static bool parse_item(const cJSON *gif, const giphy_parse_opts_t *opts, p3a_rec
     const cJSON *rendition = cJSON_GetObjectItemCaseSensitive(images, giphy_file_rendition(file));
     uint16_t w = dimension(cJSON_GetObjectItemCaseSensitive(rendition, "width"));
     uint16_t h = dimension(cJSON_GetObjectItemCaseSensitive(rendition, "height"));
+    uint32_t bytes = count_of(cJSON_GetObjectItemCaseSensitive(rendition, is_webp(file) ? "webp_size" : "size"));
     if (opts->prefer_downsized) {
         const cJSON *dm = cJSON_GetObjectItemCaseSensitive(images, "downsized_medium");
         const uint16_t dw = dimension(cJSON_GetObjectItemCaseSensitive(dm, "width"));
@@ -164,6 +209,21 @@ static bool parse_item(const cJSON *gif, const giphy_parse_opts_t *opts, p3a_rec
             file = dfile;
             w = dw;
             h = dh;
+            bytes = count_of(cJSON_GetObjectItemCaseSensitive(dm, "size"));
+        }
+    }
+    if (opts->smooth && !is_small(file)) {
+        // Every file of a GIF has the original's frames, but for "downsized",
+        // which may have fewer: its frames are then heavier than reckoned
+        // here, and it is the file of a setting nobody is shown.
+        const uint32_t frames = count_of(cJSON_GetObjectItemCaseSensitive(
+            cJSON_GetObjectItemCaseSensitive(images, "original"), "frames"));
+        if (giphy_plays_slow((uint32_t)w * h, bytes, frames, is_webp(file), (uint32_t)opts->screen_w * opts->screen_h)) {
+            const giphy_file_t configured = opts->file < GIPHY_FILE_END_ ? opts->file : GIPHY_FILE_DEFAULT;
+            file = giphy_small_file(configured);
+            const cJSON *small = cJSON_GetObjectItemCaseSensitive(images, giphy_file_rendition(file));
+            w = dimension(cJSON_GetObjectItemCaseSensitive(small, "width"));
+            h = dimension(cJSON_GetObjectItemCaseSensitive(small, "height"));
         }
     }
     out->identity.giphy.file = (uint8_t)file;
@@ -262,8 +322,20 @@ esp_err_t giphy_list_url(const giphy_list_request_t *r, char *out, size_t len)
          put(out, len, &at, "&fields=id,trending_datetime,import_datetime,images.") &&
          put(out, len, &at, giphy_file_rendition(file));
     // Both renditions, so that the better one can be chosen per GIF.
-    if (r->prefer_downsized && file != GIPHY_FILE_DOWNSIZED_MEDIUM) {
+    const bool downsized = r->prefer_downsized && file != GIPHY_FILE_DOWNSIZED_MEDIUM;
+    if (downsized) {
         ok = ok && put(out, len, &at, ",images.downsized_medium");
+    }
+    // And what says whether the large one would play slow (the original's
+    // frame count), with the small one to take in its place.
+    if (r->smooth && (downsized || !is_small(file))) {
+        const char *small = giphy_file_rendition(giphy_small_file(file));
+        if (strcmp(giphy_file_rendition(file), "original") != 0) {
+            ok = ok && put(out, len, &at, ",images.original");
+        }
+        if (strcmp(giphy_file_rendition(file), small) != 0) {
+            ok = ok && put(out, len, &at, ",images.") && put(out, len, &at, small);
+        }
     }
     if (r->random_id != NULL && r->random_id[0] != '\0') {
         ok = ok && put(out, len, &at, "&random_id=") && put_encoded(out, len, &at, r->random_id);

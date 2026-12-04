@@ -108,7 +108,7 @@ export const TABS = [
         { title: 'Clock', keys: ['clock_enabled', 'clock_24h', 'timezone', 'clock_position', 'clock_size', 'clock_edge_distance', 'clock_color',
             'clock_outline_color', 'clock_outline'] },
         { title: 'Playback', keys: ['dwell_s', 'pick_mode', 'channel_select', 'playback_max_speed', 'aspect_filter',
-            'aspect_max_tenths'] },
+            'aspect_max_tenths', 'smooth_playback'] },
         { title: 'Giphy and Klipy Logos', keys: ['source_credit'] },
         { title: 'Advanced', keys: ['indicator_size', 'show_fps'] },
     ] },

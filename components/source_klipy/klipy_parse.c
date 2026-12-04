@@ -9,6 +9,7 @@
 
 #include "cJSON.h"
 #include "p3a_err.h"
+#include "p3a_limits.h"
 
 bool klipy_kind_parse(const char *kind, uint8_t *product, klipy_mode_t *mode)
 {
@@ -51,6 +52,7 @@ static uint16_t dimension(const cJSON *v)
 typedef struct {
     const char *url;  // into the JSON tree
     uint16_t w, h;
+    uint32_t bytes;   // 0 when the answer does not say
 } choice_t;
 
 // Only an https address at Klipy's own hosts is fetched: the address comes
@@ -67,17 +69,36 @@ static bool address_ok(const char *url)
            strncmp(host + len - (sizeof(suffix) - 1), suffix, sizeof(suffix) - 1) == 0;
 }
 
-// The file to take of an item's "file" object.
-static bool pick(const cJSON *file, const klipy_parse_opts_t *opts, choice_t *out)
+static uint32_t bytes_of(const cJSON *v)
+{
+    return cJSON_IsNumber(v) && v->valuedouble >= 1 && v->valuedouble <= (double)UINT32_MAX ? (uint32_t)v->valuedouble : 0;
+}
+
+bool klipy_plays_slow(uint32_t pixels, uint32_t bytes, bool webp, uint32_t screen_pixels)
+{
+    if (pixels == 0 || pixels <= P3A_SMOOTH_PIXELS) {
+        return false;  // 0: the answer does not say, and nothing is known against the file
+    }
+    return pixels > screen_pixels || webp || bytes > P3A_SMOOTH_KLIPY_BYTES;
+}
+
+typedef enum { WANT_LARGE, WANT_SMALL, WANT_BY_RULE } want_t;
+
+// The file to take of an item's "file" object, in the format asked for or,
+// when the item has none in it, in the other. `*small` says which was taken.
+static bool pick(const cJSON *file, const klipy_parse_opts_t *opts, bool webp, want_t want, choice_t *out, bool *small)
 {
     static const char *const tiers[] = {"hd", "md", "sm", "xs"};
-    const char *const formats[2] = {opts->webp ? "webp" : "gif", opts->webp ? "gif" : "webp"};
+    const char *const formats[2] = {webp ? "webp" : "gif", webp ? "gif" : "webp"};
     if (!cJSON_IsObject(file)) {
         return false;
     }
     for (int f = 0; f < 2; f++) {
-        choice_t fit = {0}, any = {0};
-        uint32_t fit_area = 0, any_area = 0;
+        // The large file: the largest within a screen and a half each way,
+        // else the largest. The small one: the largest that plays on time
+        // whatever it holds, else the smallest.
+        choice_t fit = {0}, any = {0}, easy = {0}, least = {0};
+        uint32_t fit_area = 0, any_area = 0, easy_area = 0, least_area = 0;
         for (int t = 0; t < 4; t++) {
             const cJSON *one = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(file, tiers[t]), formats[f]);
             const cJSON *url = cJSON_GetObjectItemCaseSensitive(one, "url");
@@ -86,7 +107,8 @@ static bool pick(const cJSON *file, const klipy_parse_opts_t *opts, choice_t *ou
             }
             const choice_t c = {.url = url->valuestring,
                                 .w = dimension(cJSON_GetObjectItemCaseSensitive(one, "width")),
-                                .h = dimension(cJSON_GetObjectItemCaseSensitive(one, "height"))};
+                                .h = dimension(cJSON_GetObjectItemCaseSensitive(one, "height")),
+                                .bytes = bytes_of(cJSON_GetObjectItemCaseSensitive(one, "size"))};
             const uint32_t area = (uint32_t)c.w * c.h;
             if (any.url == NULL || area > any_area) {
                 any = c;
@@ -97,11 +119,25 @@ static bool pick(const cJSON *file, const klipy_parse_opts_t *opts, choice_t *ou
                 fit = c;
                 fit_area = area;
             }
+            if (least.url == NULL || area < least_area) {
+                least = c;
+                least_area = area;
+            }
+            if (area != 0 && area <= P3A_SMOOTH_PIXELS && (easy.url == NULL || area > easy_area)) {
+                easy = c;
+                easy_area = area;
+            }
         }
-        if (fit.url != NULL || any.url != NULL) {
-            *out = fit.url != NULL ? fit : any;
-            return true;
+        if (any.url == NULL) {
+            continue;  // none in this format
         }
+        const choice_t large = fit.url != NULL ? fit : any;
+        const bool as_webp = strcmp(formats[f], "webp") == 0;
+        *small = want == WANT_SMALL ||
+                 (want == WANT_BY_RULE && klipy_plays_slow((uint32_t)large.w * large.h, large.bytes, as_webp,
+                                                           (uint32_t)opts->screen_w * opts->screen_h));
+        *out = !*small ? large : easy.url != NULL ? easy : least;
+        return true;
     }
     return false;
 }
@@ -128,11 +164,18 @@ static bool parse_item(const cJSON *item, const klipy_parse_opts_t *opts, p3a_re
         return false;
     }
     choice_t choice;
+    bool small = false;
     const uint64_t id = item_id(item);
-    if (id == 0 || !pick(cJSON_GetObjectItemCaseSensitive(item, "file"), opts, &choice) ||
+    if (id == 0 ||
+        !pick(cJSON_GetObjectItemCaseSensitive(item, "file"), opts, opts->webp, opts->smooth ? WANT_BY_RULE : WANT_LARGE,
+              &choice, &small) ||
         p3a_record_init_klipy(out, id, opts->product) != ESP_OK) {
         return false;
     }
+    // What is wanted, in the format asked for: an item that has only the
+    // other format is listed the same, and found the same at download.
+    out->identity.klipy.file = (uint8_t)(opts->webp ? (small ? KLIPY_FILE_WEBP_SMALL : KLIPY_FILE_WEBP)
+                                                    : (small ? KLIPY_FILE_GIF_SMALL : KLIPY_FILE_GIF));
     out->width = choice.w;
     out->height = choice.h;
     out->sort_at = opts->now;
@@ -183,9 +226,14 @@ esp_err_t klipy_parse_item_url(const char *json, const klipy_parse_opts_t *opts,
     esp_err_t err = P3A_ERR_CORRUPT;
     if (array != NULL) {
         choice_t choice;
+        bool small = false;
+        const bool named = opts->file != KLIPY_FILE_UNNAMED && opts->file < KLIPY_FILE_END_;
+        const bool webp = named ? opts->file == KLIPY_FILE_WEBP || opts->file == KLIPY_FILE_WEBP_SMALL : opts->webp;
+        const want_t want = opts->file == KLIPY_FILE_GIF_SMALL || opts->file == KLIPY_FILE_WEBP_SMALL ? WANT_SMALL : WANT_LARGE;
         if (cJSON_GetArraySize(array) == 0) {
             err = P3A_ERR_MISSING;
-        } else if (pick(cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(array, 0), "file"), opts, &choice)) {
+        } else if (pick(cJSON_GetObjectItemCaseSensitive(cJSON_GetArrayItem(array, 0), "file"), opts, webp, want, &choice,
+                        &small)) {
             const size_t n = strlen(choice.url);
             err = n < len ? ESP_OK : ESP_ERR_INVALID_SIZE;
             if (err == ESP_OK) {

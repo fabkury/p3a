@@ -37,6 +37,7 @@ The mixes:
             question. Not the jitter pass bar's workload either.
   gifs2     The same with other searches: artworks the first has not
             played, to try a rule on that was fitted to the first's.
+  gifs3     The channels of both.
 
 With --format, Giphy and Klipy are asked for that format and every channel
 is listed again at the start, for the study of whose decode overruns a run's
@@ -45,10 +46,11 @@ of the other format already on the card are no longer listed and stop
 playing; the new ones play as they are downloaded.
 
 With --shipped, the settings that decide which file of a GIF is played
-(Giphy's rendition, format and prefer-downsized, Klipy's format) are set to
+(Giphy's rendition, format and prefer-downsized, Klipy's format, and smooth
+playback) are set to
 the defaults in settings.json, whatever the dev unit had, and every channel
 is listed again: the run plays what a unit plays as shipped. --format and
---giphy-rendition and --giphy-downsized then change one of them each, for a
+--giphy-rendition, --giphy-downsized and --smooth then change one of them each, for a
 run that differs from the shipped one in that alone. All are put back at
 the end.
 
@@ -141,9 +143,14 @@ def mix_gifs2():
     ]}
 
 
-MIXES = {"work": mix_work, "stress64": mix_stress64, "gifs": mix_gifs, "gifs2": mix_gifs2}
+def mix_gifs3():
+    both = mix_gifs()["channels"] + [c for c in mix_gifs2()["channels"] if c not in mix_gifs()["channels"]]
+    return {"name": "", "channels": both}
+
+
+MIXES = {"work": mix_work, "stress64": mix_stress64, "gifs": mix_gifs, "gifs2": mix_gifs2, "gifs3": mix_gifs3}
 # The settings that decide which file of a GIF is played.
-FILE_SETTINGS = ("giphy_rendition", "giphy_format", "giphy_prefer_downsized", "klipy_format")
+FILE_SETTINGS = ("giphy_rendition", "giphy_format", "giphy_prefer_downsized", "klipy_format", "smooth_playback")
 
 
 def shipped_file_settings() -> dict:
@@ -192,6 +199,7 @@ def main() -> int:
                     help="set the settings that choose a GIF's file to their shipped defaults, and list every channel again")
     ap.add_argument("--giphy-rendition", help="Giphy's rendition setting for this run (fixed_height, original, ...)")
     ap.add_argument("--giphy-downsized", choices=("on", "off"), help="Giphy's prefer-downsized setting for this run")
+    ap.add_argument("--smooth", choices=("on", "off"), help="the smooth-playback setting for this run")
     ap.add_argument("--note", default="")
     ap.add_argument("--keep", action="store_true", help="leave the workload on the unit afterwards")
     a = ap.parse_args()
@@ -237,10 +245,19 @@ def main() -> int:
         formats["giphy_rendition"] = a.giphy_rendition
     if a.giphy_downsized:
         formats["giphy_prefer_downsized"] = a.giphy_downsized == "on"
+    if a.smooth:
+        formats["smooth_playback"] = a.smooth == "on"
     changed = dev.call("PATCH", "/api/v2/settings", {**wanted, **formats, "dwell_s": a.dwell})["changed"]
     playset = MIXES[a.mix]()
     dev.call("PUT", "/api/v2/player/playset", playset)
     if formats:
+        # A channel that has not yet read its own file takes no such request: three of the four Giphy channels
+        # of RUN-20261203-02 kept their old files for two hours, because the request came with the playset.
+        for _ in range(60):
+            states = {c["state"] for c in dev.call("GET", "/api/v2/player")["channels"]}
+            if states <= {"ready", "failed", "waiting"}:
+                break
+            time.sleep(1)
         dev.call("POST", "/api/v2/player/refresh")
     meta = {"run": run, "started": dt.datetime.now().isoformat(timespec="seconds"), "hours": a.hours, "mix": a.mix,
             "channels": len(playset["channels"]), "format": a.format, "dwell_s": a.dwell, "file_settings": formats, "note": a.note, "firmware": status["version"], "built": status["built"],

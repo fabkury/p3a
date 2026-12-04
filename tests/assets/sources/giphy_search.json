@@ -1,438 +1,963 @@
 {
  "data": [
   {
-   "id": "pVGsAWjzvXcZW4ZBTE",
+   "id": "6h2TDG17DVeHKZwFSS",
+   "import_datetime": "2026-11-28 15:12:41",
    "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2018-09-14 22:34:42",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/pVGsAWjzvXcZW4ZBTE/200.gif",
-     "width": "378",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/6h2TDG17DVeHKZwFSS/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "296619",
+     "frames": "4"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/pVGsAWjzvXcZW4ZBTE/giphy.gif",
+     "url": "https://media.giphy.com/media/6h2TDG17DVeHKZwFSS/giphy.gif",
      "width": "480",
-     "height": "254"
+     "height": "480",
+     "size": "296619"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/6h2TDG17DVeHKZwFSS/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "63708"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZoMlRERzE3RFZlSEtad0ZTUyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZoMlRERzE3RFZlSEtad0ZTUyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZoMlRERzE3RFZlSEtad0ZTUyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZoMlRERzE3RFZlSEtad0ZTUyZjdD1n&action_type=SENT"
     }
    }
   },
   {
-   "id": "xWMPYx55WNhX136T0V",
+   "id": "pVGsAWjzvXcZW4ZBTE",
+   "import_datetime": "2018-09-14 22:34:42",
    "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2018-10-04 06:26:42",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/xWMPYx55WNhX136T0V/200.gif",
-     "width": "320",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/pVGsAWjzvXcZW4ZBTE/giphy.gif",
+     "width": "480",
+     "height": "254",
+     "size": "172209",
+     "frames": "26"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/xWMPYx55WNhX136T0V/giphy.gif",
+     "url": "https://media.giphy.com/media/pVGsAWjzvXcZW4ZBTE/giphy.gif",
      "width": "480",
-     "height": "300"
+     "height": "254",
+     "size": "361422"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/pVGsAWjzvXcZW4ZBTE/200.gif",
+     "width": "378",
+     "height": "200",
+     "size": "124120"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXBWR3NBV2p6dlhjWlc0WkJURSZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXBWR3NBV2p6dlhjWlc0WkJURSZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXBWR3NBV2p6dlhjWlc0WkJURSZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXBWR3NBV2p6dlhjWlc0WkJURSZjdD1n&action_type=SENT"
     }
    }
   },
   {
    "id": "l0MYuxp3Rjlrka8mY",
-   "trending_datetime": "0000-00-00 00:00:00",
    "import_datetime": "2016-07-21 10:55:18",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/l0MYuxp3Rjlrka8mY/200.gif",
-     "width": "356",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/l0MYuxp3Rjlrka8mY/giphy.gif",
+     "width": "480",
+     "height": "270",
+     "size": "569006",
+     "frames": "14"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/l0MYuxp3Rjlrka8mY/giphy.gif",
      "width": "600",
-     "height": "338"
+     "height": "338",
+     "size": "156495"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/l0MYuxp3Rjlrka8mY/200.gif",
+     "width": "356",
+     "height": "200",
+     "size": "485639"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWwwTVl1eHAzUmpscmthOG1ZJmN0PWc",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWwwTVl1eHAzUmpscmthOG1ZJmN0PWc&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWwwTVl1eHAzUmpscmthOG1ZJmN0PWc&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWwwTVl1eHAzUmpscmthOG1ZJmN0PWc&action_type=SENT"
     }
    }
   },
   {
    "id": "j3OL6mSc2FeV0UHMDg",
-   "trending_datetime": "0000-00-00 00:00:00",
    "import_datetime": "2021-06-08 21:16:07",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/j3OL6mSc2FeV0UHMDg/200.gif",
-     "width": "350",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/j3OL6mSc2FeV0UHMDg/giphy.gif",
+     "width": "480",
+     "height": "270",
+     "size": "11229613",
+     "frames": "191"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/j3OL6mSc2FeV0UHMDg/giphy-downsized-medium.gif",
      "width": "384",
-     "height": "216"
-    }
-   }
-  },
-  {
-   "id": "YfIqRqgD6HxsPTIwfg",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2026-02-17 15:01:08",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/YfIqRqgD6HxsPTIwfg/200.gif",
-     "width": "200",
-     "height": "200"
+     "height": "216",
+     "size": "3682829"
     },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/YfIqRqgD6HxsPTIwfg/giphy.gif",
-     "width": "192",
-     "height": "192"
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/j3OL6mSc2FeV0UHMDg/200.gif",
+     "width": "350",
+     "height": "200",
+     "size": "4737142"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWozT0w2bVNjMkZlVjBVSE1EZyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWozT0w2bVNjMkZlVjBVSE1EZyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWozT0w2bVNjMkZlVjBVSE1EZyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWozT0w2bVNjMkZlVjBVSE1EZyZjdD1n&action_type=SENT"
     }
    }
   },
   {
    "id": "Y757pHMPQ5pFd0p8Jw",
-   "trending_datetime": "0000-00-00 00:00:00",
    "import_datetime": "2026-07-18 00:06:47",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/Y757pHMPQ5pFd0p8Jw/200.gif",
-     "width": "200",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/Y757pHMPQ5pFd0p8Jw/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "354256",
+     "frames": "54"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/Y757pHMPQ5pFd0p8Jw/giphy-downsized-medium.gif",
      "width": "480",
-     "height": "480"
-    }
-   }
-  },
-  {
-   "id": "hkqefnFjn2MWVl6xvq",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2021-05-20 15:52:41",
-   "images": {
+     "height": "480",
+     "size": "417143"
+    },
     "fixed_height": {
-     "url": "https://media.giphy.com/media/hkqefnFjn2MWVl6xvq/200.gif",
+     "url": "https://media.giphy.com/media/Y757pHMPQ5pFd0p8Jw/200.gif",
      "width": "200",
-     "height": "200"
+     "height": "200",
+     "size": "157598"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVk3NTdwSE1QUTVwRmQwcDhKdyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVk3NTdwSE1QUTVwRmQwcDhKdyZjdD1n&action_type=SEEN"
     },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/hkqefnFjn2MWVl6xvq/giphy.gif",
-     "width": "480",
-     "height": "480"
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVk3NTdwSE1QUTVwRmQwcDhKdyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVk3NTdwSE1QUTVwRmQwcDhKdyZjdD1n&action_type=SENT"
     }
    }
   },
   {
-   "id": "RkDZq0dhhYHhxdFrJB",
+   "id": "xWMPYx55WNhX136T0V",
+   "import_datetime": "2018-10-04 06:26:42",
    "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2018-09-14 22:08:58",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/RkDZq0dhhYHhxdFrJB/200.gif",
-     "width": "113",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/xWMPYx55WNhX136T0V/giphy.gif",
+     "width": "480",
+     "height": "300",
+     "size": "261166",
+     "frames": "40"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/RkDZq0dhhYHhxdFrJB/giphy.gif",
-     "width": "540",
-     "height": "960"
+     "url": "https://media.giphy.com/media/xWMPYx55WNhX136T0V/giphy.gif",
+     "width": "480",
+     "height": "300",
+     "size": "261166"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/xWMPYx55WNhX136T0V/200.gif",
+     "width": "320",
+     "height": "200",
+     "size": "241560"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXhXTVBZeDU1V05oWDEzNlQwViZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXhXTVBZeDU1V05oWDEzNlQwViZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXhXTVBZeDU1V05oWDEzNlQwViZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXhXTVBZeDU1V05oWDEzNlQwViZjdD1n&action_type=SENT"
     }
    }
   },
   {
-   "id": "7lsw8RenVcjCM",
-   "trending_datetime": "1970-01-01 00:00:00",
-   "import_datetime": "2015-06-14 22:31:13",
+   "id": "6ly5BvnGASgxJiwDQA",
+   "import_datetime": "2026-11-25 15:15:10",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/7lsw8RenVcjCM/200.gif",
-     "width": "505",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/6ly5BvnGASgxJiwDQA/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "4170359",
+     "frames": "91"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/7lsw8RenVcjCM/giphy.gif",
-     "width": "500",
-     "height": "198"
+     "url": "https://media.giphy.com/media/6ly5BvnGASgxJiwDQA/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "4170359"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/6ly5BvnGASgxJiwDQA/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "816124"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZseTVCdm5HQVNneEppd0RRQSZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZseTVCdm5HQVNneEppd0RRQSZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZseTVCdm5HQVNneEppd0RRQSZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTZseTVCdm5HQVNneEppd0RRQSZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "eyQ9oGBigIWIFifK1A",
+   "import_datetime": "2026-11-29 16:56:42",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/eyQ9oGBigIWIFifK1A/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "7244739",
+     "frames": "91"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/eyQ9oGBigIWIFifK1A/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "7244739"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/eyQ9oGBigIWIFifK1A/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "1663004"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWV5UTlvR0JpZ0lXSUZpZksxQSZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWV5UTlvR0JpZ0lXSUZpZksxQSZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWV5UTlvR0JpZ0lXSUZpZksxQSZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWV5UTlvR0JpZ0lXSUZpZksxQSZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "YfIqRqgD6HxsPTIwfg",
+   "import_datetime": "2026-02-17 15:01:08",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/YfIqRqgD6HxsPTIwfg/giphy.gif",
+     "width": "192",
+     "height": "192",
+     "size": "6550",
+     "frames": "36"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/YfIqRqgD6HxsPTIwfg/giphy.gif",
+     "width": "192",
+     "height": "192",
+     "size": "6550"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/YfIqRqgD6HxsPTIwfg/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "15642"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVlmSXFScWdENkh4c1BUSXdmZyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVlmSXFScWdENkh4c1BUSXdmZyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVlmSXFScWdENkh4c1BUSXdmZyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVlmSXFScWdENkh4c1BUSXdmZyZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "4LhsTHG4UnS97iOetC",
+   "import_datetime": "2026-11-29 08:32:32",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/4LhsTHG4UnS97iOetC/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "836203",
+     "frames": "11"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/4LhsTHG4UnS97iOetC/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "836203"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/4LhsTHG4UnS97iOetC/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "214463"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTRMaHNUSEc0VW5TOTdpT2V0QyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTRMaHNUSEc0VW5TOTdpT2V0QyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTRMaHNUSEc0VW5TOTdpT2V0QyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTRMaHNUSEc0VW5TOTdpT2V0QyZjdD1n&action_type=SENT"
     }
    }
   },
   {
    "id": "LoBwYBdIztLgIYujMC",
-   "trending_datetime": "0000-00-00 00:00:00",
    "import_datetime": "2019-10-14 16:04:51",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/LoBwYBdIztLgIYujMC/200.gif",
-     "width": "368",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/LoBwYBdIztLgIYujMC/giphy.gif",
+     "width": "480",
+     "height": "261",
+     "size": "3038646",
+     "frames": "49"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/LoBwYBdIztLgIYujMC/giphy.gif",
      "width": "480",
-     "height": "261"
+     "height": "261",
+     "size": "3038646"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/LoBwYBdIztLgIYujMC/200.gif",
+     "width": "368",
+     "height": "200",
+     "size": "1702534"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxvQndZQmRJenRMZ0lZdWpNQyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxvQndZQmRJenRMZ0lZdWpNQyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxvQndZQmRJenRMZ0lZdWpNQyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxvQndZQmRJenRMZ0lZdWpNQyZjdD1n&action_type=SENT"
     }
    }
   },
   {
-   "id": "3dhmyq6EKw2x7eFt4X",
+   "id": "LLK172yMhavLBBe6SP",
+   "import_datetime": "2023-02-13 17:18:13",
    "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2019-02-19 06:08:58",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/3dhmyq6EKw2x7eFt4X/200.gif",
-     "width": "150",
-     "height": "200"
-    },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/3dhmyq6EKw2x7eFt4X/giphy.gif",
-     "width": "660",
-     "height": "880"
-    }
-   }
-  },
-  {
-   "id": "3diu2dFNpV8AnozJ3V",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2019-01-27 06:08:25",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/3diu2dFNpV8AnozJ3V/200.gif",
-     "width": "320",
-     "height": "200"
-    },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/3diu2dFNpV8AnozJ3V/giphy.gif",
-     "width": "640",
-     "height": "400"
-    }
-   }
-  },
-  {
-   "id": "9LZTcawH3mc8V2oUqk",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2018-09-14 22:35:40",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/9LZTcawH3mc8V2oUqk/200.gif",
-     "width": "285",
-     "height": "200"
-    },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/9LZTcawH3mc8V2oUqk/giphy.gif",
+    "original": {
+     "url": "https://media.giphy.com/media/LLK172yMhavLBBe6SP/giphy.gif",
      "width": "480",
-     "height": "337"
+     "height": "480",
+     "size": "3283256",
+     "frames": "60"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/LLK172yMhavLBBe6SP/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "3283256"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/LLK172yMhavLBBe6SP/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "589571"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxMSzE3MnlNaGF2TEJCZTZTUCZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxMSzE3MnlNaGF2TEJCZTZTUCZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxMSzE3MnlNaGF2TEJCZTZTUCZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPUxMSzE3MnlNaGF2TEJCZTZTUCZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "7lsw8RenVcjCM",
+   "import_datetime": "2015-06-14 22:31:13",
+   "trending_datetime": "1970-01-01 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/7lsw8RenVcjCM/giphy.gif",
+     "width": "480",
+     "height": "190",
+     "size": "131674",
+     "frames": "12"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/7lsw8RenVcjCM/giphy.gif",
+     "width": "500",
+     "height": "198",
+     "size": "87447"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/7lsw8RenVcjCM/200.gif",
+     "width": "506",
+     "height": "200",
+     "size": "134870"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTdsc3c4UmVuVmNqQ00mY3Q9Zw",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTdsc3c4UmVuVmNqQ00mY3Q9Zw&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTdsc3c4UmVuVmNqQ00mY3Q9Zw&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTdsc3c4UmVuVmNqQ00mY3Q9Zw&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "T41kuKuRiSQvspDy5W",
+   "import_datetime": "2020-12-13 03:57:43",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/T41kuKuRiSQvspDy5W/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "79140",
+     "frames": "4"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/T41kuKuRiSQvspDy5W/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "79140"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/T41kuKuRiSQvspDy5W/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "26686"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVQ0MWt1S3VSaVNRdnNwRHk1VyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVQ0MWt1S3VSaVNRdnNwRHk1VyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVQ0MWt1S3VSaVNRdnNwRHk1VyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVQ0MWt1S3VSaVNRdnNwRHk1VyZjdD1n&action_type=SENT"
     }
    }
   },
   {
    "id": "3oz8xFDc1PdWphWbMk",
-   "trending_datetime": "0000-00-00 00:00:00",
    "import_datetime": "2016-09-03 11:06:49",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/3oz8xFDc1PdWphWbMk/200.gif",
-     "width": "200",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/3oz8xFDc1PdWphWbMk/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "340018",
+     "frames": "45"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/3oz8xFDc1PdWphWbMk/giphy.gif",
      "width": "480",
-     "height": "480"
+     "height": "480",
+     "size": "340018"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/3oz8xFDc1PdWphWbMk/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "128078"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvejh4RkRjMVBkV3BoV2JNayZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvejh4RkRjMVBkV3BoV2JNayZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvejh4RkRjMVBkV3BoV2JNayZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvejh4RkRjMVBkV3BoV2JNayZjdD1n&action_type=SENT"
     }
    }
   },
   {
-   "id": "k81NasbqkKA5HSyJxN",
+   "id": "3dhmyq6EKw2x7eFt4X",
+   "import_datetime": "2019-02-19 06:08:58",
    "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2018-11-26 06:00:22",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/k81NasbqkKA5HSyJxN/200.gif",
-     "width": "384",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/3dhmyq6EKw2x7eFt4X/giphy.gif",
+     "width": "660",
+     "height": "880",
+     "size": "2254263",
+     "frames": "150"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/k81NasbqkKA5HSyJxN/giphy.gif",
+     "url": "https://media.giphy.com/media/3dhmyq6EKw2x7eFt4X/giphy.gif",
+     "width": "660",
+     "height": "880",
+     "size": "2254263"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/3dhmyq6EKw2x7eFt4X/200.gif",
+     "width": "150",
+     "height": "200",
+     "size": "647184"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaG15cTZFS3cyeDdlRnQ0WCZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaG15cTZFS3cyeDdlRnQ0WCZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaG15cTZFS3cyeDdlRnQ0WCZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaG15cTZFS3cyeDdlRnQ0WCZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "hkqefnFjn2MWVl6xvq",
+   "import_datetime": "2021-05-20 15:52:41",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/hkqefnFjn2MWVl6xvq/giphy.gif",
      "width": "480",
-     "height": "250"
+     "height": "480",
+     "size": "169417",
+     "frames": "46"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/hkqefnFjn2MWVl6xvq/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "262391"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/hkqefnFjn2MWVl6xvq/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "64296"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWhrcWVmbkZqbjJNV1ZsNnh2cSZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWhrcWVmbkZqbjJNV1ZsNnh2cSZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWhrcWVmbkZqbjJNV1ZsNnh2cSZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWhrcWVmbkZqbjJNV1ZsNnh2cSZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "3o85xB9aavM41hirOo",
+   "import_datetime": "2015-04-05 19:50:49",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/3o85xB9aavM41hirOo/giphy.gif",
+     "width": "500",
+     "height": "440",
+     "size": "53140",
+     "frames": "4"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/3o85xB9aavM41hirOo/giphy.gif",
+     "width": "500",
+     "height": "440",
+     "size": "53140"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/3o85xB9aavM41hirOo/200.gif",
+     "width": "227",
+     "height": "200",
+     "size": "39621"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvODV4QjlhYXZNNDFoaXJPbyZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvODV4QjlhYXZNNDFoaXJPbyZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvODV4QjlhYXZNNDFoaXJPbyZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNvODV4QjlhYXZNNDFoaXJPbyZjdD1n&action_type=SENT"
     }
    }
   },
   {
    "id": "1yld7nW3oQ2IyRubUm",
-   "trending_datetime": "0000-00-00 00:00:00",
    "import_datetime": "2018-10-10 06:28:56",
+   "trending_datetime": "0000-00-00 00:00:00",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/1yld7nW3oQ2IyRubUm/200.gif",
-     "width": "130",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/1yld7nW3oQ2IyRubUm/giphy.gif",
+     "width": "520",
+     "height": "800",
+     "size": "115923",
+     "frames": "18"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/1yld7nW3oQ2IyRubUm/giphy.gif",
      "width": "520",
-     "height": "800"
+     "height": "800",
+     "size": "115923"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/1yld7nW3oQ2IyRubUm/200.gif",
+     "width": "130",
+     "height": "200",
+     "size": "25172"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTF5bGQ3blczb1EySXlSdWJVbSZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTF5bGQ3blczb1EySXlSdWJVbSZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTF5bGQ3blczb1EySXlSdWJVbSZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTF5bGQ3blczb1EySXlSdWJVbSZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "yTpXdSgKXWbyyT99e0",
+   "import_datetime": "2026-11-29 17:04:15",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/yTpXdSgKXWbyyT99e0/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "3400022",
+     "frames": "91"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/yTpXdSgKXWbyyT99e0/giphy.gif",
+     "width": "480",
+     "height": "480",
+     "size": "3400022"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/yTpXdSgKXWbyyT99e0/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "711599"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXlUcFhkU2dLWFdieXlUOTllMCZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXlUcFhkU2dLWFdieXlUOTllMCZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXlUcFhkU2dLWFdieXlUOTllMCZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPXlUcFhkU2dLWFdieXlUOTllMCZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "RkDZq0dhhYHhxdFrJB",
+   "import_datetime": "2018-09-14 22:08:58",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/RkDZq0dhhYHhxdFrJB/giphy.gif",
+     "width": "540",
+     "height": "960",
+     "size": "137235",
+     "frames": "36"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/RkDZq0dhhYHhxdFrJB/giphy.gif",
+     "width": "540",
+     "height": "960",
+     "size": "137235"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/RkDZq0dhhYHhxdFrJB/200.gif",
+     "width": "113",
+     "height": "200",
+     "size": "27800"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVJrRFpxMGRoaFlIaHhkRnJKQiZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVJrRFpxMGRoaFlIaHhkRnJKQiZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVJrRFpxMGRoaFlIaHhkRnJKQiZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPVJrRFpxMGRoaFlIaHhkRnJKQiZjdD1n&action_type=SENT"
     }
    }
   },
   {
    "id": "84SFZf1BKgzeny1WxQ",
-   "trending_datetime": "2020-08-22 11:30:06",
    "import_datetime": "2018-11-23 06:00:54",
+   "trending_datetime": "2020-08-22 11:30:06",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/84SFZf1BKgzeny1WxQ/200.gif",
-     "width": "150",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/84SFZf1BKgzeny1WxQ/giphy.gif",
+     "width": "360",
+     "height": "480",
+     "size": "478144",
+     "frames": "75"
     },
     "downsized_medium": {
      "url": "https://media.giphy.com/media/84SFZf1BKgzeny1WxQ/giphy.gif",
      "width": "360",
-     "height": "480"
-    }
-   }
-  },
-  {
-   "id": "ea74cjF0jieXu",
-   "trending_datetime": "1970-01-01 00:00:00",
-   "import_datetime": "2012-10-22 01:56:37",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/ea74cjF0jieXu/200.gif",
-     "width": "200",
-     "height": "200"
+     "height": "480",
+     "size": "997263"
     },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/ea74cjF0jieXu/giphy.gif",
-     "width": "500",
-     "height": "500"
-    }
-   }
-  },
-  {
-   "id": "JRTKsGBQtQgJlNfYy1",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2026-11-05 17:46:24",
-   "images": {
     "fixed_height": {
-     "url": "https://media.giphy.com/media/JRTKsGBQtQgJlNfYy1/200.gif",
+     "url": "https://media.giphy.com/media/84SFZf1BKgzeny1WxQ/200.gif",
      "width": "150",
-     "height": "200"
+     "height": "200",
+     "size": "105289"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTg0U0ZaZjFCS2d6ZW55MVd4USZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTg0U0ZaZjFCS2d6ZW55MVd4USZjdD1n&action_type=SEEN"
     },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/JRTKsGBQtQgJlNfYy1/giphy.gif",
-     "width": "360",
-     "height": "480"
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTg0U0ZaZjFCS2d6ZW55MVd4USZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTg0U0ZaZjFCS2d6ZW55MVd4USZjdD1n&action_type=SENT"
     }
    }
   },
   {
-   "id": "yhdKi9jOYoNSE",
-   "trending_datetime": "1970-01-01 00:00:00",
-   "import_datetime": "2013-11-01 02:20:00",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/yhdKi9jOYoNSE/200.gif",
-     "width": "200",
-     "height": "200"
-    },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/yhdKi9jOYoNSE/giphy.gif",
-     "width": "500",
-     "height": "500"
-    }
-   }
-  },
-  {
-   "id": "k5GcybwY1yybmGwrFg",
+   "id": "k81NasbqkKA5HSyJxN",
+   "import_datetime": "2018-11-26 06:00:22",
    "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2019-06-06 06:20:02",
    "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/k5GcybwY1yybmGwrFg/200.gif",
-     "width": "320",
-     "height": "200"
+    "original": {
+     "url": "https://media.giphy.com/media/k81NasbqkKA5HSyJxN/giphy.gif",
+     "width": "480",
+     "height": "250",
+     "size": "705958",
+     "frames": "16"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/k5GcybwY1yybmGwrFg/giphy.gif",
+     "url": "https://media.giphy.com/media/k81NasbqkKA5HSyJxN/giphy.gif",
+     "width": "480",
+     "height": "250",
+     "size": "977702"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/k81NasbqkKA5HSyJxN/200.gif",
+     "width": "386",
+     "height": "200",
+     "size": "497647"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWs4MU5hc2Jxa0tBNUhTeUp4TiZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWs4MU5hc2Jxa0tBNUhTeUp4TiZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWs4MU5hc2Jxa0tBNUhTeUp4TiZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWs4MU5hc2Jxa0tBNUhTeUp4TiZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "cNxQn4OIJqWoW3EFSZ",
+   "import_datetime": "2020-03-31 10:39:46",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/cNxQn4OIJqWoW3EFSZ/giphy.gif",
+     "width": "800",
+     "height": "800",
+     "size": "95852",
+     "frames": "9"
+    },
+    "downsized_medium": {
+     "url": "https://media.giphy.com/media/cNxQn4OIJqWoW3EFSZ/giphy.gif",
+     "width": "800",
+     "height": "800",
+     "size": "95852"
+    },
+    "fixed_height": {
+     "url": "https://media.giphy.com/media/cNxQn4OIJqWoW3EFSZ/200.gif",
+     "width": "200",
+     "height": "200",
+     "size": "30605"
+    }
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWNOeFFuNE9JSnFXb1czRUZTWiZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWNOeFFuNE9JSnFXb1czRUZTWiZjdD1n&action_type=SEEN"
+    },
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWNOeFFuNE9JSnFXb1czRUZTWiZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPWNOeFFuNE9JSnFXb1czRUZTWiZjdD1n&action_type=SENT"
+    }
+   }
+  },
+  {
+   "id": "3diu2dFNpV8AnozJ3V",
+   "import_datetime": "2019-01-27 06:08:25",
+   "trending_datetime": "0000-00-00 00:00:00",
+   "images": {
+    "original": {
+     "url": "https://media.giphy.com/media/3diu2dFNpV8AnozJ3V/giphy.gif",
      "width": "640",
-     "height": "400"
-    }
-   }
-  },
-  {
-   "id": "Qul6QNdP0Ts6BUt1Nn",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2026-09-25 17:45:50",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/Qul6QNdP0Ts6BUt1Nn/200.gif",
-     "width": "230",
-     "height": "200"
+     "height": "400",
+     "size": "127459",
+     "frames": "32"
     },
     "downsized_medium": {
-     "url": "https://media.giphy.com/media/Qul6QNdP0Ts6BUt1Nn/giphy-downsized-medium.gif",
-     "width": "480",
-     "height": "416"
-    }
-   }
-  },
-  {
-   "id": "0fz5uNPHnoVHLEhAW2",
-   "trending_datetime": "0000-00-00 00:00:00",
-   "import_datetime": "2021-05-20 15:50:38",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/0fz5uNPHnoVHLEhAW2/200.gif",
-     "width": "898",
-     "height": "200"
+     "url": "https://media.giphy.com/media/3diu2dFNpV8AnozJ3V/giphy.gif",
+     "width": "640",
+     "height": "400",
+     "size": "127459"
     },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/0fz5uNPHnoVHLEhAW2/giphy.gif",
-     "width": "480",
-     "height": "106"
-    }
-   }
-  },
-  {
-   "id": "TRebCjNbc4dIA",
-   "trending_datetime": "1970-01-01 00:00:00",
-   "import_datetime": "2013-10-29 03:50:51",
-   "images": {
     "fixed_height": {
-     "url": "https://media.giphy.com/media/TRebCjNbc4dIA/200.gif",
-     "width": "210",
-     "height": "200"
-    },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/TRebCjNbc4dIA/giphy.gif",
-     "width": "500",
-     "height": "477"
+     "url": "https://media.giphy.com/media/3diu2dFNpV8AnozJ3V/200.gif",
+     "width": "320",
+     "height": "200",
+     "size": "70745"
     }
-   }
-  },
-  {
-   "id": "l0ExehcWfCAs94fQY",
-   "trending_datetime": "2018-06-12 14:25:47",
-   "import_datetime": "2017-01-28 08:39:11",
-   "images": {
-    "fixed_height": {
-     "url": "https://media.giphy.com/media/l0ExehcWfCAs94fQY/200.gif",
-     "width": "150",
-     "height": "200"
+   },
+   "analytics_response_payload": "e=ZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaXUyZEZOcFY4QW5vekozViZjdD1n",
+   "analytics": {
+    "onload": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaXUyZEZOcFY4QW5vekozViZjdD1n&action_type=SEEN"
     },
-    "downsized_medium": {
-     "url": "https://media.giphy.com/media/l0ExehcWfCAs94fQY/giphy.gif",
-     "width": "432",
-     "height": "576"
+    "onclick": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaXUyZEZOcFY4QW5vekozViZjdD1n&action_type=CLICK"
+    },
+    "onsent": {
+     "url": "https://giphy-analytics.giphy.com/v2/pingback_simple?analytics_response_payload=e%3DZXZlbnRfdHlwZT1HSUZfU0VBUkNIJmNpZD0yYWJlZWIxODhkd3NqeHBwZnZmZ29oOGlzb3Z3cmxxdWhwdzdwN3k5ZHZ4eHVnbTkmZ2lmX2lkPTNkaXUyZEZOcFY4QW5vekozViZjdD1n&action_type=SENT"
     }
    }
   }
  ],
+ "meta": {
+  "status": 200,
+  "msg": "OK"
+ },
  "pagination": {
   "total_count": 500,
   "count": 25,
   "offset": 0
- },
- "meta": {
-  "status": 200,
-  "msg": "OK"
  }
 }

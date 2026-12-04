@@ -224,6 +224,12 @@ The Giphy tab at `http://p3a.local/settings#giphy` lets you customize:
 
 > Rendition (resolution) and format (WebP/GIF) are settings too (`giphy_rendition`, `giphy_format`, `giphy_prefer_downsized`), changed through the [REST API](#rest-api) rather than the page.
 
+### Smooth playback
+
+p3a never skips a frame of an animation. When a GIF is too heavy for it to decode in time, the animation plays in slow motion instead. Giphy and Klipy offer each GIF in several sizes, so p3a looks at what the service says about the large file (its size in pixels and in bytes) and takes a smaller file of the same GIF when the large one would play slow. Most GIFs still come as the large file.
+
+This is the **Take a smaller file of a Giphy or Klipy GIF that would play in slow motion** switch under Playback on the Display tab at `http://p3a.local/settings`, on by default. Turn it off to always get the large file. A change takes effect as each channel refreshes; the files already downloaded stay on the card until it needs the room.
+
 ### How it works
 
 - p3a periodically fetches each Giphy channel's listing and keeps the GIFs it downloads in `blobs/` under your SD card root, with everything else it downloads
@@ -253,7 +259,7 @@ The Klipy tab at `http://p3a.local/settings#klipy` lets you customize:
 | Setting | Options | Description |
 |---------|---------|-------------|
 | **Content Rating** | G, PG, PG-13, R | Filters content by age-appropriateness |
-| **Format** | GIF or WebP | Downloaded file format. GIF by default; WebP has a smaller download footprint |
+| **Format** | GIF or WebP | Downloaded file format. GIF by default; WebP has a smaller download footprint but takes about three times as long to decode, so with [smooth playback](#smooth-playback) on, a large WebP is replaced by its small file. A change takes effect as each channel refreshes |
 | **Refresh Interval** | 1, 2, 4, or 8 hours | How often p3a fetches fresh content from Klipy |
 | **Cache Size** | 32–2500 items | Maximum number of artworks kept per Klipy channel |
 

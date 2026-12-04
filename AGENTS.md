@@ -150,6 +150,13 @@ All in `components/p3a_util`; each header explains itself at the top.
   its one task's tick (`makapix_register.c`); the MQTT client's own task
   only queues what arrives. A command becomes a call through
   `makapix_command_map()` (pure): add a command there, with its test.
+- **Which file of a GIF Giphy and Klipy are asked for** is decided when
+  the channel is listed and is part of the record (D68, D106): the large
+  file, or with the `smooth_playback` setting the small one when the
+  large would play in slow motion (`giphy_plays_slow()`,
+  `klipy_plays_slow()`, pure). A file is downloaded once. The three
+  numbers are in `p3a_limits.h` and came out of soaks: change them only
+  with one (`host/jitter-lab/README.md`, "By the size of the file").
 - **A source with a mark to be credited with** ("Powered by GIPHY") gives
   it in its table (`credit`, and `credit_light` for light background
   colours), picture files compiled into its own component. The UI draws

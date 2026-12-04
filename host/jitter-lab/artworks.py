@@ -215,6 +215,20 @@ def by_artwork(shows: list[dict], per_show: list[dict]) -> list[dict]:
 # identity.giphy.file, as giphy_parse.h numbers it (test_artworks.py compares).
 GIPHY_FILES = {0: "fixed_height gif", 1: "fixed_height gif", 2: "fixed_height webp", 3: "fixed_width gif", 4: "fixed_width webp",
                5: "original gif", 6: "original webp", 7: "downsized_medium", 8: "downsized"}
+# identity.klipy.file, as klipy_parse.h numbers it. The mark's detail holds
+# the product in its lowest bit and this above it.
+KLIPY_FILES = {0: "", 1: "gif", 2: "gif small", 3: "webp", 4: "webp small"}
+
+
+def file_name(source: int, detail: int) -> str:
+    """Which of an artwork's files a showing's record names; "" where the source has one file, or the record names none."""
+    if SOURCES.get(source) == "giphy":
+        return GIPHY_FILES.get(detail, "")
+    if SOURCES.get(source) == "klipy":
+        return KLIPY_FILES.get(detail >> 1, "")
+    return ""
+
+
 # An artwork's size class, by the pixels of one frame. The panel is 720x720: 518,400.
 SIZE_EDGES = ((40_000, "under 40k (200x200)"), (80_000, "40k to 80k (283x283)"), (130_000, "80k to 130k (360x360)"),
               (230_000, "130k to 230k (480x480)"), (360_000, "230k to 360k (600x600)"), (518_401, "360k to 518k (720x720)"))
@@ -245,13 +259,14 @@ def _mid(values):
 def showing_rows(shows: list[dict], per_show: list[dict]) -> list[dict]:
     """One row per showing, for showings.csv: what it was and how it played.
     The times are medians over its frames, in microseconds; `dur_ms` is the
-    time a frame was meant to stay; `file` is Giphy's rendition, else empty."""
+    time a frame was meant to stay; `file` is which of the artwork's files
+    the record names (Giphy, Klipy), else empty."""
     rows = []
     for s, c in zip(shows, per_show):
         px = pixels(s["size"])
         rows.append({"ep": s["ep"], "t_us": s["t"], "class": s["label"], "source": SOURCES.get(s["source"], s["source"]),
                      "format": FORMATS.get(s["format"], s["format"]), "detail": s["detail"],
-                     "file": GIPHY_FILES.get(s["detail"], "") if SOURCES.get(s["source"]) == "giphy" else "",
+                     "file": file_name(s["source"], s["detail"]),
                      "id": s["id"] or "", "size": s["size"] or "", "pixels": px if px is not None else "",
                      "frames": c["frames"], "intended_us": c["intended_us"], "behind": c["behind"], "lost_us": c["lost_us"],
                      "overrun": c["overrun"], "dur_ms": _mid(c["dur"]), "produce_us": _mid(c["produce"]),
@@ -287,13 +302,15 @@ def by_size(rows: list[dict], sources=("giphy", "klipy")) -> list[dict]:
     return out
 
 
-def by_giphy_file(rows: list[dict]) -> list[dict]:
-    """Giphy's showings added up by which of a GIF's files was played."""
+def by_file(rows: list[dict]) -> list[dict]:
+    """Giphy's and Klipy's showings added up by which of an artwork's files
+    the record names (a Klipy record of before 2026-12-04 names none)."""
     groups = {}
     for r in rows:
-        if r["source"] != "giphy" or r["frames"] == 0:
+        if r["source"] not in ("giphy", "klipy") or r["frames"] == 0:
             continue
-        g = groups.setdefault(r["file"], {"file": r["file"], "showings": 0, "intended_us": 0, "lost_us": 0, "slow_showings": 0})
+        name = f"{r['source']} {r['file'] or '(not named)'}"
+        g = groups.setdefault(name, {"file": name, "showings": 0, "intended_us": 0, "lost_us": 0, "slow_showings": 0})
         g["showings"] += 1
         g["intended_us"] += r["intended_us"]
         g["lost_us"] += r["lost_us"]
@@ -317,9 +334,9 @@ def report_sizes(rows: list[dict]) -> list[str]:
                    f"{g['intended_us'] / 60e6:.1f} min | {g['lost_us'] / 1e6:.1f} s | {_pct(g['lost_us'], g['intended_us'])} | "
                    f"{g['slow_showings']} ({_pct(g['slow_showings'], g['showings'])}) | {g['decode_us'] / 1000:.1f} | "
                    f"{g['produce_us'] / 1000:.1f} |")
-    files = by_giphy_file(rows)
+    files = by_file(rows)
     if files:
-        out.append("\n| Giphy's file | showings | play time | time lost | slower by | showings slow |\n|---|---|---|---|---|---|")
+        out.append("\n| the file the record names | showings | play time | time lost | slower by | showings slow |\n|---|---|---|---|---|---|")
         for g in files:
             out.append(f"| {g['file']} | {g['showings']} | {g['intended_us'] / 60e6:.1f} min | {g['lost_us'] / 1e6:.1f} s | "
                        f"{_pct(g['lost_us'], g['intended_us'])} | {g['slow_showings']} ({_pct(g['slow_showings'], g['showings'])}) |")

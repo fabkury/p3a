@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) Fab's to decide: the rule by which p3a takes a smaller file of a Giphy or Klipy GIF (session log, 2026-12-04), then its code, its tests and a soak with it on |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) A request for fresh listings that reaches a channel still reading its own file is dropped without a word (`play_scheduler_refresh_all()`): make it wait, or say so |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | **Since 2026-12-03 the trace build (`build-trace`), for the study of which file of a GIF to play; flash the release build when it ends.** Before that: `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-03 with the clock's wider spacing (D105) and the FPS counter that keeps out of the clock's corner. Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 3 (found so on 2026-12-03; it was 4), and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-04 with smooth playback (D106). Klipy's format is GIF again (a device test had left it WebP). Before that, flashed 2026-12-03 with the clock's wider spacing (D105) and the FPS counter that keeps out of the clock's corner. Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 3 (found so on 2026-12-03; it was 4), and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -549,6 +549,70 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
+### 2026-12-04: smooth playback: the small file of a GIF that would play in slow motion, and a Klipy record names its file
+
+- **Decided by Fab (D106)**, on the four soaks of the entry below: the
+  rule by the listing's bytes; one setting, shown and on by default; a
+  WebP over 130,000 pixels takes the small file; a Klipy record names
+  its file; and a two-hour soak to confirm it.
+- **The rule** (`giphy_plays_slow()`, `klipy_plays_slow()`, pure; the
+  numbers in `p3a_limits.h`). The large file is what was taken before.
+  With `smooth_playback` the small one is taken when the large has more
+  pixels than the screen, or more than 130,000 and, as a GIF, more than
+  60 KB a frame (Giphy) or 500 KB (Klipy), or more than 130,000 as a
+  WebP. What the listing does not say is not held against a file.
+  - Giphy: the listing is asked for the original (its frame count) and
+    the 200-pixel file with the rest; a page of 50 is about 135 KB. The
+    small file is the 200-pixel one of the rendition and format asked for.
+  - Klipy: the small file is the largest of 130,000 pixels or fewer,
+    else the smallest. `identity.klipy.file` says GIF or WebP, large or
+    small; the address is still asked for at download, and the file is
+    found again from the record, whatever the settings are by then. The
+    file is not a part of the item's id32. A record of before names
+    none, and goes at its channel's next listing.
+- **The setting** is in the Playback section of the settings page.
+  `docs/HOW-TO-USE.md` and `docs/migrating-to-2.0.md` say what it does.
+- **The confirming soak**, RUN-20261204-03: trace build, two hours,
+  shipped defaults with the rule on, the channels of both mixes, 15 s an
+  artwork, no restart, no in-scope stall. Beside RUN-20261203-01, the
+  same defaults without the rule:
+
+  | | Giphy before | Giphy with the rule | Klipy GIF before | Klipy GIF with the rule |
+  |---|---|---|---|---|
+  | showings | 346 | 200 | 226 | 194 |
+  | lost 5% or more of their time | 80 (23%) | 13 (7%) | 60 (27%) | 18 (9%) |
+  | lost 25% or more | 42 | 2 | 49 | 10 |
+  | play time lost | 6.8% | 0.9% | 10.8% | 2.3% |
+  | showings of a file over 130,000 pixels | 67% | 38% | 56% | 28% |
+
+  Of the ten Klipy showings that still lost a quarter, five were records
+  of before the change (41 such showings: channels not yet listed again
+  when they played) and three were one small file of 315x374 at 30 ms a
+  frame. The 39 showings of Giphy's small file lost nothing. So the price
+  is as the fit said: fewer large files, by about a half of them.
+- **Found and mended on the way.**
+  - `soak.py` asked for fresh listings with the playset, and a channel
+    still reading its own file takes no such request: that is why three
+    Giphy channels of RUN-20261203-02 kept their large files two hours.
+    It now waits for the channels. The firmware's side is the next
+    action (5).
+  - `test_klipy.py` left the unit's Klipy format on WebP: its last case
+    asks for it and the teardown did not put GIF back. It does now.
+  - The soak's row in `host/jitter-lab/README.md` was garbled in the
+    commit before this one.
+- Tested. Host: 46 programs, on Windows and under the sanitizers in WSL;
+  `test_giphy_parse` on listings recorded again with the fields the rule
+  reads (10 cases, two new), `test_klipy_parse` (7, one new), both
+  against `make_expected.py`'s own reading of the rule;
+  `test_record_index`. `test_artworks.py` 22 cases; the web tests; the
+  tools' own; the tree checks. Builds: test, trace, release with its
+  checks. Device (test build): smoke, Giphy and Klipy, 19 cases, one
+  new: the format changed, the channel listed again, and the three
+  artworks after it are WebP. Soak: the two hours above. Not run: the
+  whole device suite; CI.
+- Dev unit: the release build, "Work mix" active again, the lab's Klipy
+  key back.
+
 ### 2026-12-04: which file of a GIF p3a should play: four compact soaks, and the rule they point at
 
 - **Asked for by Fab.** Decode overruns were taken as acceptable. They
@@ -613,7 +677,7 @@ what was verified and at which tier, the commit.
   And never a file with more pixels than the screen: every 1080x1080 one
   was slow. The thresholds were fitted to run A and tried on artworks
   the later runs brought; each rule had one good and one weaker run.
-  **Not decided, not written: Fab's to say.**
+  Decided and written the same day: the entry above.
 - **Found on the way, not followed.**
   - A Klipy record holds no format (the file is chosen when it is
     downloaded), so a WebP on the card keeps playing after the setting

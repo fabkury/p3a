@@ -59,6 +59,18 @@ def test_giphys_files_are_numbered_as_the_source_numbers_them():
         assert name.startswith(rendition) and (name.endswith(fmt) or rendition.startswith("downsized"))
 
 
+def test_klipys_files_are_numbered_as_the_source_numbers_them_and_packed_as_the_scheduler_packs_them():
+    header = (REPO / "components/source_klipy/klipy_parse.h").read_text(encoding="utf-8")
+    numbers = {name.lower().replace("_", " "): int(n) for name, n in re.findall(r"\bKLIPY_FILE_([A-Z_]+) = (\d+)", header)}
+    assert numbers.pop("unnamed") == 0 and artworks.KLIPY_FILES[0] == ""
+    assert numbers == {name: n for n, name in artworks.KLIPY_FILES.items() if n}
+    scheduler = (REPO / "components/play_scheduler/play_scheduler.c").read_text(encoding="utf-8")
+    assert "(record->identity.klipy.product & 1) | (record->identity.klipy.file << 1)" in scheduler
+    assert artworks.file_name(KLIPY, 1 | (2 << 1)) == "gif small"    # a sticker, its small GIF
+    assert artworks.file_name(KLIPY, 0) == "" and artworks.file_name(MAKAPIX, 7) == ""
+    assert artworks.file_name(GIPHY, 7) == "downsized_medium"
+
+
 # --- the rule ------------------------------------------------------------------------
 
 def test_only_a_webp_from_giphy_or_klipy_is_avoidable():
@@ -262,11 +274,11 @@ def test_showings_are_added_up_by_size_for_giphy_and_klipy_only():
     sizes = artworks.by_size(rows)
     assert [(g["source"], g["format"], g["size"], g["showings"], g["artworks"], g["lost_us"], g["slow_showings"]) for g in sizes] == [
         ("giphy", "gif", artworks.SIZE_UNKNOWN, 1, 1, 0, 0), ("giphy", "webp", "230k to 360k (600x600)", 1, 1, 60_000, 1)]
-    assert [(g["file"], g["showings"], g["slow_showings"]) for g in artworks.by_giphy_file(rows)] == [
-        ("fixed_height gif", 1, 0), ("original webp", 1, 1)]
+    assert [(g["file"], g["showings"], g["slow_showings"]) for g in artworks.by_file(rows)] == [
+        ("giphy fixed_height gif", 1, 0), ("giphy original webp", 1, 1)]
     text = "\n".join(artworks.report_sizes(rows))
     assert "| giphy | webp | 230k to 360k (600x600) | 1 | 1 | 0.0 min | 0.1 s | 6.0% | 1 (100.0%) | 3.8 | 5.0 |" in text
-    assert "| original webp | 1 |" in text and "makapix" not in text
+    assert "| giphy original webp | 1 |" in text and "makapix" not in text
 
 
 def test_a_run_with_no_giphy_or_klipy_has_no_size_section():

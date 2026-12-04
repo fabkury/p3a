@@ -39,7 +39,7 @@ both present on the laptop) or PowerShell 7.
 | `pull_frames.py RUN [--every 120] [--hours N] [--once]` | Incremental `GET /api/debug/frames?since=` → `frames.csv`; `stats.jsonl`; `device.jsonl` (`/api/state`, `/api/memory`). Cursor in `pull_state.json`. |
 | `snapshot_settings.py save\|restore\|set\|show RUN` | Redacted settings snapshot before a run; restore of show_fps / max_speed / brightness / rotation / dwell / active playset afterwards. |
 | `analyze.py RUN` | `frames.csv` + `stalls.jsonl` → `report.md` + `summary.json`: lateness percentiles/histogram, stall list with mark attribution and UART task deltas, overrun (out-of-scope) separation. |
-| `soak.py --hours N [--mix work\|stress64|gifs|gifs2] [--dwell\|gifs\|gifs2] [--dwell S] [--shipped] [--format gif\|webp] [--giphy-rendition R] [--giphy-downsized on\|off]` | A soak against 2.0, start to report: sets the workload, runs the logger and the puller, analyzes, restores the unit. `--shipped` sets the settings that choose a GIF's file to their defaults and lists every channel again; `--format` and the two `--giphy-` options then change one each. The `gifs` mix is Giphy and Klipy only, and `gifs2` the same with other searches. `P3A_SOAK_KLIPY_KEY` in the environment is the Klipy key for the run (the unit's own has an hourly limit a soak reaches); the lab's is put back at the end. Keeps Windows from sleeping by itself. |
+| `soak.py --hours N [--mix work\|stress64\|gifs\|gifs2\|gifs3] [--dwell S] [--shipped] [--format gif\|webp] [--giphy-rendition R] [--giphy-downsized on\|off] [--smooth on\|off]` | A soak against 2.0, start to report: sets the workload, runs the logger and the puller, analyzes, restores the unit. `--shipped` sets the settings that choose a GIF's file to their defaults and lists every channel again; `--format`, the two `--giphy-` options and `--smooth` then change one each. The `gifs` mix is Giphy and Klipy only, `gifs2` the same with other searches, `gifs3` the channels of both. `P3A_SOAK_KLIPY_KEY` in the environment is the Klipy key for the run (the unit's own has an hourly limit a soak reaches); the lab's is put back at the end. Keeps Windows from sleeping by itself. |
 | `artworks.py` | Used by `analyze.py`: lays a run's decode overruns at a source and a format, and Giphy's and Klipy's at the size of the file played, from the scheduler's `artwork` marks and its `shown:` console lines. See "Whose the decode overruns are" below. `test_artworks.py` is its test. |
 | `soak.ps1 -Start/-Status/-Stop -Run RUN` | Detached logger + puller (survive the agent session), pids in `pids.json`; `-Stop` does a final pull and runs `analyze.py`. |
 | `find_port.ps1` | Read-only COM probe. **Resets the board.** Last resort. |
@@ -93,11 +93,21 @@ row per showing (what it was, its size, its frames, the time it lost, its
 median decode, upscale and producer times) for anything the report does
 not add up.
 
+What came of it is the `smooth_playback` setting (`docs/2.0/DECISIONS.md`
+D106): the firmware takes the small file of a GIF whose large one would
+play slow, by what the listing says. `--shipped` runs with it on, as a unit
+ships; `--shipped --smooth off` is the same run without it, which is what
+the rule's numbers were fitted on. A run that is to change one of those
+numbers needs the listing's own facts about each artwork played (bytes,
+frame count), which the device does not log: they are asked of the two
+services afterwards, by id.
+
 The study's runs are compact: Giphy and Klipy only, 15 s an artwork, three
 hours, about 700 showings.
 
 ```powershell
 python host/jitter-lab/soak.py --hours 3 --mix gifs --dwell 15 --shipped                 # as shipped
+python host/jitter-lab/soak.py --hours 3 --mix gifs --dwell 15 --shipped --smooth off    # every large file
 python host/jitter-lab/soak.py --hours 3 --mix gifs --dwell 15 --shipped --format webp   # the same, as WebP
 python host/jitter-lab/soak.py --hours 3 --mix gifs --dwell 15 --shipped --giphy-downsized off   # Giphy's 200-pixel files
 ```

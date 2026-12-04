@@ -77,8 +77,10 @@ esp_err_t p3a_record_init_klipy(p3a_record_t *record, uint64_t id, uint8_t produ
     }
     record->identity.klipy.id = id;
     record->identity.klipy.product = product;
-    // Over the identity as stored: the nine bytes of id and product.
-    record->id32 = p3a_record_hash(P3A_SOURCE_KLIPY, &record->identity.klipy, sizeof(record->identity.klipy));
+    // Over the nine bytes of id and product, not the file: an item keeps its
+    // number whichever of its files is played, as a GIF of Giphy's does.
+    record->id32 = p3a_record_hash(P3A_SOURCE_KLIPY, &record->identity.klipy,
+                                   sizeof(record->identity.klipy.id) + sizeof(record->identity.klipy.product));
     return ESP_OK;
 }
 

@@ -133,9 +133,11 @@ static void test_a_damaged_record_is_refused(void)
 #undef BREAK
     // The same bytes read as another source's identity must also hold up.
     r = good;
-    r.source = P3A_SOURCE_KLIPY;  // nine bytes used; "abc123" spills nothing past them, id is nonzero
+    r.source = P3A_SOURCE_KLIPY;  // ten bytes used; "abc123" spills nothing past them, id is nonzero
     TEST_ASSERT_EQUAL(ESP_OK, p3a_record_check(&r));
-    r.identity.raw[9] = 1;
+    r.identity.raw[9] = 1;  // the file: the source's to number
+    TEST_ASSERT_EQUAL(ESP_OK, p3a_record_check(&r));
+    r.identity.raw[10] = 1;
     TEST_ASSERT_EQUAL(P3A_ERR_CORRUPT, p3a_record_check(&r));
 }
 

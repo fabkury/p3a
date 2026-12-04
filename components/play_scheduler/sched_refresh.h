@@ -55,6 +55,7 @@ typedef struct {
     uint8_t last;          // sched_list_result_t of the last listing
     bool needs_network;
     bool ever_listed;      // a listing has succeeded, now or in an earlier run (its index was on the card)
+    bool asked;            // a listing was asked for and none has started since
     uint32_t interval_s;   // 0: only when asked
     uint32_t failures;     // in a row
     int64_t due_ms;        // when it is next due; INT64_MAX for "not by itself"
@@ -94,10 +95,15 @@ void sched_refresh_init(sched_refresh_t *r, uint32_t interval_s, bool needs_netw
 // The channel's index was found on the card, written `age_s` seconds ago
 // (pass a negative age when that is not known: the clock is not set). It is
 // due when the interval since then has passed; with an unknown age, at once.
+// A listing asked for before the index was read stays due now.
 void sched_refresh_known(sched_refresh_t *r, int64_t age_s, int64_t now_ms);
 
 // Something says the channel changed, or the settings it depends on did:
-// due now, whatever it was waiting for. Not while it is being listed.
+// due now, whatever it was waiting for. Asked while it is being listed, it
+// is listed again as soon as that listing is done and good: the one under
+// way may have started before the change. The request is never lost: not
+// to the reading of the channel's index, which comes after a playset is
+// made active and would otherwise put the listing off by a whole interval.
 void sched_refresh_ask(sched_refresh_t *r, int64_t now_ms);
 
 bool sched_refresh_due(const sched_refresh_t *r, int64_t now_ms, bool network_up);

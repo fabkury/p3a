@@ -735,7 +735,9 @@ esp_err_t play_scheduler_refresh_all(void)
     LOCK();
     for (uint32_t i = 0; i < sched->playset.count; i++) {
         sched_slot_t *ch = &sched->channels[i];
-        if (ch->state == PLAY_CHANNEL_READY || ch->state == PLAY_CHANNEL_FAILED || ch->state == PLAY_CHANNEL_WAITING) {
+        // One being listed is listed again after: that listing may have begun before what the request is about.
+        if (ch->state == PLAY_CHANNEL_READY || ch->state == PLAY_CHANNEL_FAILED || ch->state == PLAY_CHANNEL_WAITING ||
+            ch->state == PLAY_CHANNEL_LISTING) {
             sched_refresh_ask(&ch->refresh, sched_now_ms());
         }
     }

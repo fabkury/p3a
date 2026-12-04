@@ -104,7 +104,7 @@ static void test_a_missing_key_waits_an_hour_or_until_asked(void)
     TEST_ASSERT_TRUE(sched_refresh_due(&r, 1000, true));
 }
 
-static void test_a_failed_card_stops_it_for_good_and_asking_while_listing_changes_nothing(void)
+static void test_a_failed_card_stops_it_for_good_and_a_listing_asked_for_is_never_lost(void)
 {
     sched_refresh_init(&r, 600, false);
     finish(SCHED_LIST_CARD, 0, 0);
@@ -113,11 +113,39 @@ static void test_a_failed_card_stops_it_for_good_and_asking_while_listing_change
     sched_refresh_ask(&r, 5000);
     TEST_ASSERT_FALSE(sched_refresh_due(&r, 999999999, true));
 
+    // Asked for while it is being listed: that listing goes on, and another follows it at once.
     sched_refresh_init(&r, 600, false);
     sched_refresh_started(&r);
     sched_refresh_ask(&r, 100);
     TEST_ASSERT_EQUAL(SCHED_REFRESH_RUNNING, r.state);
-    TEST_ASSERT_EQUAL(0, sched_refresh_wait_s(&r, 100));
+    TEST_ASSERT_FALSE(sched_refresh_due(&r, 100, true));
+    sched_refresh_finished(&r, SCHED_LISTED, 0, 5000);
+    TEST_ASSERT_TRUE(sched_refresh_due(&r, 5000, true));
+    sched_refresh_started(&r);
+    finish(SCHED_LISTED, 0, 9000);  // and that one is the end of it
+    TEST_ASSERT_FALSE(sched_refresh_due(&r, 9000 + 599 * 1000, true));
+    TEST_ASSERT_TRUE(sched_refresh_due(&r, 9000 + 600 * 1000, true));
+    // When the listing asked over fails, its wait stands: nothing is hammered.
+    sched_refresh_init(&r, 600, true);
+    sched_refresh_started(&r);
+    sched_refresh_ask(&r, 100);
+    sched_refresh_finished(&r, SCHED_LIST_RATE_LIMITED, 0, 5000);
+    TEST_ASSERT_FALSE(sched_refresh_due(&r, 5000 + 60 * 1000, true));
+
+    // Asked for before the channel's index is read from the card (a playset made active, and fresh
+    // listings asked for with it): the index's age does not put the listing off.
+    sched_refresh_init(&r, 7200, true);
+    sched_refresh_ask(&r, 1000);
+    sched_refresh_known(&r, 600, 2000);  // written ten minutes ago
+    TEST_ASSERT_TRUE(r.ever_listed);
+    TEST_ASSERT_TRUE(sched_refresh_due(&r, 2000, true));
+    sched_refresh_started(&r);
+    finish(SCHED_LISTED, 0, 3000);
+    TEST_ASSERT_FALSE(sched_refresh_due(&r, 3000 + 7199 * 1000, true));
+    // Without a request the age counts, as before.
+    sched_refresh_init(&r, 7200, true);
+    sched_refresh_known(&r, 600, 2000);
+    TEST_ASSERT_FALSE(sched_refresh_due(&r, 2000, true));
 }
 
 static void test_a_playset_with_next_to_nothing_downloads_before_it_lists(void)
@@ -150,7 +178,7 @@ int main(void)
     RUN_TEST(test_failures_wait_a_minute_then_double_up_to_an_hour);
     RUN_TEST(test_a_rate_limit_waits_what_the_server_asked_and_never_less_than_a_quarter_hour);
     RUN_TEST(test_a_missing_key_waits_an_hour_or_until_asked);
-    RUN_TEST(test_a_failed_card_stops_it_for_good_and_asking_while_listing_changes_nothing);
+    RUN_TEST(test_a_failed_card_stops_it_for_good_and_a_listing_asked_for_is_never_lost);
     RUN_TEST(test_a_playset_with_next_to_nothing_downloads_before_it_lists);
     RUN_TEST(test_a_channel_new_to_the_device_is_listed_short_first_when_nothing_plays);
     return UNITY_END();

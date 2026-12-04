@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) A request for fresh listings that reaches a channel still reading its own file is dropped without a word (`play_scheduler_refresh_all()`): make it wait, or say so |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) In the device suite the test console answers some commands after more than its five seconds while a Makapix channel downloads (`sched activate`, a `set_rotation` command): `test_makapix.py` fails on it, with and without the last change. Find what holds the console |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -549,6 +549,47 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
+### 2026-12-04: a listing asked for is never lost, and the whole device suite
+
+- **The fault.** A request to list a channel again
+  (`sched_refresh_ask()`: fresh listings asked for through the API, a
+  setting changed) was lost in two cases. Made before the channel's
+  index was read from the card, it was overwritten by the index's age:
+  with a playset made active and fresh listings asked for at once, the
+  listing waited out its whole interval. That is what kept three Giphy
+  channels of RUN-20261203-02 on their large files for two hours. Made
+  while the channel was being listed, it was dropped, though that
+  listing may have begun before the change it was about.
+- **Mended in the pure code** (`sched_refresh.c`, a flag `asked`): the
+  index's age no longer puts off a listing asked for; one asked for
+  during a listing follows it at once when that listing ends well, and
+  keeps the failure's wait when it does not. `play_scheduler_refresh_all()`
+  asks the channels being listed too.
+- Tested. Host: `test_sched_refresh` (9 cases, one rewritten for both
+  faults), the 46 programs on Windows and under the sanitizers in WSL;
+  the tree checks. CI passed on `ee69b07a`. Builds: test, release.
+- **The whole device suite** on the test build with this change: 362
+  passed, 9 failed, 10 skipped, in 36 minutes (it used to take 18).
+  Run again by themselves, six of the nine passed. What was behind them:
+  - `test_status_describes_the_device` found one link recovery: the
+    co-processor's link failed and `p3a_recovery` restarted the unit
+    during the suite, as once in RUN-20261203-01. Other failures of that
+    first run follow from the restart.
+  - `test_museum.py[smk]`: SMK's API answered 521 (its origin down) all
+    afternoon. The museum's, not p3a's.
+  - `test_makapix.py`, two cases, each time: the test console answers a
+    command after more than its five seconds while a Makapix channel
+    downloads. The same on the firmware without this change
+    (`test_the_owners_commands_are_the_players_own_calls` failed there
+    too), so it is not this change; whether it came with smooth playback
+    or was there before was not looked for. Next action (5).
+- **The suite removed what it does not put back**: the saved playset
+  "Work mix" and three settings (the clock's edge distance and outline,
+  Klipy's cache size). All four are put back from the snapshot the first
+  soak took. The Makapix registration held.
+- Dev unit: the release build with this change, "Work mix" saved and
+  active again, registered.
+
 ### 2026-12-04: smooth playback: the small file of a GIF that would play in slow motion, and a Klipy record names its file
 
 - **Decided by Fab (D106)**, on the four soaks of the entry below: the
@@ -594,8 +635,8 @@ what was verified and at which tier, the commit.
   - `soak.py` asked for fresh listings with the playset, and a channel
     still reading its own file takes no such request: that is why three
     Giphy channels of RUN-20261203-02 kept their large files two hours.
-    It now waits for the channels. The firmware's side is the next
-    action (5).
+    It now waits for the channels. The firmware's side is mended in
+    the entry above.
   - `test_klipy.py` left the unit's Klipy format on WebP: its last case
     asks for it and the teardown did not put GIF back. It does now.
   - The soak's row in `host/jitter-lab/README.md` was garbled in the

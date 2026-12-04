@@ -18,6 +18,9 @@ void sched_refresh_init(sched_refresh_t *r, uint32_t interval_s, bool needs_netw
 void sched_refresh_known(sched_refresh_t *r, int64_t age_s, int64_t now_ms)
 {
     r->ever_listed = true;
+    if (r->asked) {
+        return;  // due now already, by request
+    }
     if (r->interval_s == 0) {
         r->due_ms = NOT_BY_ITSELF;
     } else if (age_s < 0 || age_s >= (int64_t)r->interval_s) {
@@ -29,11 +32,12 @@ void sched_refresh_known(sched_refresh_t *r, int64_t age_s, int64_t now_ms)
 
 void sched_refresh_ask(sched_refresh_t *r, int64_t now_ms)
 {
-    if (r->state == SCHED_REFRESH_RUNNING) {
-        return;
-    }
     if (r->state == SCHED_REFRESH_STOPPED && r->last == SCHED_LIST_CARD) {
         return;  // nothing brings a failed card back but a restart
+    }
+    r->asked = true;
+    if (r->state == SCHED_REFRESH_RUNNING) {
+        return;  // sched_refresh_finished() sees to it
     }
     r->state = SCHED_REFRESH_IDLE;
     r->due_ms = now_ms;
@@ -47,18 +51,25 @@ bool sched_refresh_due(const sched_refresh_t *r, int64_t now_ms, bool network_up
 void sched_refresh_started(sched_refresh_t *r)
 {
     r->state = SCHED_REFRESH_RUNNING;
+    r->asked = false;  // this listing is the one asked for
 }
 
 void sched_refresh_finished(sched_refresh_t *r, sched_list_result_t result, uint32_t retry_after_s, int64_t now_ms)
 {
     r->state = SCHED_REFRESH_IDLE;
     r->last = (uint8_t)result;
+    const bool again = r->asked;  // asked for while this one ran
+    r->asked = false;
     int64_t wait_s;
     switch (result) {
     case SCHED_LISTED:
         r->failures = 0;
         r->ever_listed = true;
         r->due_ms = r->interval_s == 0 ? NOT_BY_ITSELF : now_ms + (int64_t)r->interval_s * 1000;
+        if (again) {
+            r->asked = true;
+            r->due_ms = now_ms;
+        }
         return;
     case SCHED_LIST_CARD:
         r->state = SCHED_REFRESH_STOPPED;

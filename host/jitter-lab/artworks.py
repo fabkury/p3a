@@ -149,7 +149,7 @@ def tally(valid: list[dict], shows: list[dict]) -> dict:
     "starved" (analyze.py's classification). Returns
     {"classes": {label: counts}, "showings": [counts per showing], "total": counts}."""
     classes = defaultdict(_blank)
-    per_show = [dict(_blank(), produce=[]) for _ in shows]
+    per_show = [dict(_blank(), produce=[], decode=[], upscale=[], dur=[]) for _ in shows]
     for s in shows:
         classes[s["label"]]["showings"] += 1
         classes[s["label"]]["avoidable"] = s["avoidable"]
@@ -161,7 +161,8 @@ def tally(valid: list[dict], shows: list[dict]) -> dict:
             rows = [classes[UNMARKED]]
         else:
             rows = [classes[shows[show]["label"]], per_show[show]]
-            per_show[show]["produce"].append(f["produce"])
+            for k in ("produce", "decode", "upscale", "dur"):
+                per_show[show][k].append(f[k])
         behind = f["margin"] < 0 and not f["starved"]
         for r in rows:
             r["frames"] += 1
@@ -211,6 +212,121 @@ def by_artwork(shows: list[dict], per_show: list[dict]) -> list[dict]:
     return sorted(groups.values(), key=lambda g: -g["lost_us"])
 
 
+# identity.giphy.file, as giphy_parse.h numbers it (test_artworks.py compares).
+GIPHY_FILES = {0: "fixed_height gif", 1: "fixed_height gif", 2: "fixed_height webp", 3: "fixed_width gif", 4: "fixed_width webp",
+               5: "original gif", 6: "original webp", 7: "downsized_medium", 8: "downsized"}
+# An artwork's size class, by the pixels of one frame. The panel is 720x720: 518,400.
+SIZE_EDGES = ((40_000, "under 40k (200x200)"), (80_000, "40k to 80k (283x283)"), (130_000, "80k to 130k (360x360)"),
+              (230_000, "130k to 230k (480x480)"), (360_000, "230k to 360k (600x600)"), (518_401, "360k to 518k (720x720)"))
+SIZE_ABOVE = "over 518k"
+SIZE_UNKNOWN = "size not known"
+
+
+def pixels(size: str | None) -> int | None:
+    """The pixels of one frame, from a "WxH" as the console prints it; None when it gives none."""
+    try:
+        w, h = (int(x) for x in (size or "").split("x"))
+    except ValueError:
+        return None
+    return w * h if w > 0 and h > 0 else None
+
+
+def size_class(px: int | None) -> str:
+    if px is None:
+        return SIZE_UNKNOWN
+    return next((name for edge, name in SIZE_EDGES if px < edge), SIZE_ABOVE)
+
+
+def _mid(values):
+    v = sorted(values)
+    return v[len(v) // 2] if v else 0
+
+
+def showing_rows(shows: list[dict], per_show: list[dict]) -> list[dict]:
+    """One row per showing, for showings.csv: what it was and how it played.
+    The times are medians over its frames, in microseconds; `dur_ms` is the
+    time a frame was meant to stay; `file` is Giphy's rendition, else empty."""
+    rows = []
+    for s, c in zip(shows, per_show):
+        px = pixels(s["size"])
+        rows.append({"ep": s["ep"], "t_us": s["t"], "class": s["label"], "source": SOURCES.get(s["source"], s["source"]),
+                     "format": FORMATS.get(s["format"], s["format"]), "detail": s["detail"],
+                     "file": GIPHY_FILES.get(s["detail"], "") if SOURCES.get(s["source"]) == "giphy" else "",
+                     "id": s["id"] or "", "size": s["size"] or "", "pixels": px if px is not None else "",
+                     "frames": c["frames"], "intended_us": c["intended_us"], "behind": c["behind"], "lost_us": c["lost_us"],
+                     "overrun": c["overrun"], "dur_ms": _mid(c["dur"]), "produce_us": _mid(c["produce"]),
+                     "decode_us": _mid(c["decode"]), "upscale_us": _mid(c["upscale"])})
+    return rows
+
+
+def by_size(rows: list[dict], sources=("giphy", "klipy")) -> list[dict]:
+    """The showings of the sources that offer a GIF in several sizes, added up
+    by format and size class, smallest first. A showing is slow as in tally().
+    `decode_us` and `produce_us` are the medians of the showings' medians."""
+    groups = {}
+    order = [name for _, name in SIZE_EDGES] + [SIZE_ABOVE, SIZE_UNKNOWN]
+    for r in rows:
+        if r["source"] not in sources or r["frames"] == 0:
+            continue
+        key = (r["source"], r["format"], size_class(r["pixels"] if r["pixels"] != "" else None))
+        g = groups.setdefault(key, {"source": key[0], "format": key[1], "size": key[2], "showings": 0, "artworks": set(),
+                                    "frames": 0, "intended_us": 0, "lost_us": 0, "slow_showings": 0, "decode": [], "produce": []})
+        g["showings"] += 1
+        g["artworks"].add(r["id"] or id(r))
+        for k in ("frames", "intended_us", "lost_us"):
+            g[k] += r[k]
+        if r["intended_us"] > 0 and r["lost_us"] >= SLOW_SHARE * r["intended_us"]:
+            g["slow_showings"] += 1
+        g["decode"].append(r["decode_us"])
+        g["produce"].append(r["produce_us"])
+    out = []
+    for key in sorted(groups, key=lambda k: (k[0], k[1], order.index(k[2]))):
+        g = groups[key]
+        out.append({**{k: g[k] for k in ("source", "format", "size", "showings", "frames", "intended_us", "lost_us", "slow_showings")},
+                    "artworks": len(g["artworks"]), "decode_us": _mid(g["decode"]), "produce_us": _mid(g["produce"])})
+    return out
+
+
+def by_giphy_file(rows: list[dict]) -> list[dict]:
+    """Giphy's showings added up by which of a GIF's files was played."""
+    groups = {}
+    for r in rows:
+        if r["source"] != "giphy" or r["frames"] == 0:
+            continue
+        g = groups.setdefault(r["file"], {"file": r["file"], "showings": 0, "intended_us": 0, "lost_us": 0, "slow_showings": 0})
+        g["showings"] += 1
+        g["intended_us"] += r["intended_us"]
+        g["lost_us"] += r["lost_us"]
+        g["slow_showings"] += r["intended_us"] > 0 and r["lost_us"] >= SLOW_SHARE * r["intended_us"]
+    return sorted(groups.values(), key=lambda g: g["file"])
+
+
+def report_sizes(rows: list[dict]) -> list[str]:
+    """The report's section on size, as lines of Markdown; nothing when no
+    showing was Giphy's or Klipy's."""
+    sizes = by_size(rows)
+    if not sizes:
+        return []
+    out = ["## Giphy and Klipy by the size of the file played\n",
+           "A smaller file of the same artwork exists for most of these, so time lost here may be avoidable too. "
+           "The size is the pixels of one frame; the decode and producer times are the median showing's median frame.\n",
+           "| source | format | size | showings | artworks | play time | time lost | slower by | showings slow | decode ms | "
+           "producer ms |\n|---|---|---|---|---|---|---|---|---|---|---|"]
+    for g in sizes:
+        out.append(f"| {g['source']} | {g['format']} | {g['size']} | {g['showings']} | {g['artworks']} | "
+                   f"{g['intended_us'] / 60e6:.1f} min | {g['lost_us'] / 1e6:.1f} s | {_pct(g['lost_us'], g['intended_us'])} | "
+                   f"{g['slow_showings']} ({_pct(g['slow_showings'], g['showings'])}) | {g['decode_us'] / 1000:.1f} | "
+                   f"{g['produce_us'] / 1000:.1f} |")
+    files = by_giphy_file(rows)
+    if files:
+        out.append("\n| Giphy's file | showings | play time | time lost | slower by | showings slow |\n|---|---|---|---|---|---|")
+        for g in files:
+            out.append(f"| {g['file']} | {g['showings']} | {g['intended_us'] / 60e6:.1f} min | {g['lost_us'] / 1e6:.1f} s | "
+                       f"{_pct(g['lost_us'], g['intended_us'])} | {g['slow_showings']} ({_pct(g['slow_showings'], g['showings'])}) |")
+    out.append("")
+    return out
+
+
 def _pct(part, whole):
     return f"{100.0 * part / whole:.1f}%" if whole else "-"
 
@@ -231,8 +347,9 @@ def report(t: dict, shows: list[dict], named: int, warn_ms: int, asked: dict | N
     if asked:
         out.append("- formats asked for: " + ", ".join(f"{k} {v}" for k, v in sorted(asked.items())))
         if asked.get("klipy") == "gif":
-            out.append("- Klipy was asked for GIF: a Klipy WebP here is one Klipy has no GIF of (a fallback), "
-                       "avoidable by the rule but with nothing faster to choose")
+            out.append("- Klipy was asked for GIF: a Klipy WebP here is one Klipy has no GIF of (a fallback), or one "
+                       "downloaded while the setting was WebP (the format is not part of a Klipy record, so a file "
+                       "already on the card keeps playing)")
     out.append(f"- showings: {len(shows)}, named from the console: {named}\n")
     out.append("| class | avoidable | showings | frames | play time | overruns | behind (of its frames) | time lost | slower by | "
                "showings slow |\n|---|---|---|---|---|---|---|---|---|---|")

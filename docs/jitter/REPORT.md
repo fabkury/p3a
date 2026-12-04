@@ -195,12 +195,17 @@ Landed with the final merge of `feat/jitter` (`f65f1dd4`, 2026-08-30):
   seen again after fix 7/7b.
 - The exact hardware reason a CMD13 storm slows both cores stays open; the
   fix does not depend on it.
-- **Whose the decode overruns are** (tooling of 2026-11-30, no run made
-  with it yet). A decode overrun is out of scope only when nothing faster
-  exists: a WebP from Giphy or Klipy is avoidable, because the same artwork
-  comes as a GIF. The trace now marks the artwork shown and `analyze.py`
-  reports overruns by source and format (`host/jitter-lab/README.md`,
-  "Whose the decode overruns are").
+- **Whose the decode overruns are, and which are avoidable** (four compact
+  soaks, 2026-12-03 and 04, RUN-20261203-01 to RUN-20261204-02). A decode
+  overrun is out of scope only when nothing faster exists, and Giphy and
+  Klipy give a GIF in several sizes and as WebP. On the shipped defaults
+  (GIF, the large file) about a quarter of their showings lost 5% or more
+  of their time; the 200-pixel file of the same artwork lost none. WebP
+  costs 3.2 times GIF's decode time a pixel. A rule that takes the smaller
+  file from what the listing says (bytes a frame for Giphy, bytes for
+  Klipy) is proposed and not decided: `docs/2.0/PROGRESS.md`, session log,
+  2026-12-04. The tooling: `host/jitter-lab/README.md`, "Whose the decode
+  overruns are".
 - Phase 4 leftover: a `cpu0_critical` provoke (H6) was never built; H6 is
   glass-only and Fab's eyes are the detector.
 

@@ -132,9 +132,11 @@ def formats_asked(run_dir: Path):
     try:
         before = json.loads((run_dir / "before.json").read_text(encoding="utf-8"))["settings"]
         asked = {"giphy": before["giphy_format"], "klipy": before["klipy_format"]}
-        fmt = json.loads((run_dir / "run.json").read_text(encoding="utf-8")).get("format")
-        if fmt:
-            asked = {"giphy": fmt, "klipy": fmt}
+        run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+        if run.get("format"):
+            asked = {"giphy": run["format"], "klipy": run["format"]}
+        for service in ("giphy", "klipy"):  # soak.py --shipped and its like
+            asked[service] = (run.get("file_settings") or {}).get(f"{service}_format", asked[service])
     except (OSError, KeyError, ValueError, TypeError):
         pass
     return asked or None
@@ -331,6 +333,14 @@ def main():
         w(f"- by generation (artwork epoch): {dict(gens.most_common(10))}\n")
 
     out += artworks.report(decode, shows, named, a.warn_ms, formats_asked(run_dir))
+    show_rows = artworks.showing_rows(shows, decode["showings"])
+    out += artworks.report_sizes(show_rows)
+    if show_rows:
+        import csv
+        with (run_dir / "showings.csv").open("w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=list(show_rows[0]))
+            wr.writeheader()
+            wr.writerows(show_rows)
 
     # ---- producer anomalies: produce_us >= 3x the generation median. These are
     # the raw events behind stalls (the 3-buffer slack hides some from the

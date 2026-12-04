@@ -23,7 +23,7 @@ def mark(seq, t, kind, a, ep=0):
 
 def frame(seq, t, gen, late=0, margin=1000, dur=100, flags=0, ep=0, produce=5000, starved=False, overrun=False):
     return {"ep": ep, "seq": seq, "t": t, "gen": gen, "late": late, "margin": margin, "dur": dur, "flags": flags,
-            "produce": produce, "starved": starved, "overrun": overrun}
+            "produce": produce, "decode": produce * 3 // 4, "upscale": produce // 4, "starved": starved, "overrun": overrun}
 
 
 # --- the numbers are the firmware's -------------------------------------------------
@@ -45,6 +45,18 @@ def test_the_mark_is_packed_as_the_firmware_packs_it():
     assert artworks.unpack(arg(GIPHY, WEBP, 6)) == (GIPHY, WEBP, 6)
     names = (REPO / "components/frame_trace/frame_trace.c").read_text(encoding="utf-8")
     assert '[FT_MARK_ARTWORK]     = "artwork"' in names   # the kind's name in the device's CSV
+
+
+def test_giphys_files_are_numbered_as_the_source_numbers_them():
+    header = (REPO / "components/source_giphy/giphy_parse.h").read_text(encoding="utf-8")
+    numbers = {name: int(n) for name, n in re.findall(r"\bGIPHY_FILE_([A-Z0-9_]+) = (\d+)", header)}
+    table = (REPO / "components/source_giphy/giphy_parse.c").read_text(encoding="utf-8")
+    files = {numbers[name]: (rendition, "webp" if file.endswith(".webp") else "gif")
+             for name, rendition, file in re.findall(r'\[GIPHY_FILE_([A-Z0-9_]+)\] = \{"(\w+)", "([\w.-]+)"\}', table)}
+    assert set(files) == set(artworks.GIPHY_FILES) and len(files) == 9
+    for number, (rendition, fmt) in files.items():
+        name = artworks.GIPHY_FILES[number]
+        assert name.startswith(rendition) and (name.endswith(fmt) or rendition.startswith("downsized"))
 
 
 # --- the rule ------------------------------------------------------------------------
@@ -225,3 +237,40 @@ def test_a_run_without_marks_says_so():
     assert "no artwork marks" in text and "|" not in text
     s = artworks.summary(t, [])
     assert s["marked"] is False and set(s["avoidable_share"].values()) == {None} and s["behind"] == 1
+
+
+# --- by size --------------------------------------------------------------------------
+
+def test_a_size_is_read_from_the_console_and_classed_by_its_pixels():
+    assert artworks.pixels("200x113") == 22600 and artworks.pixels(None) is None
+    assert artworks.pixels("0x0") is None and artworks.pixels("wide") is None
+    assert artworks.size_class(22600).startswith("under 40k")
+    assert artworks.size_class(480 * 480).startswith("230k to 360k")
+    assert artworks.size_class(720 * 720).startswith("360k to 518k") and artworks.size_class(720 * 721) == artworks.SIZE_ABOVE
+    assert artworks.size_class(None) == artworks.SIZE_UNKNOWN
+
+
+def test_showings_are_added_up_by_size_for_giphy_and_klipy_only():
+    shows, frames = run()
+    shows[0]["id"], shows[0]["size"], shows[0]["detail"] = "abc", "480x480", 6
+    shows[1]["id"], shows[1]["size"] = "77", "64x64"
+    t = artworks.tally(frames, shows)
+    rows = artworks.showing_rows(shows, t["showings"])
+    assert [(r["class"], r["file"], r["pixels"], r["frames"], r["lost_us"]) for r in rows] == [
+        ("giphy webp", "original webp", 230400, 10, 60_000), ("makapix webp", "", 4096, 11, 40_000), ("giphy gif", "fixed_height gif", "", 10, 0)]
+    assert (rows[0]["dur_ms"], rows[0]["produce_us"], rows[0]["decode_us"], rows[0]["upscale_us"]) == (100, 5000, 3750, 1250)
+    sizes = artworks.by_size(rows)
+    assert [(g["source"], g["format"], g["size"], g["showings"], g["artworks"], g["lost_us"], g["slow_showings"]) for g in sizes] == [
+        ("giphy", "gif", artworks.SIZE_UNKNOWN, 1, 1, 0, 0), ("giphy", "webp", "230k to 360k (600x600)", 1, 1, 60_000, 1)]
+    assert [(g["file"], g["showings"], g["slow_showings"]) for g in artworks.by_giphy_file(rows)] == [
+        ("fixed_height gif", 1, 0), ("original webp", 1, 1)]
+    text = "\n".join(artworks.report_sizes(rows))
+    assert "| giphy | webp | 230k to 360k (600x600) | 1 | 1 | 0.0 min | 0.1 s | 6.0% | 1 (100.0%) | 3.8 | 5.0 |" in text
+    assert "| original webp | 1 |" in text and "makapix" not in text
+
+
+def test_a_run_with_no_giphy_or_klipy_has_no_size_section():
+    shows = artworks.showings([mark(1, 0, "swap", 1), mark(2, 10, "artwork", arg(MAKAPIX, GIF))])
+    frames = [frame(3, 20, 1)]
+    artworks.assign(frames, shows)
+    assert artworks.report_sizes(artworks.showing_rows(shows, artworks.tally(frames, shows)["showings"])) == []

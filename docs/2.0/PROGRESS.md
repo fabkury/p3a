@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) Fab's to start: the two soaks that say what part of the decode overruns is avoidable (`host/jitter-lab/README.md`, "Whose the decode overruns are") |
+| Next action | (1) O25, if Fab says yes: one retry of an SD read that timed out, with its test and a soak after. (2) A record whose file is over the 16 MiB cap is tried again every cycle (40 times in the long soak): set it aside. (3) The intermittent swipe down in `test_giphy.py::test_a_swipe_up_on_a_gif_is_told_to_giphy`. (4) Fab's: the manual checklist, O23, O25 and the older open questions, the second board (O14), M6.3 and M6.4. (5) Fab's to decide: the rule by which p3a takes a smaller file of a Giphy or Klipy GIF (session log, 2026-12-04), then its code, its tests and a soak with it on |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-03 with the clock's wider spacing (D105) and the FPS counter that keeps out of the clock's corner. Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 3 (found so on 2026-12-03; it was 4), and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
+| Running | **Since 2026-12-03 the trace build (`build-trace`), for the study of which file of a GIF to play; flash the release build when it ends.** Before that: `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-03 with the clock's wider spacing (D105) and the FPS counter that keeps out of the clock's corner. Klipy's format on the unit is WebP, Giphy's GIF. On the former LAN as `p3a-fab.local`, registered with Makapix Club, playing the saved playset "Work mix". The clock is on, size 3 (found so on 2026-12-03; it was 4), and the time zone is New York's (`EST5EDT,M3.2.0,M11.1.0`), as Fab set them on the settings page on 2026-11-30. The overlay tests now put the clock's settings back as they found them; every device test that activates a playset still leaves its own, so "Work mix" is made active again by hand after a run |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -548,6 +548,90 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-12-04: which file of a GIF p3a should play: four compact soaks, and the rule they point at
+
+- **Asked for by Fab.** Decode overruns were taken as acceptable. They
+  are not when the same artwork exists as a file that plays on time:
+  Giphy and Klipy give a GIF in several sizes, and as GIF and WebP. The
+  defaults should give the best picture that still plays on time. Fab's
+  answers: compact soaks (three hours, not days), Giphy and Klipy only,
+  15 s an artwork, the shipped defaults first, and the runs are started
+  for him. Later: one download per artwork, so the choice is made when
+  the channel is listed, from what the listing says.
+- **Tooling.** `soak.py`: the mixes `gifs` and `gifs2` (Giphy and Klipy
+  only; other searches in the second), `--dwell`, `--shipped` (the
+  settings that choose a file set to their defaults, every channel
+  listed again), `--giphy-rendition`, `--giphy-downsized`, a Klipy key
+  for the run from `P3A_SOAK_KLIPY_KEY` (the unit's own reaches its
+  hourly limit in a soak), and Windows kept from sleeping. `artworks.py`
+  and `analyze.py`: a section "Giphy and Klipy by the size of the file
+  played" and `showings.csv`, one row per showing with its size, the
+  time it lost and its median decode, upscale and frame times.
+- **The runs** (trace build, raw data in `host/jitter-lab/runs/`):
+
+  | Run | What | Hours | Showings |
+  |---|---|---|---|
+  | RUN-20261203-01 | shipped defaults, `gifs` | 3.0 | 692 |
+  | RUN-20261203-02 | the same with Giphy's 200-pixel files | 2.55 (ended at 16:45 for Fab) | 595 |
+  | RUN-20261204-01 | shipped defaults, `gifs2` | 1.5 | 348 |
+  | RUN-20261204-02 | the same again | 0.59 | not counted here |
+
+  The last two ended early: the agent session's host stopped the soak
+  when the laptop ran low on memory. Their data is whole. No in-scope
+  stall in any of them.
+- **What they say.** A showing is slow when it lost 5% or more of its
+  time.
+  - As shipped, about a quarter of the GIF showings are slow (run A:
+    Giphy 80 of 347, Klipy 60 of 234), 7% and 11% of the play time.
+  - Decode time follows pixels: about 207 ms a megapixel for GIF, 661 for
+    WebP, and 14 ms more to upscale either. A showing is slow when the
+    median frame takes longer to produce than it is meant to stay (right
+    for 673 of 683 showings in run A).
+  - Under 130,000 pixels a frame no GIF was slow but six at 20 ms a
+    frame. Above, most still play on time: it is the fast ones that do
+    not. GIFs made for 25 to 33 frames a second are 14% of the showings
+    and 75% of the time lost; large, 92% of them are slow, at about half
+    speed. A large file cannot play faster than about 18 frames a second.
+  - The small file cures it: 125 showings of Giphy's 200-pixel files lost
+    nothing, and of 43 GIFs played in both sizes 11 were slow large and
+    none small.
+  - Neither listing gives a frame time. What it gives that tells most:
+    for Giphy the bytes of a frame (the file's bytes over the original's
+    frame count), for Klipy the file's bytes (it gives no frame count).
+  - For both services the next file down is about 200 pixels: Klipy's
+    sizes are not a ladder with steps in between.
+- **The rule the data points at** (all four runs, each artwork by its
+  worst showing; severe is 25% or more of the time lost):
+
+  | Take the smaller file when over 130,000 pixels and | Severe caught | Played well, shrunk all the same |
+  |---|---|---|
+  | Giphy: over 60 KB a frame | 43 of 53 | 34 of 412 |
+  | Klipy: over 500 KB | 56 of 62 | 58 of 252 |
+  | either: nothing more (a plain cap) | 52 of 53, 60 of 62 | 226 of 412, 126 of 252 |
+
+  And never a file with more pixels than the screen: every 1080x1080 one
+  was slow. The thresholds were fitted to run A and tried on artworks
+  the later runs brought; each rule had one good and one weaker run.
+  **Not decided, not written: Fab's to say.**
+- **Found on the way, not followed.**
+  - A Klipy record holds no format (the file is chosen when it is
+    downloaded), so a WebP on the card keeps playing after the setting
+    goes back to GIF. Those lost 58% to 82% of their time in every run.
+  - With "prefer downsized" on, 261 of 347 Giphy showings were the
+    original: Giphy has a downsized-medium file for few GIFs.
+  - In run B, 171 of 297 Giphy showings were still large files after the
+    setting asked for small ones.
+  - One restart, ten minutes into run A: the link to the co-processor
+    failed (`H_SDIO_DRV: Unrecoverable host sdio state`) and
+    `p3a_recovery` restarted the unit, counted once.
+- Tested. Host: `test_artworks.py`, 21 cases (four new: the sizes, the
+  sum by size, Giphy's file numbers compared with `giphy_parse.h`).
+  `soak.py`'s new options: by the runs themselves. Nothing in the
+  firmware changed.
+- Dev unit: the trace build stays on it for the soak that follows the
+  rule. Its playset and settings are as they were, and the lab's Klipy
+  key is back.
 
 ### 2026-12-03: the FPS counter keeps out of the clock's corner
 

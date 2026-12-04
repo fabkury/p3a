@@ -4,7 +4,8 @@
 log the UART, pull the frame trace, then analyze (docs/2.0/TESTING.md, T5).
 
     python host/p3a-lab/lab.py flash trace          # a build that traces; keeps the unit's Wi-Fi
-    python host/jitter-lab/soak.py --hours 3 [--mix work|stress64] [--format gif|webp] [--note "..."]
+    python host/jitter-lab/soak.py --hours 3 [--mix work|stress64|gifs] [--format gif|webp] [--note "..."]
+    python host/jitter-lab/soak.py --hours 3 --mix gifs --dwell 15 --shipped     # the rendition study
 
 It replaces soak.ps1, stress.py's set-up and snapshot_settings.py, which
 speak 1.x's API. The pieces that already speak 2.x do the work:
@@ -16,8 +17,8 @@ What it does, in order:
      whose build does not trace.
   2. Saves the unit's settings and active playset into the run's folder.
   3. Sets the workload: the API keys from the lab's secrets file (never
-     printed, never written to the run's folder), a 30 s dwell, and the
-     mix's playset.
+     printed, never written to the run's folder), the dwell (30 s unless
+     --dwell says otherwise), and the mix's playset.
   4. Starts the logger and the puller, waits the hours, stops them.
   5. Runs the analysis into runs/<RUN>/report.md and prints its verdict.
   6. Restores the playset and the settings it changed.
@@ -30,12 +31,33 @@ The mixes:
   stress64  64 channels across every source: the playset shape that
             livelocked 1.x's SD card under memory pressure. For the memory
             soak, not for the jitter pass bar.
+  gifs      Giphy and Klipy only, four channels each: for the study of
+            which of a GIF's files p3a should play (artworks.py), where
+            every showing of another source is time not spent on the
+            question. Not the jitter pass bar's workload either.
+  gifs2     The same with other searches: artworks the first has not
+            played, to try a rule on that was fitted to the first's.
 
 With --format, Giphy and Klipy are asked for that format and every channel
 is listed again at the start, for the study of whose decode overruns a run's
 are (artworks.py). Without it the unit's own two settings stand. The files
 of the other format already on the card are no longer listed and stop
 playing; the new ones play as they are downloaded.
+
+With --shipped, the settings that decide which file of a GIF is played
+(Giphy's rendition, format and prefer-downsized, Klipy's format) are set to
+the defaults in settings.json, whatever the dev unit had, and every channel
+is listed again: the run plays what a unit plays as shipped. --format and
+--giphy-rendition and --giphy-downsized then change one of them each, for a
+run that differs from the shipped one in that alone. All are put back at
+the end.
+
+The laptop is kept from sleeping by itself while the run lasts (Windows);
+closing the lid still ends it.
+
+The dev unit's Klipy key has an hourly limit that a soak reaches. With
+P3A_SOAK_KLIPY_KEY in the environment the run uses that key instead, and
+the lab's own is put back at the end.
 
 Run data stays in host/jitter-lab/runs/<RUN>/ (not tracked).
 """
@@ -44,6 +66,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import subprocess
 import sys
 import time
@@ -92,7 +115,49 @@ def mix_stress64():
     return {"name": "", "channels": channels[:64]}
 
 
-MIXES = {"work": mix_work, "stress64": mix_stress64}
+def mix_gifs():
+    return {"name": "", "channels": [
+        channel("giphy", "trending"),
+        channel("giphy", "search", "pixel art"),
+        channel("giphy", "search", "cats"),
+        channel("giphy", "search", "space"),
+        channel("klipy", "gif:trending"),
+        channel("klipy", "gif:search", "cats"),
+        channel("klipy", "sticker:trending"),
+        channel("klipy", "sticker:search", "pixel art"),
+    ]}
+
+
+def mix_gifs2():
+    return {"name": "", "channels": [
+        channel("giphy", "trending"),
+        channel("giphy", "search", "dogs"),
+        channel("giphy", "search", "dance"),
+        channel("giphy", "search", "anime"),
+        channel("klipy", "gif:trending"),
+        channel("klipy", "gif:search", "dogs"),
+        channel("klipy", "gif:search", "football"),
+        channel("klipy", "sticker:search", "dance"),
+    ]}
+
+
+MIXES = {"work": mix_work, "stress64": mix_stress64, "gifs": mix_gifs, "gifs2": mix_gifs2}
+# The settings that decide which file of a GIF is played.
+FILE_SETTINGS = ("giphy_rendition", "giphy_format", "giphy_prefer_downsized", "klipy_format")
+
+
+def shipped_file_settings() -> dict:
+    schema = json.loads((HERE.parents[1] / "components" / "p3a_settings" / "settings.json").read_text(encoding="utf-8"))
+    defaults = {s["key"]: s["default"] for s in schema["settings"]}
+    return {k: defaults[k] for k in FILE_SETTINGS}
+
+
+def stay_awake(on: bool) -> None:
+    """Keeps Windows from sleeping by itself while a run lasts."""
+    if sys.platform == "win32":
+        import ctypes
+        ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
 
 
 class Device:
@@ -122,6 +187,11 @@ def main() -> int:
     ap.add_argument("--host", default=f"http://{EXPECTED_HOSTNAME}.local")
     ap.add_argument("--every", type=float, default=120.0, help="seconds between pulls of the frame ring")
     ap.add_argument("--format", choices=("gif", "webp"), help="ask Giphy and Klipy for this format, and list every channel again")
+    ap.add_argument("--dwell", type=int, default=30, help="seconds per artwork")
+    ap.add_argument("--shipped", action="store_true",
+                    help="set the settings that choose a GIF's file to their shipped defaults, and list every channel again")
+    ap.add_argument("--giphy-rendition", help="Giphy's rendition setting for this run (fixed_height, original, ...)")
+    ap.add_argument("--giphy-downsized", choices=("on", "off"), help="Giphy's prefer-downsized setting for this run")
     ap.add_argument("--note", default="")
     ap.add_argument("--keep", action="store_true", help="leave the workload on the unit afterwards")
     a = ap.parse_args()
@@ -157,14 +227,23 @@ def main() -> int:
                                          encoding="utf-8")
     keys = lab.load_secrets().get("api_keys", {})
     wanted = {setting: keys[name] for name, setting in KEY_SETTINGS.items() if keys.get(name)}
-    formats = {"giphy_format": a.format, "klipy_format": a.format} if a.format else {}
-    changed = dev.call("PATCH", "/api/v2/settings", {**wanted, **formats, "dwell_s": 30})["changed"]
+    own_klipy = wanted.get("klipy_api_key")
+    if os.environ.get("P3A_SOAK_KLIPY_KEY"):
+        wanted["klipy_api_key"] = os.environ["P3A_SOAK_KLIPY_KEY"]
+    formats = shipped_file_settings() if a.shipped else {}
+    if a.format:
+        formats.update({"giphy_format": a.format, "klipy_format": a.format})
+    if a.giphy_rendition:
+        formats["giphy_rendition"] = a.giphy_rendition
+    if a.giphy_downsized:
+        formats["giphy_prefer_downsized"] = a.giphy_downsized == "on"
+    changed = dev.call("PATCH", "/api/v2/settings", {**wanted, **formats, "dwell_s": a.dwell})["changed"]
     playset = MIXES[a.mix]()
     dev.call("PUT", "/api/v2/player/playset", playset)
-    if a.format:
+    if formats:
         dev.call("POST", "/api/v2/player/refresh")
     meta = {"run": run, "started": dt.datetime.now().isoformat(timespec="seconds"), "hours": a.hours, "mix": a.mix,
-            "channels": len(playset["channels"]), "format": a.format, "note": a.note, "firmware": status["version"], "built": status["built"],
+            "channels": len(playset["channels"]), "format": a.format, "dwell_s": a.dwell, "file_settings": formats, "note": a.note, "firmware": status["version"], "built": status["built"],
             "keys_set": sorted(wanted), "settings_changed": [c for c in changed if not c.endswith("_api_key")]}
     (run_dir / "run.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print(f"{run}: {a.mix} mix, {len(playset['channels'])} channels, {a.hours} h, firmware {status['version']}", flush=True)
@@ -173,6 +252,7 @@ def main() -> int:
     logger = subprocess.Popen([sys.executable, str(HERE / "serial_logger.py"), port, run],
                               stdout=(run_dir / "logger.stdout.log").open("w"), stderr=subprocess.STDOUT)
     deadline = time.monotonic() + a.hours * 3600
+    stay_awake(True)
     try:
         while time.monotonic() < deadline:
             left_h = (deadline - time.monotonic()) / 3600
@@ -184,6 +264,7 @@ def main() -> int:
                 break
             time.sleep(10)
     finally:
+        stay_awake(False)
         subprocess.run([sys.executable, str(HERE / "pull_frames.py"), run, "--host", dev.host, "--once"],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         logger.terminate()
@@ -195,6 +276,8 @@ def main() -> int:
             try:
                 dev.call("PUT", "/api/v2/player/playset", before_playset)
                 dev.call("PATCH", "/api/v2/settings", {k: before_settings[k] for k in ("dwell_s", *formats)})
+                if own_klipy and wanted["klipy_api_key"] != own_klipy:
+                    dev.call("PATCH", "/api/v2/settings", {"klipy_api_key": own_klipy})
             except (SystemExit, requests.RequestException) as why:
                 print(f"could not restore the unit: {why}")
 

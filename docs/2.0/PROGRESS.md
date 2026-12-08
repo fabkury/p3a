@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) A soak of the SD read retry (D107): three hours of the work mix on the trace build, then the release build back on the unit with "Work mix" active. (2) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads) and whether a record found gone keeps the mark across listings (session entry of 2026-12-08). (3) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite |
+| Next action | (1) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads). (2) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite. (3) The whole device suite and the trace-test build were not run on D107 to D109: run them at the end of the milestone |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-12-08 with the SD read retry (D107), a file too large asked for once (D108) and the test console in the APP class. Before that (2026-12-04): the release build with smooth playback (D106). The device tests of 2026-12-08 left their own playset active and some Giphy and Makapix state; the settings and "Work mix" as Fab had them were saved before they ran (`%USERPROFILE%\.p3a-lab\snapshots\2026-12-08\`) and are put back with the release build. My Pins holds three museum artworks. On the former LAN as `p3a-fab.local`, registered with Makapix Club. The clock is on, size 3, New York's time zone |
+| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-08 with the SD read retry (D107), a file too large asked for once (D108) and D109's comment. Fab's settings as before (they matched his snapshot of that morning, `%USERPROFILE%\.p3a-lab\snapshots\2026-12-08\`); "Work mix" saved and active, registered with Makapix Club, the API keys in place. My Pins holds three museum artworks. On the former LAN as `p3a-fab.local`. The clock is on, size 3, New York's time zone |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -549,7 +549,7 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
-### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); what held the test console
+### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 
 - **Fab answered O25: yes (D107).** A read the IDF gives up at its fixed
   100 ms data timeout now waits until the card says it is back in
@@ -625,18 +625,34 @@ what was verified and at which tier, the commit.
   edge, and keeps the screenshot in `host/p3a-lab/runs/` when it fails,
   since what else covered that corner (the loading indicator sits there
   too) was not seen.
-- **Seen on the way, not changed**: a record a download found gone (a
-  404, `P3A_RECORD_GONE`) loses the mark when its channel is listed
-  again and the listing still names it (`p3a_index_carry_over()` carries
-  the blob, the size and the failure counts, not the flags), so it is
-  asked for once more per listing. A matter of what "gone" should mean
-  across listings; for Fab.
+- **A record found gone keeps the mark only until the next listing
+  (D109, Fab).** A download that gets a 404 marks the record gone; a
+  listing that names it again takes the mark off, so it is asked for
+  once more per listing. That is what the code already did
+  (`p3a_index_carry_over()` carries no flags); Fab decided it is right,
+  because otherwise a server's passing hiccup would retire an artwork on
+  the device for good. Now said in a comment there and pinned by a host
+  test (`test_record_index`, `test_an_artwork_listed_again_is_not_gone_any_more`).
 - Tested. Host: 47 programs on Windows and under the sanitizers in WSL;
   the tree checks. Builds: test, release, trace. Device (test build):
   smoke, `test_board_sd.py`, `test_storage.py` (32 passed);
   `test_content.py` (15 passed); `test_makapix.py` alone (8 passed, 2
   skipped); `test_giphy.py` five times whole (four passed, one failed
   as above, before the change to the check). The whole suite was not run.
+- **The soak (RUN-20261208-01)**: three hours of the work mix (8
+  channels) on the trace build with D107 and D108. **Pass**: no stall of
+  100 ms or more, no warn, no reset, no coverage gap; p99 lateness 30 ms,
+  maximum 178 ms (the 486 frames of 100 to 250 ms belong to screens, not
+  artworks, and are out of scope as always). The card read healthy
+  throughout and no read timed out, so `read_retries` stayed 0: the retry
+  was linked in and cost nothing, but no real card called on it (the rate
+  before was one miss in 27 hours). No file over 16 MiB came up either
+  (the long soak's were Klipy's, and Klipy's key met its hourly limit six
+  times in this run). 187 blobs were found missing, each once, most in
+  the first hour: files the day's device tests had deleted (they empty
+  the store), fetched again when played, as designed.
+- Dev unit after: the release build, Fab's settings and "Work mix" as
+  they were, registered.
 
 ### 2026-12-04: a listing asked for is never lost, and the whole device suite
 

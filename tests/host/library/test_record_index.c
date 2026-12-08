@@ -418,6 +418,27 @@ static void test_a_fresh_listing_takes_over_what_was_known_about_its_artworks(vo
     p3a_index_destroy(&again);
 }
 
+// D109: a download that found an artwork missing marks it gone, and a listing that names it
+// again takes the mark off: a server's passing 404 must not retire an artwork for good.
+static void test_an_artwork_listed_again_is_not_gone_any_more(void)
+{
+    p3a_index_t known = {0}, fresh = {0};
+    TEST_ASSERT_EQUAL(ESP_OK, p3a_index_create(&known, 4));
+    TEST_ASSERT_EQUAL(ESP_OK, p3a_index_create(&fresh, 4));
+    p3a_record_t e = giphy("e");
+    e.flags |= P3A_RECORD_GONE;
+    e.download_fails = 1;
+    p3a_index_append(&known, &e, NULL);
+    p3a_record_t e2 = giphy("e");
+    p3a_index_append(&fresh, &e2, NULL);
+    p3a_index_carry_over(&fresh, &known, NULL);
+    const p3a_record_t *got = p3a_index_at(&fresh, 0);
+    TEST_ASSERT_EQUAL(0, got->flags & P3A_RECORD_GONE);
+    TEST_ASSERT_EQUAL(1, got->download_fails);  // the failures it had still count toward the three
+    p3a_index_destroy(&known);
+    p3a_index_destroy(&fresh);
+}
+
 static void test_sources_register_once_and_unknown_ones_are_absent(void)
 {
     static const p3a_source_ops_t giphy = {.source = P3A_SOURCE_GIPHY, .name = "giphy", .refresh = fake_refresh};
@@ -463,6 +484,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_a_record_in_place_is_available_without_a_blob);
     RUN_TEST(test_a_fresh_listing_takes_over_what_was_known_about_its_artworks);
+    RUN_TEST(test_an_artwork_listed_again_is_not_gone_any_more);
     RUN_TEST(test_sources_register_once_and_unknown_ones_are_absent);
     RUN_TEST(test_local_files_are_pictures_by_their_extension);
     RUN_TEST(test_the_layout_is_the_one_on_disk);

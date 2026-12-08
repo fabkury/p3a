@@ -141,6 +141,9 @@ void p3a_index_carry_over(p3a_index_t *fresh, const p3a_index_t *known, p3a_inde
         }
         r->resolve_fails = old->resolve_fails;
         r->download_fails = old->download_fails;
+        // Not the flags. P3A_RECORD_GONE (a download that found the artwork missing) is the
+        // fresh listing's to say: an artwork the source lists again is asked for again, once per
+        // listing, so that a server's passing 404 never retires it for good (D109).
     }
     stats.dropped = (known != NULL ? known->count : 0) - stats.carried;
     memset(fresh->available, 0, (fresh->capacity + 7) / 8);

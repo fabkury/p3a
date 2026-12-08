@@ -59,7 +59,7 @@ typedef enum {
     FT_MARK_SD_WRITE,       // arg: bytes
     FT_MARK_RESYNC,         // arg: drift us (consumer forfeited time)
     FT_MARK_MODE_SWITCH,    // arg: new display mode
-    FT_MARK_SD_READ,        // arg: bytes (link-time wrap of sdmmc_read_sectors, diag builds)
+    FT_MARK_SD_READ,        // arg: bytes; one per try of a read (sd_idle_wait/sd_read_wrap.c)
     FT_MARK_FLASH_OP,       // arg: (op<<28)|len, op 1 read 2 write 3 erase (wrap of esp_flash_*)
     FT_MARK_VERIFY,         // lai_verify_run_slice (download_mgr sweep)
     FT_MARK_ARTWORK,        // arg: FT_ARTWORK_ARG(), whose artwork the frames are from here on (0: nobody's)

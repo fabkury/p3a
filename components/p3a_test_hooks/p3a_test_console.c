@@ -180,7 +180,10 @@ void p3a_test_console_start(void)
     p3a_test_decode_start();
     p3a_test_player_start();
     p3a_test_sched_start();
-    p3a_task_config_t task = P3A_TASK_CONFIG("p3a_test_con", console_task, NULL, 6144, P3A_TASK_BACKGROUND);
+    // APP, not BACKGROUND: the content task (NETWORK, same core) spends about 0.9 s of CPU without
+    // a pause on each new TLS session to a host with a P-384 chain (Makapix's vault), and a
+    // console below it waited out several in a row, past the lab's five seconds (2026-12-08).
+    p3a_task_config_t task = P3A_TASK_CONFIG("p3a_test_con", console_task, NULL, 6144, P3A_TASK_APP);
     err = p3a_task_create(&task, NULL);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "could not start the test console task: %s", esp_err_to_name(err));

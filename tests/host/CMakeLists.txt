@@ -89,6 +89,10 @@ p3a_host_test(test_sd_path
 p3a_host_test(test_frame
     SOURCES storage/test_frame.c ${STORAGE}/p3a_frame.c ${UTIL}/p3a_crc32.c ${UTIL}/p3a_err.c
     INCLUDES ${STORAGE}/include ${UTIL}/include ${P3A_STUBS})
+set(SD_WRAPS "${P3A_COMPONENTS}/sd_idle_wait")
+p3a_host_test(test_sd_read_retry
+    SOURCES storage/test_sd_read_retry.c ${SD_WRAPS}/sd_read_retry_core.c
+    INCLUDES ${SD_WRAPS}/include ${P3A_STUBS})
 
 # --- settings ---------------------------------------------------------------
 # The table and the typed struct are generated from the real schema, exactly

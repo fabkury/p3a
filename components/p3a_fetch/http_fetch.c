@@ -392,6 +392,7 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
     uint32_t  retry_after = 0;
     int       attempts_used = 0;
     bool      buffer_full = false;
+    bool      too_large = false;
     bool      aborted = false;
 
     // Hold a TLS-concurrency slot for the duration of the live network work.
@@ -527,6 +528,7 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
                          (long long)content_length, (long long)max_size);
                 esp_http_client_close(client);
                 esp_http_client_cleanup(client);
+                too_large = true;
                 fatal = ESP_ERR_INVALID_SIZE;
                 break;
             }
@@ -563,6 +565,7 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
             if (br == BODY_TOO_LARGE) {
                 ESP_LOGW(TAG, "Download exceeded %lld bytes, aborting: %.*s",
                          (long long)max_size, url_log_len(cur_url), cur_url);
+                too_large = true;
                 fatal = ESP_ERR_INVALID_SIZE;
                 break;
             }
@@ -622,6 +625,7 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
         result->content_length  = content_length;
         result->attempts        = attempts_used;
         result->buffer_full     = buffer_full;
+        result->too_large       = too_large;
         result->aborted         = aborted;
         result->retry_after_sec = retry_after;
     }

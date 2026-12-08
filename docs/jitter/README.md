@@ -35,7 +35,9 @@ so nothing breaks if the IDF moves first. When a release carries the fix:
    upstream renamed the symbol.
 3. Drop the wrap: flip `P3A_SD_IDLE_WAIT_WRAP` to default n and keep the
    option and the identity helpers (decided 2026-09-02: the Kconfig stays,
-   so the stock-vs-wrap comparison can always be rebuilt).
+   so the stock-vs-wrap comparison can always be rebuilt). The same
+   component holds the read retry of 2.0 (`P3A_SD_READ_RETRY`, D107 in
+   `docs/2.0/DECISIONS.md`), which #19034 does not touch: it stays.
 4. Re-soak with the procedure in `espressif-patch/README.md` (arm
    reproducer, zero-margin probe, 3 h Work mix soak, `run_audit.py`). Pass
    bar: no in-scope presented-frame lateness >= 100 ms. Reference numbers

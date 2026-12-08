@@ -542,9 +542,11 @@ static p3a_format_t format_of(const char *path)
     return (p3a_format_t)animation_player_format_of(head, n);
 }
 
+// *too_large: the server's file is over what p3a plays, by its own Content-Length or as it came.
 static esp_err_t fetch(const p3a_source_ops_t *ops, const p3a_record_t *record, uint32_t generation,
-                       uint8_t ref[P3A_RECORD_BLOB_REF_LEN], p3a_format_t *format)
+                       uint8_t ref[P3A_RECORD_BLOB_REF_LEN], p3a_format_t *format, bool *too_large)
 {
+    *too_large = false;
     esp_err_t err = ops->url(record, s_url, sizeof(s_url));
     if (err != ESP_OK) {
         return err;
@@ -568,6 +570,7 @@ static esp_err_t fetch(const p3a_source_ops_t *ops, const p3a_record_t *record, 
                                       .user_ctx = &generation};
     http_fetch_result_t result = {0};
     err = http_fetch_to_file(&req, path, &result);
+    *too_large = result.too_large;
     if (err == ESP_OK) {
         *format = format_of(path);
         // Something that is not a picture (an error page served with 200) is not kept.
@@ -629,7 +632,8 @@ static bool download_one(void)
 
     uint8_t ref[P3A_RECORD_BLOB_REF_LEN] = {0};
     p3a_format_t format = P3A_FORMAT_UNKNOWN;
-    const esp_err_t err = fetch(ops, &record, generation, ref, &format);
+    bool too_large = false;
+    const esp_err_t err = fetch(ops, &record, generation, ref, &format, &too_large);
 
     LOCK();
     sched->downloading = false;
@@ -651,6 +655,15 @@ static bool download_one(void)
         }
     } else if (should_abort(&generation)) {
         // Nobody's fault: the playset changed, or the card is being taken away.
+    } else if (too_large) {
+        // Over what p3a plays (P3A_MAX_ARTWORK_BYTES): the file will be as large next time. Left
+        // alone at once, until the restart, and the other downloads go on without a pause.
+        sched->download_failures++;
+        if (r != NULL) {
+            r->download_fails = FAILS_MAX;
+        }
+        ESP_LOGW(TAG, "a file from %s is over %u MiB: not asked for again", ops->name,
+                 (unsigned)(P3A_MAX_ARTWORK_BYTES >> 20));
     } else if (err == P3A_ERR_MISSING) {
         sched->download_failures++;
         if (r != NULL) {

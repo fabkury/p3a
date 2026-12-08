@@ -38,6 +38,7 @@
 #include "p3a_recovery.h"
 #include "p3a_settings.h"
 #include "p3a_storage.h"
+#include "sd_read_retry.h"
 #include "psram_alloc.h"
 #include "sd_health.h"
 #include "sd_path.h"
@@ -143,6 +144,9 @@ static void get_status(p3a_http_request_t *req)
     cJSON_AddStringToObject(storage, "health", health_name());
     cJSON_AddStringToObject(storage, "root", sd_path_get_root());
     cJSON_AddNumberToObject(storage, "repairs", sd_repair_count_total());
+    const sd_read_retry_stats_t retries = sd_read_retry_stats();   // reads the card was slow on (D107)
+    cJSON_AddNumberToObject(storage, "read_retries", retries.retried);
+    cJSON_AddNumberToObject(storage, "read_recovered", retries.recovered);
     if (space.valid) {
         cJSON_AddNumberToObject(storage, "total_mb", (double)(space.total_bytes >> 20));
         cJSON_AddNumberToObject(storage, "free_mb", (double)(space.free_bytes >> 20));

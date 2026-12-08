@@ -30,6 +30,7 @@
 #include "p3a_test_internal.h"
 #include "psram_alloc.h"
 #include "sd_idle_wait.h"
+#include "sd_read_retry.h"
 #include "sdio_bus.h"
 #include "sdmmc_cmd.h"
 #include "slave_ota.h"
@@ -312,8 +313,58 @@ static void cmd_touch(const char *args)
     p3a_test_reply_ok(json);
 }
 
+// A read that times out the first <n> times it is asked, then reads for real.
+static int s_flaky_fails;
+
+static esp_err_t flaky_read(sdmmc_card_t *card, void *dst, size_t start_block, size_t block_count)
+{
+    if (s_flaky_fails > 0) {
+        s_flaky_fails--;
+        return ESP_ERR_TIMEOUT;
+    }
+    return sdmmc_read_sectors(card, dst, start_block, block_count);
+}
+
+// !sd retry <n>: reads sector 0 through the read retry (D107) with a read that
+// times out n times, and reads it again plainly to compare the bytes.
+static void sd_retry(int fails)
+{
+    sdmmc_card_t *card = p3a_board_sd_card();
+    if (!card || !p3a_board_sd_is_mounted()) {
+        p3a_test_reply_err("no card mounted");
+        return;
+    }
+    const size_t size = card->csd.sector_size;
+    uint8_t *got = psram_malloc(size);
+    uint8_t *want = psram_malloc(size);
+    if (!got || !want) {
+        free(got);
+        free(want);
+        p3a_test_reply_err("no memory");
+        return;
+    }
+    memset(got, 0xA5, size);
+    const sd_read_retry_stats_t before = sd_read_retry_stats();
+    s_flaky_fails = fails;
+    const esp_err_t err = sd_read_with_retry(card, got, 0, 1, flaky_read);
+    const int left = s_flaky_fails;
+    s_flaky_fails = 0;
+    const sd_read_retry_stats_t after = sd_read_retry_stats();
+    const esp_err_t err_plain = sdmmc_read_sectors(card, want, 0, 1);
+    const bool same = err == ESP_OK && err_plain == ESP_OK && memcmp(got, want, size) == 0;
+    free(got);
+    free(want);
+    char json[192];
+    snprintf(json, sizeof(json),
+             "{\"result\":\"%s\",\"same\":%s,\"fails_left\":%d,\"retried\":%u,\"recovered\":%u}",
+             esp_err_to_name(err), same ? "true" : "false", left, (unsigned)(after.retried - before.retried),
+             (unsigned)(after.recovered - before.recovered));
+    p3a_test_reply_ok(json);
+}
+
 // !sd info          the card, and which SD fixes this build carries
 // !sd rw <bytes>    writes a pattern to a scratch file, reads it back, deletes it
+// !sd retry <n>     the read retry with a read that times out n times (0 to 3)
 static void cmd_sd(const char *args)
 {
     char verb[8] = {0};
@@ -328,15 +379,20 @@ static void cmd_sd(const char *args)
         const bool aligned = probe && ((uintptr_t)probe % 64) == 0;
         const bool in_psram = probe && esp_ptr_external_ram(probe);
         ff_memfree(probe);
+#if CONFIG_P3A_SD_READ_RETRY
+        const bool read_retry = true;
+#else
+        const bool read_retry = false;
+#endif
         char json[256];
         snprintf(json, sizeof(json),
                  "{\"mounted\":%s,\"capacity_mb\":%u,\"name\":\"%.5s\",\"ff_aligned\":%s,\"ff_psram\":%s,"
-                 "\"idle_wait_wrap\":%s,\"idf_patched\":%s,\"bus_locked\":%s}",
+                 "\"idle_wait_wrap\":%s,\"idf_patched\":%s,\"read_retry\":%s,\"bus_locked\":%s}",
                  card ? "true" : "false",
                  card ? (unsigned)(((uint64_t)card->csd.capacity * card->csd.sector_size) / (1024 * 1024)) : 0u,
                  card ? card->cid.name : "", aligned ? "true" : "false", in_psram ? "true" : "false",
                  sd_idle_wait_wrap_enabled() ? "true" : "false", sd_idle_wait_idf_patched() ? "true" : "false",
-                 sdio_bus_is_locked() ? "true" : "false");
+                 read_retry ? "true" : "false", sdio_bus_is_locked() ? "true" : "false");
         p3a_test_reply_ok(json);
         return;
     }
@@ -391,7 +447,11 @@ static void cmd_sd(const char *args)
         p3a_test_reply_ok(json);
         return;
     }
-    p3a_test_reply_err("usage: !sd <info|rw bytes>");
+    if (n == 2 && strcmp(verb, "retry") == 0 && bytes >= 0 && bytes <= 3) {
+        sd_retry(bytes);
+        return;
+    }
+    p3a_test_reply_err("usage: !sd <info|rw bytes|retry 0..3>");
 }
 
 // !c6   the Wi-Fi co-processor: what it runs, what this firmware carries for it

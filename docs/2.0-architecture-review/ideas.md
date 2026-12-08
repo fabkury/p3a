@@ -169,3 +169,30 @@ only the promoted feed accepts `fields`, so the other pages are 2 KB a
 post (100 KB a page of 50); the anonymous lists hide posts with moderated
 tags, where a registered player sees what its owner allowed; the
 liked-posts list has no storage key (it is in the address).
+
+## Added 2026-12-08
+
+### 7. One TLS session for a run of downloads from the same host
+
+**What.** Every download opens a new TLS session. Against Makapix's file
+host (`vault.makapix.club`) a session costs the content task about 0.9 s of
+CPU on core 0 without a pause: its certificate chain is Let's Encrypt's
+ECDSA P-384 line (YE1, Root YE, ISRG Root X2), and the board's ECC unit
+does P-192 and P-256 only, so the P-384 signatures are checked in
+software. A channel's first fill is one session per artwork, back to back.
+Measured on 2026-12-08 (ledger): windows of 0.9 s in which the content
+task (priority 3) held core 0 alone, one after another. What runs below it
+on that core waits: the idle task and the mDNS responder (priority 1), so
+`p3a-<name>.local` answers late while a channel fills. The test console
+waited too, until it moved up (same day).
+
+**How.** Keep the connection open between downloads from one host
+(`esp_http_client` keep-alive, which `http_fetch` closes after each
+fetch), or resume the session (TLS 1.3 tickets: `CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS`,
+off now, and `esp_tls`'s client session kept between fetches). Either
+skips the certificate check on all but the first download of a run.
+
+**What it depends on.** A change to `http_fetch` and possibly to the build
+configuration, and a soak after (the jitter work measured the network
+path as it is). Not a correctness problem: equal-priority tasks share the
+core, and nothing above priority 3 is touched.

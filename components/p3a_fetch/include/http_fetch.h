@@ -78,6 +78,7 @@ typedef struct {
     int64_t  content_length;    ///< server Content-Length, or -1 if unknown
     int      attempts;          ///< HTTP attempts consumed (across retries+hops)
     bool     buffer_full;       ///< fetch_to_buffer hit buf_size-1 (response too big)
+    bool     too_large;         ///< the body is over req->max_size, by its Content-Length or as it came
     bool     aborted;           ///< should_abort fired
     uint32_t retry_after_sec;   ///< parsed Retry-After on 429 (0 if absent/non-numeric)
     bool     has_sha256;        ///< sha256 below is the delivered body's (hash_file, file or stream sink, success)

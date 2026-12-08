@@ -1,4 +1,4 @@
-menu "SD idle wait (jitter fix 8)"
+menu "SD driver wraps (jitter fix 8, read retry)"
 
     config P3A_SD_IDLE_WAIT_WRAP
         bool "Replace IDF's sdmmc_wait_for_idle() with the yielding wrapper"
@@ -14,5 +14,15 @@ menu "SD idle wait (jitter fix 8)"
             stock IDF behaviour or an IDF-side fix (docs/jitter/espressif-patch/README.md).
             The component still reports which variant is linked through
             sd_idle_wait_wrap_enabled() and sd_idle_wait_idf_patched().
+
+    config P3A_SD_READ_RETRY
+        bool "Read once more an SD read that timed out"
+        default y
+        help
+            Links --wrap=sdmmc_read_sectors so that a read the IDF gave up at
+            its fixed 100 ms data timeout waits for the card to be back in
+            transfer state (CMD13, once per tick, up to 500 ms) and is made
+            once more (decision D107; the rule is sd_read_retry_core.c).
+            Keep this on in release builds.
 
 endmenu

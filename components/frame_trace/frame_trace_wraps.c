@@ -8,7 +8,10 @@
  *        CMakeLists.txt adds the --wrap options iff CONFIG_P3A_FRAME_TRACE, so
  *        release binaries do not contain these symbols at all.
  *
- * Marks (one span entry per op, duration in lateness_us): FT_MARK_SD_READ / FT_MARK_SD_WRITE  arg = bytes
+ * Reads are timed by the one wrap of sdmmc_read_sectors, in sd_idle_wait
+ * (sd_read_wrap.c), which the read retry needs as well.
+ *
+ * Marks (one span entry per op, duration in lateness_us): FT_MARK_SD_WRITE  arg = bytes
  *        FT_MARK_FLASH_OP                     arg = (op << 28) | length, op 1 read, 2 write, 3 erase
  */
 
@@ -22,19 +25,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-esp_err_t __real_sdmmc_read_sectors(sdmmc_card_t *card, void *dst, size_t start_block, size_t block_count);
 esp_err_t __real_sdmmc_write_sectors(sdmmc_card_t *card, const void *src, size_t start_block, size_t block_count);
 esp_err_t __real_esp_flash_read(esp_flash_t *chip, void *buffer, uint32_t address, uint32_t length);
 esp_err_t __real_esp_flash_write(esp_flash_t *chip, const void *buffer, uint32_t address, uint32_t length);
 esp_err_t __real_esp_flash_erase_region(esp_flash_t *chip, uint32_t start, uint32_t len);
-
-esp_err_t __wrap_sdmmc_read_sectors(sdmmc_card_t *card, void *dst, size_t start_block, size_t block_count)
-{
-    const int64_t t0 = frame_trace_now_us();
-    esp_err_t r = __real_sdmmc_read_sectors(card, dst, start_block, block_count);
-    frame_trace_mark_span(FT_MARK_SD_READ, t0, (uint32_t)(block_count * 512));
-    return r;
-}
 
 esp_err_t __wrap_sdmmc_write_sectors(sdmmc_card_t *card, const void *src, size_t start_block, size_t block_count)
 {

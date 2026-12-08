@@ -10,6 +10,9 @@ them unchanged for years. When to list again and the waits after a failure
 are host-tested (test_sched_refresh.c); this is the wiring.
 """
 import hashlib
+import http.server
+import socket
+import threading
 import time
 import urllib.request
 
@@ -104,6 +107,60 @@ def test_an_artwork_the_source_no_longer_has_is_not_asked_for_again(rig):
     assert after["downloads"] == before["downloads"]
 
 
+class TooLargeServer:
+    """Answers every request with a Content-Length past what p3a plays, and counts the requests."""
+
+    def __init__(self, device_ip: str):
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        probe.connect((device_ip, 80))
+        ip = probe.getsockname()[0]  # this machine, as the device reaches it
+        probe.close()
+        self.asked = 0
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                outer.asked += 1
+                self.send_response(200)
+                self.send_header("Content-Type", "image/gif")
+                self.send_header("Content-Length", str(17 * 1024 * 1024))
+                self.end_headers()
+                self.close_connection = True  # the body never comes: the device stops at the length
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("0.0.0.0", 0), Handler)
+        self.base = f"http://{ip}:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+
+
+def test_a_file_too_large_to_play_is_asked_for_once(rig):
+    """It was asked for three times, each refusal pausing every download (10 s, then 20 s): 40
+    refusals of 16 files in the 27-hour soak (D108)."""
+    server = TooLargeServer(rig.api.base.removeprefix("http://"))
+    try:
+        before = rig.status()
+        rig.uart.command("content set", {"items": items("c", big=f"{server.base}/big.gif")})
+        relist(rig, "listed", lambda s: channel(s)["records"] == 2)
+        status = rig.wait("the file refused for its size",
+                          lambda s: s["download_failures"] == before["download_failures"] + 1
+                          and not s["downloading"], timeout=90)
+        assert server.asked == 1
+        assert channel(status)["available"] == 1 and status["downloads"] == before["downloads"]
+        time.sleep(40)  # the old rule's second and third tries came within 30 seconds
+        assert server.asked == 1, "not asked for again"
+        assert rig.status()["download_failures"] == status["download_failures"]
+    finally:
+        # The listing as the tests after this one expect it.
+        rig.uart.command("content set", {"items": items("c", d=GALLERY + "no-such-p3a-file.webp", e=None)})
+        relist(rig, "the listing put back", lambda s: channel(s)["records"] == 3)
+        server.close()
+
+
 def test_a_listing_that_fails_keeps_the_channel_playing_and_waits(rig):
     rig.uart.command("content set", {"result": "RATE_LIMITED"})
     status = relist(rig, "the refusal reported", lambda s: channel(s).get("error") == "RATE_LIMITED")
@@ -176,8 +233,11 @@ def test_when_room_is_needed_the_oldest_blobs_go_and_an_artwork_that_went_is_fet
     def has(ref):
         return uart.command(f"library blob-has {ref} {GIF}")["has"]
 
-    # An empty store first, so that the three blobs made here are all there is.
-    assert evict(ALL, 0, NOTHING)["result"] == "ok"
+    # The store emptied first of all it may lose. What stays is what eviction keeps whatever is
+    # wanted: pinned artworks (the owner's own on the dev unit), and files dated after now.
+    emptied = evict(ALL, 0, NOTHING)
+    assert emptied["result"] == "ok"
+    kept = emptied["seen"] - emptied["deleted"]
     refs = []
     for seed in (901, 902, 903):
         refs.append(uart.command(f"library blob 5000 {seed} {GIF}", timeout=30)["ref"])
@@ -185,7 +245,7 @@ def test_when_room_is_needed_the_oldest_blobs_go_and_an_artwork_that_went_is_fet
     oldest, middle, newest = refs
 
     done = evict(1, 0, oldest)
-    assert done["seen"] == 3 and done["deleted"] == 1 and done["freed"] == 5000, "one byte is wanted: one blob goes"
+    assert done["seen"] == kept + 3 and done["deleted"] == 1 and done["freed"] == 5000, "one byte is wanted: one blob goes"
     assert has(oldest) and not has(middle) and has(newest), "the oldest that may go, not the one that is kept"
     assert evict(ALL, 3600, NOTHING)["deleted"] == 0, "nothing younger than the minimum age goes, whatever is wanted"
     done = evict(ALL, 0, oldest)

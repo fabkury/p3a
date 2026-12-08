@@ -345,8 +345,84 @@ static void cmd_mem(const char *args)
     reply_mem();
 }
 
+// !tasks <ms>   CPU per task over the next <ms> (100 to 10000), the busiest first. Needs the
+//               FreeRTOS run-time statistics (the diag overlay); otherwise "unavailable".
+static void cmd_tasks(const char *args)
+{
+#if defined(CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS) && defined(CONFIG_FREERTOS_USE_TRACE_FACILITY)
+    int ms = atoi(args);
+    if (ms < 100 || ms > 10000) {
+        p3a_test_reply_err("usage: !tasks <100..10000 ms>");
+        return;
+    }
+    const UBaseType_t cap = uxTaskGetNumberOfTasks() + 8;
+    TaskStatus_t *before = heap_caps_calloc(cap, sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
+    TaskStatus_t *after = heap_caps_calloc(cap, sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
+    char *json = heap_caps_malloc(3072, MALLOC_CAP_SPIRAM);
+    if (before == NULL || after == NULL || json == NULL) {
+        heap_caps_free(before);
+        heap_caps_free(after);
+        heap_caps_free(json);
+        p3a_test_reply_err("no memory");
+        return;
+    }
+    uint32_t total_before = 0, total_after = 0;
+    const UBaseType_t n_before = uxTaskGetSystemState(before, cap, &total_before);
+    vTaskDelay(pdMS_TO_TICKS(ms));
+    const UBaseType_t n_after = uxTaskGetSystemState(after, cap, &total_after);
+    const uint32_t window = total_after - total_before;
+    // The busiest first: a selection sort over the few tasks there are.
+    uint32_t delta[64] = {0};
+    const UBaseType_t n = n_after < 64 ? n_after : 64;
+    for (UBaseType_t i = 0; i < n; i++) {
+        uint32_t was = 0;
+        for (UBaseType_t j = 0; j < n_before; j++) {
+            if (before[j].xHandle == after[i].xHandle) {
+                was = before[j].ulRunTimeCounter;
+                break;
+            }
+        }
+        delta[i] = after[i].ulRunTimeCounter - was;
+    }
+    size_t at = (size_t)snprintf(json, 3072, "{\"window_us\":%u,\"tasks\":[", (unsigned)window);
+    bool first = true;
+    for (UBaseType_t k = 0; k < n; k++) {
+        UBaseType_t best = n;
+        for (UBaseType_t i = 0; i < n; i++) {
+            if (delta[i] != UINT32_MAX && (best == n || delta[i] > delta[best])) {
+                best = i;
+            }
+        }
+        if (best == n || (uint64_t)delta[best] * 200 < window) {
+            break;  // the rest are under half a percent
+        }
+        int core = -1;
+#if configTASKLIST_INCLUDE_COREID
+        core = after[best].xCoreID == tskNO_AFFINITY ? -1 : (int)after[best].xCoreID;
+#endif
+        at += (size_t)snprintf(json + at, 3072 - at, "%s{\"name\":\"%s\",\"core\":%d,\"prio\":%u,\"us\":%u}",
+                               first ? "" : ",", after[best].pcTaskName, core,
+                               (unsigned)after[best].uxCurrentPriority, (unsigned)delta[best]);
+        first = false;
+        delta[best] = UINT32_MAX;
+        if (at > 3072 - 128) {
+            break;
+        }
+    }
+    snprintf(json + at, 3072 - at, "]}");
+    p3a_test_reply_ok(json);
+    heap_caps_free(before);
+    heap_caps_free(after);
+    heap_caps_free(json);
+#else
+    (void)args;
+    p3a_test_reply_err("unavailable: a build without the FreeRTOS run-time statistics");
+#endif
+}
+
 const p3a_test_command_t p3a_test_util_commands[] = {
     {"task", cmd_task},     {"errname", cmd_errname}, {"job", cmd_job},
     {"jobinfo", cmd_jobinfo}, {"event", cmd_event},     {"mem", cmd_mem},
+    {"tasks", cmd_tasks},
 };
 const size_t p3a_test_util_command_count = sizeof(p3a_test_util_commands) / sizeof(p3a_test_util_commands[0]);

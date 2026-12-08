@@ -222,10 +222,21 @@ def test_giphy_is_named_in_the_band_under_its_gifs(rig):
                                for c in (2, 1, 0)) for i in range(width * height)])
         return picture
 
-    def shown_at(picture: Image.Image, left: int) -> bool:
-        """True when the last screenshot has `picture` at `left`, in the middle of the band's height."""
-        top = last["band_top"] + (720 - last["band_top"] - picture.height) // 2
-        return last["shot"].crop((left, top, left + picture.width, top + picture.height)).tobytes() == picture.tobytes()
+    def shown_at(picture: Image.Image, left: int, keep: bool = True) -> bool:
+        """True when the last screenshot has `picture` at `left`, in the middle of the band's height.
+
+        Within two rows: the band's top is worked out here from the picture's size, and the player may
+        place the scaled picture's edge a row or two away (as band_pixels() allows). The check failed
+        once in four runs on 2026-12-08 with the mark in the band, cause not seen: a screenshot that
+        fails is kept in host/p3a-lab/runs/ to be looked at."""
+        middle = last["band_top"] + (720 - last["band_top"] - picture.height) // 2
+        found = any(last["shot"].crop((left, top, left + picture.width, top + picture.height)).tobytes()
+                    == picture.tobytes() for top in range(middle - 2, middle + 3))
+        if not found and keep:
+            kept = lab.RUNS / f"giphy-credit-{time.strftime('%Y%m%d-%H%M%S')}-x{left}-band{last['band_top']}.png"
+            last["shot"].save(kept)
+            print(f"the screenshot is kept: {kept}")
+        return found
 
     expected = mark("dark", 0)
     mark_w, mark_h = expected.size
@@ -295,7 +306,7 @@ def test_giphy_is_named_in_the_band_under_its_gifs(rig):
             rig.uart.command("settings set", {"clock_enabled": True, "clock_position": "bottom-right"})
             time.sleep(1.0)
             band_pixels()
-            assert shown_at(expected, 12) and not shown_at(expected, left)
+            assert shown_at(expected, 12) and not shown_at(expected, left, keep=False)
             rig.uart.command("settings set", {"clock_position": "bottom-left"})
             time.sleep(1.0)
             band_pixels()

@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads). (2) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite. (3) The whole device suite and the trace-test build were not run on D107 to D109: run them at the end of the milestone (4) After the checklist: a playset whose blobs went (deleted by a test or by hand) takes minutes to play again; see the session entry of 2026-12-09 |
+| Next action | (1) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads). (2) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite. (3) The whole device suite and the trace-test build were not run on D107 to D109: run them at the end of the milestone. (4) After the checklist: a playset whose blobs went (deleted by a test or by hand) takes minutes to play again; see the session entry of 2026-12-09 |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -86,13 +86,6 @@ Open:
   device-tested against a mirror on the LAN; this adds GitHub's redirect
   and its TLS.
 - **M4.5-b, what only the owner can do on a registered unit.** With a Makapix artwork playing (the Promoted pill): swipe up (a like, with its icon; it should show on the post at makapix.club, under your name), then swipe down (taken back). Then, at makapix.club, the player's buttons: next, previous, pause, a channel, show on player on a post. Each should do on the device what it says.
-- **M4.4-a, the pin icons: what is left.** Seen by Fab on 2026-12-09:
-  pin and unpin on Klipy and Makapix art. Left: on a Giphy, Klipy or
-  museum artwork, a second swipe down (nothing left to undo) shows the
-  error icon top right; and on a file of your own, either swipe gives
-  the error icon top right. (On Makapix a swipe down is always answered
-  with the unlike icon: the device cannot know whether the post was
-  liked, and Makapix takes an unlike either way.)
 - **M4.2-a, the marks under Giphy and Klipy artworks** (D101). With a
   Giphy channel playing, wait for a GIF that is wider than it is tall:
   Giphy's "Powered by GIPHY" mark should stand at the right of the band
@@ -128,6 +121,20 @@ Open:
   screen). The "No usable SD card" screen needs the card taken out: power
   off, remove it, power on, tap "Format this card" (it should say no card
   was found), then put the card back.
+
+Cleared:
+
+- **M4.4-a, the pin icons.** Cleared by Fab on 2026-12-09: pin and unpin
+  on Klipy, Makapix and Giphy art (with Giphy's click icon), the error
+  icon top right on a second swipe down on Giphy art, and on a file of
+  his own both swipes giving the error icon top right. (On Makapix a
+  swipe down is always answered with the unlike icon: the device cannot
+  know whether the post was liked.)
+- **M3.4-a, real fingers.** Cleared by Fab on 2026-12-09: taps on the
+  right and left halves, a long press opening and closing the information
+  screen, a two-finger quarter turn each way, a swipe stopped short doing
+  nothing, and while paused taps doing nothing and a long press resuming
+  the same artwork.
 - **M3.5-a, the overlays by eye.** Cleared by Fab on 2026-12-09: the
   clock over changing artworks, the icons a swipe gives (pin and unpin on
   Klipy and Makapix, like and unlike on Makapix), and the blue triangle
@@ -607,7 +614,7 @@ what was verified and at which tier, the commit.
     put to him.
   - Device: `test_touch.py`, `test_pins.py`, `test_overlays.py` (20
     passed); the pins were the same after.
-- **M3.4-a cleared.**
+- **M3.4-a and M4.4-a cleared.**
 - **Seen on the way, not changed: slow recovery after the store was
   emptied.** `test_pins.py` deletes every downloaded artwork but the
   pins, and leaves a local-only playset. With "Work mix" made active

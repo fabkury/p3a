@@ -86,13 +86,13 @@ Open:
   device-tested against a mirror on the LAN; this adds GitHub's redirect
   and its TLS.
 - **M4.5-b, what only the owner can do on a registered unit.** With a Makapix artwork playing (the Promoted pill): swipe up (a like, with its icon; it should show on the post at makapix.club, under your name), then swipe down (taken back). Then, at makapix.club, the player's buttons: next, previous, pause, a channel, show on player on a post. Each should do on the device what it says.
-- **M4.4-a, the pin icons.** With a Giphy, Klipy or museum artwork
-  playing, swipe up: a pin icon should flash in the top left corner for
-  four seconds (with Giphy art, the click icon top right as well). Swipe
-  down: the unpin icon, top left. Swipe down again on the same artwork:
-  the error icon, top right (there is nothing left to undo). On a file
-  of your own, either swipe gives the error icon top right. The tests
-  check what each swipe does to the list, not which icon is drawn.
+- **M4.4-a, the pin icons: what is left.** Seen by Fab on 2026-12-09:
+  pin and unpin on Klipy and Makapix art. Left: on a Giphy, Klipy or
+  museum artwork, a second swipe down (nothing left to undo) shows the
+  error icon top right; and on a file of your own, either swipe gives
+  the error icon top right. (On Makapix a swipe down is always answered
+  with the unlike icon: the device cannot know whether the post was
+  liked, and Makapix takes an unlike either way.)
 - **M4.2-a, the marks under Giphy and Klipy artworks** (D101). With a
   Giphy channel playing, wait for a GIF that is wider than it is tall:
   Giphy's "Powered by GIPHY" mark should stand at the right of the band
@@ -123,12 +123,6 @@ Open:
   folder, eject the drive, unplug: the device should say it is restarting,
   restart, and play the picture in rotation. Worth one try of pulling the
   cable without ejecting.
-- **M3.5-a, the overlays by eye.** Turn the clock on
-  (`python host/p3a-lab/lab.py cmd "settings set {\"clock_enabled\":true,\"timezone\":\"EST5EDT,M3.2.0,M11.1.0\"}"`)
-  and judge its size, place and outline over a few artworks; swipe up on
-  an artwork (the error icon should flash top right for four seconds);
-  tap to skip and watch for the small blue triangle bottom right while
-  the next artwork loads.
 - **M3.3-a, the screens by eye: what is left.** The rest was seen by Fab
   on 2026-12-09 (boot handover, the format flow up to "Cancel", the setup
   screen). The "No usable SD card" screen needs the card taken out: power
@@ -143,6 +137,11 @@ Open:
 
 Cleared:
 
+- **M3.5-a, the overlays by eye.** Cleared by Fab on 2026-12-09: the
+  clock over changing artworks, the icons a swipe gives (pin and unpin on
+  Klipy and Makapix, like and unlike on Makapix), and the blue triangle
+  while the next artwork loads. Two faults found and mended the same day
+  (the session log).
 - **M3.2-a, the look of the screens.** Cleared by Fab on 2026-12-09,
   with the text set wider (D111). He may come back to the choice of font
   later. The information screen was mended with it: one Makapix row, and
@@ -535,7 +534,7 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
-### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111); a red button (D112); the setup screen hears a phone
+### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111); a red button (D112); the setup screen hears a phone; icons over the clock
 
 - **Cleared by Fab**: M1.2-a, b, c, d and M1.4-a (the checklist says how
   each went). Two of the checks' own texts were wrong and are mended: the
@@ -601,6 +600,22 @@ what was verified and at which tier, the commit.
   and "Nobody yet" when it left. The parity row is ticked. Device:
   `test_setup.py`, `test_net.py` (21 passed); no test can join the setup
   network.
+- **M3.5-a cleared, and two faults Fab saw on the way, mended**:
+  - The like icon was drawn under the clock: the overlay drew the icons
+    and then the clock. The icons come last now (`ui_display.c`).
+  - On Makapix art the pin icon came seconds after the like icon. Both
+    go through the IO job runner, one job at a time, and the like (an
+    HTTPS request, a new TLS session) was queued first. The source's
+    answer is now asked for inside the pin job, after the pin is written,
+    so its request queues behind the pin (`ui_touch.c`). Fab saw both
+    icons arrive together, both ways.
+  - The test build does not move on by itself after a restart (`sched
+    auto`, for the tests); Fab took that for a fault. Not one.
+  - Fab's "My Pins" holds two pins more than in the morning (a Harvard
+    artwork and a Makapix post), from his swipes while artworks changed;
+    put to him.
+  - Device: `test_touch.py`, `test_pins.py`, `test_overlays.py` (20
+    passed); the pins were the same after.
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

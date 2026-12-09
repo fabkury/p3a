@@ -161,14 +161,6 @@ static void draw_banner(uint8_t *buffer, void *ctx)
             }
         }
     }
-    for (int place = 0; place < P3A_ICON_PLACES; place++) {
-        const int icon = atomic_load(&s_icon[place]);
-        if (icon > 0 && icon < P3A_ICON_COUNT && now_ms < atomic_load(&s_icon_until_ms[place])) {
-            ui_canvas_t corner;
-            canvas_for(buffer, &corner);
-            ui_draw_icon(&corner, &s_icons[icon], place == P3A_ICON_TOP_LEFT);
-        }
-    }
     if (atomic_load(&s_clock_on) && p3a_clock_is_set()) {
         const time_t now = time(NULL);
         struct tm local;
@@ -187,6 +179,16 @@ static void draw_banner(uint8_t *buffer, void *ctx)
         canvas_for(buffer, &face);
         ui_draw_clock(&face, &s_font, &clock, text);
         atomic_store(&s_clock_minute, local.tm_hour * 60 + local.tm_min);
+    }
+    // The icons answer a gesture for four seconds: over the clock, which is
+    // there all the time (Fab saw a like drawn under it, 2026-12-09).
+    for (int place = 0; place < P3A_ICON_PLACES; place++) {
+        const int icon = atomic_load(&s_icon[place]);
+        if (icon > 0 && icon < P3A_ICON_COUNT && now_ms < atomic_load(&s_icon_until_ms[place])) {
+            ui_canvas_t corner;
+            canvas_for(buffer, &corner);
+            ui_draw_icon(&corner, &s_icons[icon], place == P3A_ICON_TOP_LEFT);
+        }
     }
     if (atomic_load(&s_banner_up)) {
         p3a_ui_state_t state;

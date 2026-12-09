@@ -198,6 +198,22 @@ typedef struct {
 static esp_err_t pin_job(void *arg)
 {
     pin_job_t *job = arg;
+    // The source's answer first: it only queues its own request (a like goes
+    // to Makapix over HTTPS, seconds away), so it is queued behind this pin,
+    // not the pin behind it. The pin's icon came seconds late (Fab, 2026-12-09).
+    static const p3a_icon_t reaction_icons[] = {[P3A_REACTION_NONE] = P3A_ICON_NONE,
+                                                [P3A_REACTION_LIKED] = P3A_ICON_LIKE,
+                                                [P3A_REACTION_UNLIKED] = P3A_ICON_UNLIKE,
+                                                [P3A_REACTION_NOTED] = P3A_ICON_CLICK};
+    p3a_reaction_t reaction = P3A_REACTION_NONE;
+    const p3a_source_ops_t *ops = p3a_source_get(job->record.source);
+    if (ops != NULL && ops->react != NULL) {
+        reaction = ops->react(&job->record, job->unpin);
+    }
+    if (reaction > P3A_REACTION_NOTED) {
+        reaction = P3A_REACTION_NONE;
+    }
+    job->reacted = reaction != P3A_REACTION_NONE;
     p3a_icon_t icon = P3A_ICON_NONE;
     p3a_icon_place_t place = P3A_ICON_TOP_LEFT;
     esp_err_t err;
@@ -224,6 +240,9 @@ static esp_err_t pin_job(void *arg)
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "%s failed: %s", job->unpin ? "unpinning" : "pinning", p3a_err_to_name(err));
     }
+    if (job->reacted) {
+        p3a_ui_icon_show(reaction_icons[reaction], P3A_ICON_TOP_RIGHT);
+    }
     if (icon != P3A_ICON_NONE) {
         p3a_ui_icon_show(icon, place);
     }
@@ -233,31 +252,16 @@ static esp_err_t pin_job(void *arg)
 
 static void swiped(bool down)
 {
-    static const p3a_icon_t icons[] = {[P3A_REACTION_NONE] = P3A_ICON_NONE,
-                                       [P3A_REACTION_LIKED] = P3A_ICON_LIKE,
-                                       [P3A_REACTION_UNLIKED] = P3A_ICON_UNLIKE,
-                                       [P3A_REACTION_NOTED] = P3A_ICON_CLICK};
     p3a_record_t record;
     if (!play_scheduler_current(&record) || (record.flags & P3A_RECORD_IN_PLACE) != 0) {
         p3a_ui_icon_show(P3A_ICON_ERROR, P3A_ICON_TOP_RIGHT);  // nothing shown, or a file of the user's own
         return;
     }
-    p3a_reaction_t reaction = P3A_REACTION_NONE;
-    const p3a_source_ops_t *ops = p3a_source_get(record.source);
-    if (ops != NULL && ops->react != NULL) {
-        reaction = ops->react(&record, down);
-    }
-    if (reaction > P3A_REACTION_NOTED) {
-        reaction = P3A_REACTION_NONE;
-    }
-    if (reaction != P3A_REACTION_NONE) {
-        p3a_ui_icon_show(icons[reaction], P3A_ICON_TOP_RIGHT);
-    }
+    // The pin and the source's answer, both in the job: the pin is written to the card.
     pin_job_t *job = psram_calloc(1, sizeof(*job));
     if (job != NULL) {
         job->record = record;
         job->unpin = down;
-        job->reacted = reaction != P3A_REACTION_NONE;
         if (p3a_job_submit(P3A_JOBS_IO, down ? "unpin" : "pin", pin_job, job, NULL) == ESP_OK) {
             return;
         }

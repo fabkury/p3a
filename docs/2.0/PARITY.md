@@ -18,11 +18,10 @@ note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
 M6.2 requires every row ticked or dropped.
 
-**Where it stands (2026-11-30).** 141 rows ticked, 13 open. Nothing in the
+**Where it stands (2026-12-09).** 143 rows ticked, 11 open. Nothing in the
 open rows is missing code. They wait on:
 
-- **A manual check** (the ledger's checklist): a like
-  sent to Makapix by a swipe and as a request (M4.5-b), the card on a real
+- **A manual check** (the ledger's checklist): the card on a real
   computer (M3.6-a).
 - **Another board** (M1.2-e, O14): the co-processor update, its screen,
   and the commands dropped and the BOOT button ignored while it runs.
@@ -114,7 +113,7 @@ describe what a client can do, not the 1.x URL.
 |---|---|---|---|---|
 | [x] | Tap right or left half: next or previous, in rotated coordinates | keep | M3.4 | |
 | [x] | A touch that drifts without becoming a swipe is discarded, not a tap | keep | M3.4 | |
-| [ ] | Swipe up: pin; also Like on Makapix art, click on Giphy art. Swipe down undoes it. Error indicator on local files | keep | M3.4, M4.4, M4.5 | Pin, unpin and Giphy's click are device-tested (`test_pins.py`, `test_giphy.py`). A like reaches the source (`test_player_api.py`), but none was ever sent to Makapix: M4.5-b |
+| [x] | Swipe up: pin; also Like on Makapix art, click on Giphy art. Swipe down undoes it. Error indicator on local files | keep | M3.4, M4.4, M4.5 | Pin, unpin and Giphy's click are device-tested (`test_pins.py`, `test_giphy.py`). A like reaches the source (`test_player_api.py`), and Fab's like and unlike reached makapix.club, seen live on the site (M4.5-b, 2026-12-09); the icons by eye (M3.5-a, M4.4-a) |
 | [x] | Two-finger rotate past 45 degrees turns the screen 90 degrees, once per gesture | keep | M3.4 | |
 | [x] | Long press (2.25 s): info screen, or the setup screen in setup mode; dismisses any screen | keep | M3.4 | `test_touch.py`, host `test_ui_route`, `test_ui_gesture`. Real fingers: M3.4-a |
 | [x] | While paused, only long press works, and it resumes | keep | M3.4 | |
@@ -197,7 +196,7 @@ Same pages and look, new internals (D11).
 | [x] | MQTT over mutual TLS with per-device certificates; status every 30 s and a last-will "offline" | keep | M4.5 | Live on the registered dev unit (`test_makapix.py`); topics, the status and the will are host-tested (`test_makapix_link_logic`) |
 | [x] | Commands: next, previous, set background colour, play channel, show artwork, show URL, swap to, execute playset (optionally saving it) | keep | M4.5 | `test_makapix.py::test_the_owners_commands_are_the_players_own_calls` and `test_a_post_the_owner_sends_is_fetched_and_shown`, host `test_makapix_command_map`. The commands are given to the device by a test hook; from the site's buttons: M4.5-b |
 | [x] | Acknowledged commands: set paused, set brightness, set rotation; "unsupported" for mirror; retained capabilities and state | keep | M4.5 | The same tests. `set_mirror` answers "unsupported" as in 1.x (Q9, still Fab's to confirm) |
-| [ ] | Requests: get post, query posts with cursor and sort, submit and revoke reaction, get playset | keep | M4.5 | Query posts and get playset: live (`test_makapix.py`). `get_post` is not carried over (D96). A reaction's message is host-tested; none was ever sent: M4.5-b |
+| [x] | Requests: get post, query posts with cursor and sort, submit and revoke reaction, get playset | keep | M4.5 | Query posts and get playset: live (`test_makapix.py`). `get_post` is not carried over (D96). A reaction's message is host-tested, and a like and its revocation were sent by the dev unit and seen at makapix.club (M4.5-b, 2026-12-09) |
 | [x] | View reporting: first after 5 s, then every 30 s; only Makapix art; not while a screen covers it or while paused | keep | M4.5 | Host `test_makapix_link_logic` (the times, covered time); live, acknowledged by the server (`test_makapix.py`) |
 | [x] | Three authentication failures in a row mark the registration invalid | keep | M4.5 | Host `test_makapix_link_logic` (three failed handshakes, one renewal, then invalid). Not provoked on the device |
 | [ ] | Certificate renewal: token bootstrap, renewal window with jitter, forced renewal on verification failure, CA rotation, result in status | keep | M4.5 | Built (`makapix_renew.c`); when one is due is host-tested, and the status reports the certificate's end. A renewal was never made against the server: the dev unit's certificate is new |

@@ -85,7 +85,6 @@ Open:
   install, and see the device restart into it and be kept. The cycle is
   device-tested against a mirror on the LAN; this adds GitHub's redirect
   and its TLS.
-- **M4.5-b, what only the owner can do on a registered unit.** With a Makapix artwork playing (the Promoted pill): swipe up (a like, with its icon; it should show on the post at makapix.club, under your name), then swipe down (taken back). Then, at makapix.club, the player's buttons: next, previous, pause, a channel, show on player on a post. Each should do on the device what it says.
 - **M5.1-a, dragging in the playset editor.** On the playsets page, drag
   a channel's row by its handle to another place with a real mouse (and
   on a phone, with a finger): the rows reorder and Save keeps the order.
@@ -114,6 +113,12 @@ Open:
 
 Cleared:
 
+- **M4.5-b, what only the owner can do on a registered unit.** Cleared
+  by Fab on 2026-12-09: a swipe up liked post 4061 and a swipe down took
+  it back, both seen live on his liked posts at makapix.club; and the
+  site's player buttons (next, previous, pause and resume, a channel,
+  show on player) each did on the device what it says. He found the
+  first artwork of an artist's channel slow to come (session log).
 - **M4.2-a, the marks under Giphy and Klipy artworks** (D101). Cleared
   by Fab on 2026-12-09: each service's mark at the right of the band
   under a wide GIF, at the same height; none under a GIF that fills the
@@ -626,6 +631,16 @@ what was verified and at which tier, the commit.
   longer on the device". 400 `sched next` from the console ran through
   the stale entries (457 failed picks in all); after that the taps found
   their files. The remedy is Next action (4).
+- **M4.5-b cleared**; the two parity rows that waited on a like reaching
+  Makapix are ticked (143 of 154, 11 open). Fab found the first artwork
+  of an artist's channel ("play_channel" from the site) slow. The log:
+  the command at 2062.3 s; the download then under way aborted at
+  2064.2 (1.9 s: the abort is looked at once per chunk); the listing,
+  one page over HTTPS, done at 2066.6 with nothing on the card; then the
+  first download, a new TLS session to the vault (about 0.9 s of CPU,
+  idea 7) and the file. Some 6 to 8 seconds in all; the artworks were
+  tiny pixel art, so not their weight. What could be shorter: the abort,
+  and the TLS sessions (idea 7). Put to Fab.
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

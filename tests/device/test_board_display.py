@@ -29,6 +29,7 @@ def test_panel_and_framebuffers_are_up(uart):
     assert info["stride"] >= W * 3
     assert info["buffer_bytes"] >= info["stride"] * H
     assert info["brightness"] == 100, "the backlight comes up at full brightness"
+    assert info["duty"] == 1023
 
 
 def test_boot_log_shows_the_display_coming_up(uart):
@@ -98,6 +99,21 @@ def test_brightness_is_clamped_and_remembered(uart):
         assert uart.command("lcd info")["brightness"] == 40
         assert uart.command("lcd brightness 250")["brightness"] == 100
         assert uart.command("lcd brightness -5")["brightness"] == 0
+    finally:
+        uart.command("lcd brightness 100")
+
+
+def test_the_backlight_is_off_at_zero_and_steady_from_one(uart):
+    """The curve measured on the dev unit on 2026-12-09 (p3a_backlight.h): off under about 455,
+    flickering to about 490. The old curve gave settings 0 to 22 one duty, 481, and 0 never off."""
+    try:
+        duty = {}
+        for percent in (0, 1, 22, 50, 100):
+            uart.command(f"lcd brightness {percent}")
+            duty[percent] = uart.command("lcd info")["duty"]
+        assert duty[0] == 0, "off"
+        assert duty[1] == 510, "the lowest steady level"
+        assert duty[1] < duty[22] < duty[50] < duty[100] == 1023
     finally:
         uart.command("lcd brightness 100")
 

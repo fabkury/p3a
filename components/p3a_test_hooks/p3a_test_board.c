@@ -16,6 +16,7 @@
 #include "display_renderer.h"
 #include "esp_app_desc.h"
 #include "esp_image_format.h"
+#include "driver/ledc.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_touch.h"
 #include "esp_memory_utils.h"
@@ -173,7 +174,7 @@ static void reply_shown(esp_err_t err)
 }
 
 // !lcd info | fill <r> <g> <b> | bars | gradient | pixel <x> <y> | crc |
-//      shot <divisor> | brightness <percent> | done
+//      shot <divisor> | brightness <percent> | duty <0..1023> | pwmfreq <hz> | done
 // A pattern stays on the panel until `done` hands it back to the player.
 static void cmd_lcd(const char *args)
 {
@@ -186,13 +187,15 @@ static void cmd_lcd(const char *args)
     }
 
     if (strcmp(verb, "info") == 0) {
-        char json[200];
+        char json[224];
         snprintf(json, sizeof(json),
                  "{\"width\":%d,\"height\":%d,\"buffers\":%u,\"stride\":%u,\"buffer_bytes\":%u,\"brightness\":%d,"
-                 "\"panel\":%s,\"shown\":%d}",
+                 "\"duty\":%u,\"panel\":%s,\"shown\":%d}",
                  P3A_DISPLAY_WIDTH, P3A_DISPLAY_HEIGHT, (unsigned)p3a_board_get_buffer_count(),
                  (unsigned)p3a_board_get_row_stride(), (unsigned)p3a_board_get_buffer_bytes(),
-                 p3a_board_get_brightness(), p3a_board_get_panel() ? "true" : "false", s_shown);
+                 p3a_board_get_brightness(),
+                 (unsigned)ledc_get_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH),
+                 p3a_board_get_panel() ? "true" : "false", s_shown);
         p3a_test_reply_ok(json);
     } else if (strcmp(verb, "fill") == 0 && n == 4) {
         s_fill[0] = (uint8_t)a;
@@ -265,6 +268,25 @@ static void cmd_lcd(const char *args)
         char json[64];
         snprintf(json, sizeof(json), "{\"width\":%d,\"height\":%d}", out_w, out_h);
         p3a_test_reply_ok(json);
+    } else if (strcmp(verb, "duty") == 0 && n == 2 && a >= 0 && a <= 1023) {
+        // The backlight's PWM duty itself (10 bits, the board's channel, output
+        // inverted: more duty is brighter), past the board package's floor of 47%
+        // and the brightness curve. For finding where the backlight lights and
+        // where it holds steady. The brightness the firmware believes in is not
+        // changed: the next brightness change puts the curve back.
+        esp_err_t err = ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH, (uint32_t)a);
+        if (err == ESP_OK) {
+            err = ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH);
+        }
+        char json[48];
+        snprintf(json, sizeof(json), "{\"duty\":%d}", a);
+        err == ESP_OK ? p3a_test_reply_ok(json) : p3a_test_reply_err(esp_err_to_name(err));
+    } else if (strcmp(verb, "pwmfreq") == 0 && n == 2 && a >= 100 && a <= 40000) {
+        // The backlight's PWM frequency (the board package sets 5 kHz on timer 1).
+        const esp_err_t err = ledc_set_freq(LEDC_LOW_SPEED_MODE, LEDC_TIMER_1, (uint32_t)a);
+        char json[48];
+        snprintf(json, sizeof(json), "{\"hz\":%u}", (unsigned)ledc_get_freq(LEDC_LOW_SPEED_MODE, LEDC_TIMER_1));
+        err == ESP_OK ? p3a_test_reply_ok(json) : p3a_test_reply_err(esp_err_to_name(err));
     } else if (strcmp(verb, "brightness") == 0 && n == 2) {
         esp_err_t err = p3a_board_set_brightness(a);
         if (err != ESP_OK) {

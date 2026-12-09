@@ -121,7 +121,8 @@ def test_pause_darkens_the_panel_and_stops_everything_until_resumed(rig):
         assert api.call("POST", "/api/v2/player/pause").status == 200, "pausing twice is pausing"
         paused = player(api)
         assert paused["paused"] is True and "advance_in_s" not in paused
-        assert uart.command("lcd info")["brightness"] == 0, "the backlight is off"
+        info = uart.command("lcd info")
+        assert info["brightness"] == 0 and info["duty"] == 0, "the backlight is off, not at its lowest glow"
         api.call("POST", "/api/v2/player/next").error(409, "PAUSED")
         api.call("POST", "/api/v2/player/back").error(409, "PAUSED")
         # A brightness set meanwhile waits for the resume.

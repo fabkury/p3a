@@ -94,6 +94,12 @@ p3a_host_test(test_sd_read_retry
     SOURCES storage/test_sd_read_retry.c ${SD_WRAPS}/sd_read_retry_core.c
     INCLUDES ${SD_WRAPS}/include ${P3A_STUBS})
 
+# --- board ------------------------------------------------------------------
+p3a_host_test(test_backlight
+    SOURCES board/test_backlight.c ${P3A_COMPONENTS}/p3a_board/p3a_backlight.c
+    INCLUDES ${P3A_COMPONENTS}/p3a_board/include
+    LIBS m)
+
 # --- settings ---------------------------------------------------------------
 # The table and the typed struct are generated from the real schema, exactly
 # as the firmware build does it.

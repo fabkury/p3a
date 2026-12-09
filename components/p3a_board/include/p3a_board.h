@@ -38,9 +38,10 @@ extern "C" {
 #define P3A_DISPLAY_BUFFERS CONFIG_BSP_LCD_DPI_BUFFER_NUMS
 
 // Brings up the panel and its framebuffers, paints every framebuffer with the
-// given colour, and only then turns the backlight on at full brightness, so
-// that the panel never lights up on a black or garbage frame.
-esp_err_t p3a_board_display_init(uint8_t bg_r, uint8_t bg_g, uint8_t bg_b);
+// given colour, and only then turns the backlight on, straight at `brightness`
+// (percent, as p3a_board_set_brightness() takes it), so that the panel never
+// lights up on a black or garbage frame, nor brighter than it was asked to.
+esp_err_t p3a_board_display_init(uint8_t bg_r, uint8_t bg_g, uint8_t bg_b, int brightness);
 
 // NULL before a successful p3a_board_display_init().
 esp_lcd_panel_handle_t p3a_board_get_panel(void);

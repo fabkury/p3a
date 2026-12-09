@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration (`build`, no test hooks), flashed 2026-12-08 with the SD read retry (D107), a file too large asked for once (D108) and D109's comment. Fab's settings as before (they matched his snapshot of that morning, `%USERPROFILE%\.p3a-lab\snapshots\2026-12-08\`); "Work mix" saved and active, registered with Makapix Club, the API keys in place. My Pins holds three museum artworks. On the former LAN as `p3a-fab.local`. The clock is on, size 3, New York's time zone |
+| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-12-09 for the manual checklist, with the backlight curve and boot fix (D110). Brightness 100 and a black background, as Fab had them; "Work mix" saved and active, registered with Makapix Club. The release build goes back when the checks that need the test build are done |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -108,27 +108,6 @@ Open:
   on a phone, with a finger): the rows reorder and Save keeps the order.
   The handlers were driven with made-up drag events only.
 
-- **M1.2-a, the panel shows what the framebuffer holds.** Run
-  `python host/p3a-lab/lab.py cmd "lcd bars"`. The panel should show eight
-  vertical bars of equal width, left to right: white, yellow, cyan, green,
-  magenta, red, blue, black. Edges sharp, colours pure, no flicker or
-  tearing. Then `python host/p3a-lab/lab.py cmd "lcd gradient"`: a smooth
-  gradient with a thin white border on all four edges and a red square in
-  the top-left corner (top-left as the board is normally held, USB ports at
-  the bottom).
-- **M1.2-b, the backlight dims.** Run
-  `python host/p3a-lab/lab.py cmd "lcd brightness 20"`: clearly dimmer.
-  `... "lcd brightness 0"`: backlight off. `... "lcd brightness 100"`: full
-  again.
-- **M1.2-c, the BOOT button is seen.** Run
-  `python host/p3a-lab/lab.py cmd button` (prints `"presses": 0` or the
-  count so far), press BOOT (the top button) twice, run it again: the count
-  is two higher.
-- **M1.2-d, the touch controller sees a finger.** Hold a finger on the
-  panel and run `python host/p3a-lab/lab.py cmd touch`: it should print
-  `"points": 1` with `x` and `y` near where the finger is (0,0 is the
-  top-left corner, 719,719 the bottom-right). Without a finger it prints
-  `"points": 0`.
 - **M1.2-e, a co-processor update on a unit that can take one.** Needs a
   board whose ESP32-C6 does not run esp_hosted 2.7.0 (a factory-fresh board
   reports 0.0.0), so it waits for the second board (O14). Flash 2.0 on it
@@ -136,13 +115,6 @@ Open:
   firmware update required", count progress to 100 percent, restart, and
   on the next boot report 2.9.3 and "up to date". The screen part of this
   check comes later, with the UI.
-- **M1.4-a, stored brightness and background colour are applied at boot.**
-  Run
-  `python host/p3a-lab/lab.py cmd "settings set {\"brightness\":15,\"background_color\":\"#003060\"}"`
-  and then `python host/p3a-lab/lab.py cmd reboot`. The panel should come
-  up dark blue and clearly dim. Put it back with
-  `python host/p3a-lab/lab.py cmd "settings factory-reset"` and another
-  reboot: black and bright again.
 - **M3.6-a, the card on a computer.** Plug a cable from the board's USB
   port marked for the P4's own USB (not the one the lab's serial console
   uses) into a computer. The device's screen should say the card is in use
@@ -183,6 +155,29 @@ Open:
   height are the numbers in `ui_style_default()`.
 
 Cleared:
+
+- **M1.2-a, the panel shows what the framebuffer holds.** Cleared by Fab
+  on 2026-12-09: the eight bars in order with sharp edges, the border on
+  all four edges, the red square top left with the board held as it
+  normally is (USB ports on the right, which the check had wrong). The
+  gradient's diagonal edges are the pattern's own (blue wraps every 256
+  pixels), which the check had described as smooth.
+- **M1.2-b, the backlight dims.** Cleared by Fab on 2026-12-09, after the
+  brightness curve was mended the same day (D110): brightness 1 lit and
+  steady, 25, 50, 75 and 100 in even steps, and 0 and a pause fully dark
+  with hands cupped around the panel. Before the mending, 0 was a black
+  picture on a lit backlight.
+- **M1.2-c, the BOOT button is seen.** Cleared by Fab on 2026-12-09: two
+  presses counted, and the unit paused and played again.
+- **M1.2-d, the touch controller sees a finger.** Cleared by Fab on
+  2026-12-09: one point near the middle (395, 334), one near the top-left
+  corner (152, 161), none when lifted: the axes match the picture.
+- **M1.4-a, stored brightness and background colour are applied at
+  boot.** Cleared by Fab on 2026-12-09: dim and dark blue through a
+  restart. It first showed a flash of full brightness at boot, mended the
+  same day (D110), and seen gone. The check's last step was a factory
+  reset, which erases the Makapix registration: the two settings are put
+  back by hand instead.
 
 - **M2.4-a, the BOOT button pauses.** Cleared by Fab on 2026-11-30: he
   pressed it and it works as it should. The device had counted two
@@ -548,6 +543,42 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110)
+
+- **Cleared by Fab**: M1.2-a, b, c, d and M1.4-a (the checklist says how
+  each went). Two of the checks' own texts were wrong and are mended: the
+  board is held with its USB ports on the right, not at the bottom, and
+  the gradient pattern has five sharp diagonal edges by design. M1.4-a's
+  last step (a factory reset) would have erased the Makapix
+  registration; the two settings are put back by hand instead.
+- **Found by Fab and mended (D110), both inherited from 1.x**:
+  - A flash of full brightness at every boot: `p3a_board_display_init()`
+    turned the backlight on at 100 and `app_main` set the stored
+    brightness after. It takes the brightness now and goes straight to it.
+  - A faint flicker at brightness 15, and behind it a curve that did not
+    work at the bottom: the board package's `bsp_display_brightness_set()`
+    puts a floor of 47% duty under a value p3a had already squashed with
+    a cubic ease and rounded to whole percent, so settings 0 to 22 all
+    gave duty 481, right where the backlight lights and flickers. 0 and a
+    pause did not turn the light off: the renderer draws black at
+    brightness 0, which looked off in a lit room.
+  - Measured by eye with two new console commands (`lcd duty`, `lcd
+    pwmfreq`, test builds only): off below about 455 (the faint image
+    still seen is room light through the panel: no glow with hands
+    cupped, the same at duty 0 and 400), flicker to about 490, steady
+    from 495, and 540 some four times as bright as 480.
+  - The new curve (`p3a_backlight.c`, pure, `test_backlight`): 0 off, 1
+    at 510, 100 at 1023, equal ratios between. `p3a_board_set_brightness()`
+    sets the duty itself. Fab saw 1 steady, 1, 25, 50, 75 and 100 in
+    even steps, and a pause fully dark with hands cupped.
+- `lcd info` reports the duty; `test_board_display.py` checks the curve's
+  ends on the device and `test_pipeline.py` that a pause puts the duty at
+  0.
+- Tested. Host: 48 programs on Windows and under the sanitizers in WSL;
+  the tree checks; the release build. Device (test build): smoke,
+  `test_board_display.py`, `test_pipeline.py` (24 passed). By eye: the
+  checks above.
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

@@ -4,6 +4,8 @@
 // The panel, its framebuffers and the backlight.
 
 #include "p3a_board.h"
+#include "p3a_backlight.h"
+#include "driver/ledc.h"
 #include "bsp/esp-bsp.h"
 #include "bsp/display.h"
 #include "esp_log.h"
@@ -54,7 +56,7 @@ static void prepaint_buffers(uint8_t r, uint8_t g, uint8_t b)
     }
 }
 
-esp_err_t p3a_board_display_init(uint8_t bg_r, uint8_t bg_g, uint8_t bg_b)
+esp_err_t p3a_board_display_init(uint8_t bg_r, uint8_t bg_g, uint8_t bg_b, int brightness)
 {
     if (s_initialized) {
         ESP_LOGW(TAG, "Display already initialized");
@@ -120,13 +122,14 @@ esp_err_t p3a_board_display_init(uint8_t bg_r, uint8_t bg_g, uint8_t bg_b)
     // The render pipeline (boot logo, then animations) takes over once started.
     prepaint_buffers(bg_r, bg_g, bg_b);
 
-    // Enable the backlight last, now that the framebuffers show the background.
+    // Enable the backlight last, now that the framebuffers show the background,
+    // and straight at the stored brightness: going to 100 first and down after
+    // showed as a flash of full brightness at every boot (2026-12-09).
     err = bsp_display_brightness_init();
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "Brightness init failed: %s (continuing without)", esp_err_to_name(err));
     } else {
-        s_brightness = 100;
-        bsp_display_brightness_set(s_brightness);
+        p3a_board_set_brightness(brightness);
     }
 
     ESP_LOGI(TAG, "Display initialized: %d buffers, stride=%zu, size=%zu bytes",
@@ -170,20 +173,17 @@ size_t p3a_board_get_buffer_bytes(void)
 
 esp_err_t p3a_board_set_brightness(int percent)
 {
-    // Clamp to valid range
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
-
-    // Apply cubic easing (ease-in): slow near 0%, faster near 100%
-    // This provides a more natural brightness curve
-    float normalized = (float)percent / 100.0f;
-    float eased = normalized * normalized * normalized;
-    int hw_brightness = (int)(eased * 100.0f + 0.5f);
-
-    if (hw_brightness < 0) hw_brightness = 0;
-    if (hw_brightness > 100) hw_brightness = 100;
-
-    esp_err_t err = bsp_display_brightness_set(hw_brightness);
+    // The duty is set here, not through the board package's
+    // bsp_display_brightness_set(), whose curve has a floor of 47%: there 0 did
+    // not turn the light off and settings 0 to 22 were one flickering level.
+    // The curve is p3a_backlight.c, measured on the dev unit.
+    const ledc_channel_t channel = (ledc_channel_t)CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH;
+    esp_err_t err = ledc_set_duty(LEDC_LOW_SPEED_MODE, channel, p3a_backlight_duty(percent));
+    if (err == ESP_OK) {
+        err = ledc_update_duty(LEDC_LOW_SPEED_MODE, channel);
+    }
     if (err == ESP_OK) {
         s_brightness = percent;
     }

@@ -243,13 +243,11 @@ void app_main(void)
     // Decoders blend transparency onto the background colour and follow it.
     boot_step("decoders", animation_decoder_start());
 
-    // The panel comes up painted in the background colour, then the backlight
-    // goes to the stored brightness.
+    // The panel comes up painted in the background colour, and the backlight
+    // goes on at the stored brightness.
     const uint32_t bg = s_settings.background_color;
-    boot_step("display", p3a_board_display_init((uint8_t)(bg >> 16), (uint8_t)(bg >> 8), (uint8_t)bg));
-    if (s_settings.brightness != 100) {
-        boot_step("brightness", p3a_board_set_brightness(s_settings.brightness));
-    }
+    boot_step("display", p3a_board_display_init((uint8_t)(bg >> 16), (uint8_t)(bg >> 8), (uint8_t)bg,
+                                                (int)s_settings.brightness));
     // From here on the pipeline owns the framebuffers. It shows black until
     // something registers to draw.
     boot_step("display pipeline", display_renderer_start());

@@ -132,6 +132,7 @@ void ui_style_default(ui_style_t *style, const ui_font_t *font, int32_t view_wid
     style->text = 0xC8C8C8;
     style->label = 0x8C8C8C;
     style->accent = 0xFFBE3C;
+    style->danger = 0xFF2020;
 }
 
 void ui_draw_screen(const ui_canvas_t *canvas, const ui_style_t *style, const p3a_ui_content_t *content)
@@ -168,6 +169,9 @@ void ui_draw_screen(const ui_canvas_t *canvas, const ui_style_t *style, const p3
     } else {
         free_h = vh - hint_height(style, content);
     }
+    // A group taller than that runs on under the buttons, which are drawn over
+    // it. Accepted (D112): the one screen that does it is the information
+    // screen with "Format SD card", and with the card failed its rows matter less.
     int32_t y = (free_h - total) / 2;
     if (y < style->margin / 2) {
         y = style->margin / 2;
@@ -191,9 +195,12 @@ void ui_draw_screen(const ui_canvas_t *canvas, const ui_style_t *style, const p3
     }
     for (int i = 0; ui_draw_button_rect(style, vw, vh, content, i, &bx, &by, &bw, &bh); i++) {
         const bool enabled = (content->buttons_enabled >> i) & 1;
-        const ui_colour_t colour = enabled ? style->title : style->label;
-        ui_canvas_fill(canvas, bx, by, bw, bh, style->background);
-        ui_canvas_frame(canvas, bx, by, bw, bh, style->text_scale, colour);
+        const bool danger = enabled && ((content->buttons_danger >> i) & 1);  // red, black letters (Fab, 2026-12-09)
+        const ui_colour_t colour = danger ? style->background : enabled ? style->title : style->label;
+        ui_canvas_fill(canvas, bx, by, bw, bh, danger ? style->danger : style->background);
+        if (!danger) {
+            ui_canvas_frame(canvas, bx, by, bw, bh, style->text_scale, colour);
+        }
         const int32_t label_h = style->font->height * style->text_scale;
         ui_text_block(canvas, style->font, bx, by + (bh - label_h) / 2, bw, style->text_scale, 0, UI_ALIGN_CENTRE, colour,
                       content->buttons[i], 1);

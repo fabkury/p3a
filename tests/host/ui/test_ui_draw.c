@@ -255,6 +255,37 @@ static void test_rows_line_up_in_two_columns_and_the_hint_sits_at_the_bottom(voi
     }
 }
 
+// A button that leads to what cannot be undone is filled red with black letters; the others are
+// outlined in the title's colour on the background.
+static void test_a_button_to_what_cannot_be_undone_is_red_with_black_letters(void)
+{
+    p3a_ui_content_t c;
+    p3a_ui_content(&c, "p3a-fab", -1, "%s", "Firmware\t2.0.0");
+    snprintf(c.buttons[0], sizeof(c.buttons[0]), "Format SD card");
+    snprintf(c.buttons[1], sizeof(c.buttons[1]), "Cancel");
+    c.buttons_enabled = 3;
+    c.buttons_danger = 1;
+    fresh(0);
+    ui_draw_screen(&canvas, &style, &c);
+    guard_intact();
+    int32_t x, y, w, h;
+    TEST_ASSERT_TRUE(ui_draw_button_rect(&style, W, H, &c, 0, &x, &y, &w, &h));
+    int red = 0, black = 0, other = 0;
+    for (int32_t py = y; py < y + h; py++) {
+        for (int32_t px = x; px < x + w; px++) {
+            const uint32_t v = at((int)px, (int)py);
+            red += v == style.danger;
+            black += v == style.background;
+            other += v != style.danger && v != style.background;
+        }
+    }
+    TEST_ASSERT_EQUAL(0, other);
+    TEST_ASSERT_TRUE(red > black && black > 100);  // a red button, with letters in black
+    TEST_ASSERT_TRUE(ui_draw_button_rect(&style, W, H, &c, 1, &x, &y, &w, &h));
+    TEST_ASSERT_EQUAL_HEX32(style.title, at((int)x, (int)(y + h / 2)));  // Cancel: an outline
+    TEST_ASSERT_EQUAL_HEX32(style.background, at((int)(x + w / 8), (int)(y + h / 2)));
+}
+
 static void test_the_indicator_is_a_checkered_triangle_in_the_viewers_bottom_right(void)
 {
     fresh(0);
@@ -301,6 +332,7 @@ int main(void)
     RUN_TEST(test_no_words_can_push_anything_off_the_screen);
     RUN_TEST(test_a_banner_is_a_band_at_the_viewers_bottom_and_leaves_the_rest);
     RUN_TEST(test_rows_line_up_in_two_columns_and_the_hint_sits_at_the_bottom);
+    RUN_TEST(test_a_button_to_what_cannot_be_undone_is_red_with_black_letters);
     RUN_TEST(test_the_indicator_is_a_checkered_triangle_in_the_viewers_bottom_right);
     const int failed = UNITY_END();
     free(pixels);

@@ -85,13 +85,15 @@ typedef enum {
 // person can do there ("Long press to close"). `buttons` are up to two
 // labelled touch targets, stacked above the hint, the first on top; an
 // empty label is no button, and one not flagged in `buttons_enabled` is
-// drawn dimmed and does nothing.
+// drawn dimmed and does nothing. One flagged in `buttons_danger` leads to
+// something that cannot be undone: it is drawn filled red, its label black.
 typedef struct {
     char title[P3A_UI_TITLE_LEN];
     char text[P3A_UI_TEXT_LEN];
     char hint[P3A_UI_HINT_LEN];
     char buttons[P3A_UI_BUTTONS][P3A_UI_BUTTON_LEN];
     uint8_t buttons_enabled;  // bit i: button i takes taps
+    uint8_t buttons_danger;   // bit i: button i leads to what cannot be undone
     int16_t progress;  // 0 to 100, or -1 for none
     bool big_title;    // the title is the thing to read (a code): drawn twice as large
 } p3a_ui_content_t;

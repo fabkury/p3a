@@ -278,6 +278,7 @@ static esp_err_t info_job(void *arg)
         // offered here, where a person has come looking, and nowhere else.
         snprintf(words.buttons[0], sizeof(words.buttons[0]), "Format SD card");
         words.buttons_enabled = 1;
+        words.buttons_danger = 1;  // the way to erasing the card
     }
     LOCK();
     if (!open && !s_model.screens[P3A_SCREEN_INFO].up) {

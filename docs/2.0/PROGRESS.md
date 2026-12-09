@@ -543,7 +543,7 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
-### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111)
+### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111); a red button (D112)
 
 - **Cleared by Fab**: M1.2-a, b, c, d and M1.4-a (the checklist says how
   each went). Two of the checks' own texts were wrong and are mended: the
@@ -590,6 +590,13 @@ what was verified and at which tier, the commit.
   the clock off in its own rig (it failed on the owner's clock, not on the
   text). Host: 48 programs. Device: touch, UI, drawing, overlays (21
   passed).
+- **M3.3-a, part way (with Fab)**: the boot animation hands over to the
+  artwork cleanly; the format flow up to "Cancel" works, countdown and
+  all. Fab asked for the "Format SD card" button in bright red with black
+  letters (D112, `buttons_danger`, `test_ui_draw`). Filled, it showed
+  covering the information screen's last rows with seven channels; Fab
+  accepts that (D112). Still open in M3.3-a: the "No usable SD card"
+  screen (needs the card taken out) and the setup screen.
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

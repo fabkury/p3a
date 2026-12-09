@@ -30,6 +30,7 @@ typedef struct {
     ui_colour_t background;  // of a screen that covers the artwork
     ui_colour_t title, text, accent;  // accent: the progress bar's fill and a banner's edge
     ui_colour_t label;                // a row's label, and the hint
+    ui_colour_t danger;               // the fill of a button that leads to what cannot be undone
 } ui_style_t;
 
 // A style for a screen of the given size (as the viewer sees it) with the

@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads). (2) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite. (3) The whole device suite and the trace-test build were not run on D107 to D109: run them at the end of the milestone |
+| Next action | (1) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads). (2) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite. (3) The whole device suite and the trace-test build were not run on D107 to D109: run them at the end of the milestone (4) After the checklist: a playset whose blobs went (deleted by a test or by hand) takes minutes to play again; see the session entry of 2026-12-09 |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -128,15 +128,6 @@ Open:
   screen). The "No usable SD card" screen needs the card taken out: power
   off, remove it, power on, tap "Format this card" (it should say no card
   was found), then put the card back.
-- **M3.4-a, real fingers.** With something playing: tap the right half
-  (next), the left half (back); hold a finger still for a little over two
-  seconds (the information screen; the same again closes it); turn two
-  fingers a quarter turn (the screen turns; turn it back); start a swipe
-  and stop short (nothing should happen). Then press BOOT to pause and
-  check that taps do nothing and a long press resumes.
-
-Cleared:
-
 - **M3.5-a, the overlays by eye.** Cleared by Fab on 2026-12-09: the
   clock over changing artworks, the icons a swipe gives (pin and unpin on
   Klipy and Makapix, like and unlike on Makapix), and the blue triangle
@@ -616,6 +607,17 @@ what was verified and at which tier, the commit.
     put to him.
   - Device: `test_touch.py`, `test_pins.py`, `test_overlays.py` (20
     passed); the pins were the same after.
+- **M3.4-a cleared.**
+- **Seen on the way, not changed: slow recovery after the store was
+  emptied.** `test_pins.py` deletes every downloaded artwork but the
+  pins, and leaves a local-only playset. With "Work mix" made active
+  again, its indices still called some 4,000 artworks playable: 117
+  picks failed `MISSING` and the first downloads waited behind the
+  listings (`sched_refresh_download_first()` counts the stale available
+  records, so it did not put downloads first). Playing again after about
+  4 minutes; a tap meanwhile said "the artwork is no longer on the
+  device". Only a test or files deleted by hand get a unit there. Next
+  action, after the checklist.
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

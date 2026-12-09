@@ -86,16 +86,6 @@ Open:
   device-tested against a mirror on the LAN; this adds GitHub's redirect
   and its TLS.
 - **M4.5-b, what only the owner can do on a registered unit.** With a Makapix artwork playing (the Promoted pill): swipe up (a like, with its icon; it should show on the post at makapix.club, under your name), then swipe down (taken back). Then, at makapix.club, the player's buttons: next, previous, pause, a channel, show on player on a post. Each should do on the device what it says.
-- **M4.2-a, the marks under Giphy and Klipy artworks** (D101). With a
-  Giphy channel playing, wait for a GIF that is wider than it is tall:
-  Giphy's "Powered by GIPHY" mark should stand at the right of the band
-  under it, clear of the edge. The same with a Klipy channel and Klipy's
-  mark, the two of the same height. With the clock on at the bottom
-  right, the mark stands at the left. With a light background colour
-  (white, say), each service's mark for light backgrounds is drawn;
-  Klipy's has not been seen on the panel by anyone. Nothing under an
-  artwork that fills the screen. Fab saw the dark marks on 2026-11-28 and
-  asked for the polish that followed; this line is for the result.
 - **M5.1-a, dragging in the playset editor.** On the playsets page, drag
   a channel's row by its handle to another place with a real mouse (and
   on a phone, with a finger): the rows reorder and Save keeps the order.
@@ -124,6 +114,12 @@ Open:
 
 Cleared:
 
+- **M4.2-a, the marks under Giphy and Klipy artworks** (D101). Cleared
+  by Fab on 2026-12-09: each service's mark at the right of the band
+  under a wide GIF, at the same height; none under a GIF that fills the
+  screen; at the left with the clock at the bottom right; and on a white
+  background the marks for light backgrounds, dark on white, Klipy's
+  seen for the first time.
 - **M4.4-a, the pin icons.** Cleared by Fab on 2026-12-09: pin and unpin
   on Klipy, Makapix and Giphy art (with Giphy's click icon), the error
   icon top right on a second swipe down on Giphy art, and on a file of
@@ -625,6 +621,11 @@ what was verified and at which tier, the commit.
   4 minutes; a tap meanwhile said "the artwork is no longer on the
   device". Only a test or files deleted by hand get a unit there. Next
   action, after the checklist.
+- **M4.2-a cleared.** On the way the same stale lists stood in the way
+  again: taps on a Giphy and Klipy mix mostly said "the artwork is no
+  longer on the device". 400 `sched next` from the console ran through
+  the stale entries (457 failed picks in all); after that the taps found
+  their files. The remedy is Next action (4).
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

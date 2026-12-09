@@ -14,7 +14,27 @@ static int32_t body(const ui_canvas_t *canvas, const ui_style_t *style, int32_t 
                     const char *text)
 {
     const int32_t scale = style->text_scale, line_gap = scale * 2;
-    const int32_t label_w = column * 2 / 5, value_x = x + label_w + scale * 4, value_w = column - label_w - scale * 4;
+    // The labels' column is as wide as its widest label, at most two fifths of
+    // the width: the values get the rest (a web address fits on one line).
+    int32_t label_w = 0;
+    for (const char *l = text; *l != '\0';) {
+        const char *end = strchr(l, '\n'), *tab = strchr(l, '\t');
+        const size_t len = end ? (size_t)(end - l) : strlen(l);
+        if (tab != NULL && tab < l + len) {
+            char label[P3A_UI_TEXT_LEN];
+            const size_t take = (size_t)(tab - l) < sizeof(label) - 1 ? (size_t)(tab - l) : sizeof(label) - 1;
+            memcpy(label, l, take);
+            label[take] = '\0';
+            const int32_t w = ui_text_width(style->font, label, scale);
+            label_w = w > label_w ? w : label_w;
+        }
+        l = end ? end + 1 : l + len;
+    }
+    if (label_w > column * 2 / 5) {
+        label_w = column * 2 / 5;
+    }
+    const int32_t gap = scale * 10;  // between the widest label and the values: wider than a word's space
+    const int32_t value_x = x + label_w + gap, value_w = column - label_w - gap;
     int32_t used = 0;
     const char *line = text;
     while (*line != '\0') {

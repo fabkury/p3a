@@ -139,6 +139,22 @@ static void open_tiny(void)
 {
     const size_t len = tiny_font(font_bytes);
     TEST_ASSERT_TRUE(ui_font_open(&font, font_bytes, len));
+    TEST_ASSERT_EQUAL(UI_FONT_TRACKING, font.tracking);
+    font.tracking = 0;  // the engine with the font's own spacing; the tracking has its test below
+}
+
+// The screens' text is set UI_FONT_TRACKING of the font's pixels wider between
+// characters (not before the first or after the last), at every scale, and a
+// block wraps by the wider width.
+static void test_the_tracking_widens_ordinary_text_between_characters(void)
+{
+    open_tiny();
+    const int32_t narrow1 = ui_text_width(&font, "A A", 1), narrow3 = ui_text_width(&font, "A A", 3);
+    font.tracking = 1;
+    TEST_ASSERT_EQUAL(narrow1 + 2, ui_text_width(&font, "A A", 1));
+    TEST_ASSERT_EQUAL(narrow3 + 2 * 3, ui_text_width(&font, "A A", 3));
+    TEST_ASSERT_EQUAL(3, ui_text_width(&font, "A", 1));  // one character: nothing added
+    TEST_ASSERT_EQUAL(ui_text_width_spaced(&font, "A A", 1, 0), narrow1);  // the clock's own spacing is not tracked
 }
 
 static void test_text_is_measured_and_drawn_at_whole_multiples(void)
@@ -327,6 +343,7 @@ int main(void)
     RUN_TEST(test_what_falls_outside_is_left_out_and_nothing_is_written_past_the_buffer);
     RUN_TEST(test_a_frame_is_an_outline);
     RUN_TEST(test_text_is_measured_and_drawn_at_whole_multiples);
+    RUN_TEST(test_the_tracking_widens_ordinary_text_between_characters);
     RUN_TEST(test_a_line_is_set_wider_by_pixels_between_its_characters);
     RUN_TEST(test_utf8_is_read_and_what_the_font_lacks_becomes_a_question_mark);
     RUN_TEST(test_a_block_wraps_at_spaces_breaks_long_words_and_aligns);

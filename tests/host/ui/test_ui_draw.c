@@ -204,9 +204,11 @@ static void test_rows_line_up_in_two_columns_and_the_hint_sits_at_the_bottom(voi
     ui_draw_screen(&canvas, &style, &c);
     guard_intact();
     // Labels are in the label colour and all start at the left margin;
-    // values are in the title's colour and all start at the same column.
+    // values are in the title's colour and all start at the same column, just
+    // past the widest label ("Firmware"), never past two fifths of the width.
     const int column = W - 2 * style.margin;
-    const int value_x = style.margin + column * 2 / 5 + style.text_scale * 4;
+    const int widest = ui_text_width(&font, "Firmware", style.text_scale);
+    const int value_x = style.margin + (widest < column * 2 / 5 ? widest : column * 2 / 5) + style.text_scale * 10;
     int label_left = W, value_left = W, label_rows = 0;
     for (int y = 0; y < H - H / 8; y++) {  // above the hint
         bool any_label = false;

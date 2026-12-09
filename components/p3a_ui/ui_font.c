@@ -44,6 +44,7 @@ bool ui_font_open(ui_font_t *font, const uint8_t *data, size_t len)
     font->data = data;
     font->len = len;
     font->height = height;
+    font->tracking = UI_FONT_TRACKING;
     font->baseline = baseline;
     font->count = count;
     return true;
@@ -155,7 +156,7 @@ static int32_t run_spaced(const ui_canvas_t *canvas, const ui_font_t *font, int3
 static int32_t run(const ui_canvas_t *canvas, const ui_font_t *font, int32_t x, int32_t y, int32_t scale,
                    ui_colour_t colour, const char *text, const char *end)
 {
-    return run_spaced(canvas, font, x, y, scale, colour, text, end, 0, 0);
+    return run_spaced(canvas, font, x, y, scale, colour, text, end, 0, font->tracking * scale);
 }
 
 int32_t ui_text_width_spaced(const ui_font_t *font, const char *text, int32_t scale, int32_t spacing)

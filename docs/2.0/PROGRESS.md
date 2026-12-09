@@ -46,7 +46,7 @@ reopened (why).
 | M2.3 Source interface, local source, scheduler | done 2026-11-23. Tiers: host tests (18 programs, under the sanitizers too), the whole device suite (255 cases; one needed its own bound updated for the larger JSON body limit), release, test and trace builds, the configuration guard. Left for later milestones and noted in the entries: uploads do not play at once (M2.4), more than 16 channels (M4.x), weighted shares on the device (needs a second source) |
 | M2.4 Loader pipeline, C and D | done 2026-11-23. Tiers: host tests (20 programs, under the sanitizers too), the whole device suite (260 cases pass; the 6 timing cases need the trace build and were not run), release, test and trace builds, the configuration guard. Not seen on the device because nothing produces them yet: deleting a damaged blob (M4.1), the aspect filter (M4.3). Manual check M2.4-a pending |
 | M3.1 Screen model and hook table | done 2026-11-23. Tiers: host tests (22 programs, under the sanitizers too), device tests (smoke, UI, pipeline and player: 48 cases), test build. Nothing is drawn yet |
-| M3.2 Text and fonts | done 2026-11-23: the font is Everyday Ample, Fab's choice (D61). Tiers: host tests, device tests (the panel equals the workstation's rendering pixel for pixel). Manual check M3.2-a (the look on the panel itself) pending; image assets arrive with the screens that need them |
+| M3.2 Text and fonts | done 2026-11-23: the font is Everyday Ample, Fab's choice (D61). Tiers: host tests, device tests (the panel equals the workstation's rendering pixel for pixel). Manual check M3.2-a cleared 2026-12-09 (D111); image assets arrive with the screens that need them |
 | M3.3 Screens | done 2026-11-23 except the registration code (M4.5) and the USB screen (M3.6). Tiers: host tests (27 programs, under the sanitizers too), the whole device suite (278 cases passed and 6 timing cases were skipped; 3 failed in the touch tests, whose expectation of a tap on the information screen was out of date, and pass since), including a real format of the dev unit's card. Manual check M3.3-a pending |
 | M3.4 Touch router and gestures | built 2026-11-23; open for manual check M3.4-a (real fingers), swipe actions (Phase 4) and the SD-format taps (M3.3). Tiers: host tests (26 programs, under the sanitizers too), device tests with scripted fingers (71 cases with the areas around it) |
 | M3.5 Overlays | done 2026-11-23 except source branding, which moves to M4.2 where its sources and their terms are (O6). Tiers: host tests (29 programs, under the sanitizers too), device tests (the overlays equal the workstation's rendering). Manual check M3.5-a pending |
@@ -148,14 +148,13 @@ Open:
   fingers a quarter turn (the screen turns; turn it back); start a swipe
   and stop short (nothing should happen). Then press BOOT to pause and
   check that taps do nothing and a long press resumes.
-- **M3.2-a, the look of the screens.** The font is chosen (Everyday
-  Ample). Look at a screen on the device itself:
-  `python host/p3a-lab/lab.py cmd "ui screen {\"screen\":8,\"up\":true,\"title\":\"Updating Wi-Fi\",\"text\":\"2.9.1 to 2.9.3. Do not unplug\",\"progress\":64}"`
-  (take it down with `\"up\":false`). Sizes, colours and the banner's
-  height are the numbers in `ui_style_default()`.
 
 Cleared:
 
+- **M3.2-a, the look of the screens.** Cleared by Fab on 2026-12-09,
+  with the text set wider (D111). He may come back to the choice of font
+  later. The information screen was mended with it: one Makapix row, and
+  the values' column starting after the widest label.
 - **M1.2-a, the panel shows what the framebuffer holds.** Cleared by Fab
   on 2026-12-09: the eight bars in order with sharp edges, the border on
   all four edges, the red square top left with the board held as it
@@ -544,7 +543,7 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
-### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110)
+### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111)
 
 - **Cleared by Fab**: M1.2-a, b, c, d and M1.4-a (the checklist says how
   each went). Two of the checks' own texts were wrong and are mended: the
@@ -579,6 +578,18 @@ what was verified and at which tier, the commit.
   the tree checks; the release build. Device (test build): smoke,
   `test_board_display.py`, `test_pipeline.py` (24 passed). By eye: the
   checks above.
+- **M3.2-a (D111)**: Fab found the screens' text cramped; one more of the
+  font's pixels between characters (`UI_FONT_TRACKING`) was tried on the
+  panel and kept. With it the information screen broke its web address
+  (the labels' column was a fixed two fifths): the column is now as wide
+  as the widest label, the values ten of the scale after it. Fab asked
+  for one Makapix row there in place of two: "Connected, waiting" and the
+  like. `test_ui_text` tests the engine untracked and the tracking on its
+  own; `test_ui_draw` expects the values after the widest label;
+  `test_touch.py` checks the one Makapix row; `test_ui_drawing.py` turns
+  the clock off in its own rig (it failed on the owner's clock, not on the
+  text). Host: 48 programs. Device: touch, UI, drawing, overlays (21
+  passed).
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

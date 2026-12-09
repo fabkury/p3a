@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "animation_decoder.h"
 #include "animation_player.h"
@@ -95,7 +96,9 @@ static void fill_info(p3a_ui_content_t *out)
     play_scheduler_status_t *player = psram_calloc(1, sizeof(*player));
     uint32_t playable = 0, channels = 0;
     // One row for each remote source of the active playset: how its last listing went.
+    // Makapix's goes into its one row below, with the registration.
     char sources[120] = "";
+    const char *makapix_listing = NULL;
     if (player != NULL) {
         play_scheduler_get_status(player);
         channels = player->channel_count;
@@ -121,6 +124,15 @@ static void fill_info(p3a_ui_content_t *out)
             }
             told[ch->source] = true;
             const p3a_source_ops_t *ops = p3a_source_get(ch->source);
+            if (ch->source == P3A_SOURCE_MAKAPIX) {
+                makapix_listing = worst == (esp_err_t)P3A_ERR_AUTH           ? "key refused"
+                                  : worst == (esp_err_t)P3A_ERR_NO_KEY       ? "not registered"
+                                  : worst == (esp_err_t)P3A_ERR_RATE_LIMITED ? "asked to wait"
+                                  : worst != ESP_OK                          ? "not reached"
+                                  : listed                                   ? NULL
+                                                                             : "waiting";
+                continue;
+            }
             const char *state = worst == (esp_err_t)P3A_ERR_AUTH           ? "Key refused"
                                 : worst == (esp_err_t)P3A_ERR_NO_KEY       ? "No key"
                                 : worst == (esp_err_t)P3A_ERR_RATE_LIMITED ? "Asked to wait"
@@ -139,16 +151,22 @@ static void fill_info(p3a_ui_content_t *out)
         }
         free(player);
     }
-    // Two short rows more: whether the device is registered with Makapix Club,
-    // and the restarts it gave itself as a remedy, if it ever did.
+    // Two short rows more. Makapix in one row (Fab, 2026-12-09): the
+    // registration and the link to the server, and after a comma how its
+    // channels' last listing went when that is not simply done ("Connected,
+    // waiting"). Then the restarts the device gave itself as a remedy, if any.
     source_makapix_status_t makapix;
     source_makapix_status(&makapix);
-    char extra[96];
-    int used = snprintf(extra, sizeof(extra), "\nMakapix\t%s",
-                        !makapix.registered                                  ? "Not registered"
-                        : makapix.link == SOURCE_MAKAPIX_LINK_CONNECTED      ? "Connected"
-                        : makapix.link == SOURCE_MAKAPIX_LINK_INVALID        ? "Register again"
-                                                                             : "Registered");
+    const char *link = !makapix.registered                             ? "Not registered"
+                       : makapix.link == SOURCE_MAKAPIX_LINK_CONNECTED ? "Connected"
+                       : makapix.link == SOURCE_MAKAPIX_LINK_INVALID   ? "Register again"
+                                                                       : "Connecting";
+    if (makapix_listing != NULL && !makapix.registered && strcmp(makapix_listing, "not registered") == 0) {
+        makapix_listing = NULL;  // said once
+    }
+    char extra[128];
+    int used = snprintf(extra, sizeof(extra), "\nMakapix\t%s%s%s", link, makapix_listing ? ", " : "",
+                        makapix_listing ? makapix_listing : "");
     const unsigned restarts[] = {p3a_recovery_total(P3A_RECOVERY_WIFI), p3a_recovery_total(P3A_RECOVERY_TOUCH),
                                  p3a_recovery_total(P3A_RECOVERY_LINK)};
     if (restarts[0] + restarts[1] + restarts[2] > 0 && used > 0 && (size_t)used < sizeof(extra)) {

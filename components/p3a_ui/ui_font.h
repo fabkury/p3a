@@ -37,7 +37,13 @@ typedef struct {
     uint8_t height;    // of a line of text, in the font's own pixels
     uint8_t baseline;  // rows from the top of the line to the baseline
     uint16_t count;
+    uint8_t tracking;  // of the font's pixels added between characters in ordinary text
 } ui_font_t;
+
+// What ui_font_open() gives `tracking`: the screens' text set one of the
+// font's pixels wider than the font sets it (Fab, 2026-12-09, on the panel).
+// The clock has its own spacing (ui_clock_spacing()).
+#define UI_FONT_TRACKING 1
 
 // Checks a font file and prepares it for use. False when it is not a font
 // or any of its sizes does not fit the file.

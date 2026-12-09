@@ -59,14 +59,19 @@ def rig(bring_up):
     api = Api(lab.provision(uart)["ip"])
     panel = Panel(api)
 
+    # The clock is an overlay of its own (test_overlays.py): off here, so that the artwork a
+    # screen gives back is all there is to compare. The owner's setting is put back after.
+    clock = uart.command("settings get")["clock_enabled"]
+
     def clean():
         uart.command("ui screen", {"screen": UPDATE, "up": False})
         uart.command("ui notice", {"notice": CARD_REPAIRED, "up": False})
-        panel.set(rotation=0, background_color="#000000", brightness=100, show_fps=False)
+        panel.set(rotation=0, background_color="#000000", brightness=100, show_fps=False, clock_enabled=False)
 
     clean()
     yield uart, api, panel
     clean()
+    uart.command("settings set", {"clock_enabled": clock})
     api.call("POST", "/api/v2/test/play/stop")
 
 

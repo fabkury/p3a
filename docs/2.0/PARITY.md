@@ -18,10 +18,10 @@ note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
 M6.2 requires every row ticked or dropped.
 
-**Where it stands (2026-11-30).** 140 rows ticked, 14 open. Nothing in the
+**Where it stands (2026-11-30).** 141 rows ticked, 13 open. Nothing in the
 open rows is missing code. They wait on:
 
-- **A manual check** (the ledger's checklist): what the setup screen shows on the panel (M3.3-a), a like
+- **A manual check** (the ledger's checklist): a like
   sent to Makapix by a swipe and as a request (M4.5-b), the card on a real
   computer (M3.6-a).
 - **Another board** (M1.2-e, O14): the co-processor update, its screen,
@@ -130,7 +130,7 @@ describe what a client can do, not the 1.x URL.
 |---|---|---|---|---|
 | [x] | Boot: background painted before the backlight, then one of 22 intro animations (random or chosen, 1 to 7.5 s) | keep | M3.3 | |
 | [x] | Info screen: name and version, uptime, Wi-Fi and signal, Makapix state, Giphy key state, card space, playset counts, web UI address, IP, reboot counters, format button when the card has failed | keep | M3.3 | `test_touch.py` opens it and reads its title and the rows for the web page, firmware, address, card, playset and Makapix; restarts are listed only if there were any. Uptime, Wi-Fi and signal, and the Giphy key are not asserted; by eye: M3.3-a |
-| [ ] | Setup screen: network name, both addresses, connected clients; appears when setup mode starts | keep | M3.3 | Both addresses and whether anything has joined. Not asserted by a test: the API cannot be reached from the LAN in setup; M1.5-a sees it |
+| [x] | Setup screen: network name, both addresses, connected clients; appears when setup mode starts | keep | M3.3 | Both addresses and whether anything has joined. Not asserted by a test: the API cannot be reached from the LAN in setup. Seen by Fab on 2026-12-09 (M3.3-a): the network and addresses, and "Joined" going to 1 device and back, once a fault that kept a unit with no saved network from hearing a phone join was mended |
 | [x] | Registration: status, the 6-character code with a colour-coded countdown, success notice for 10 s; expiry leaves the mode | keep | M3.3, M4.5 | `test_makapix.py::test_a_registration_shows_a_code_and_a_cancel_leaves_the_device_as_it_was`; the success notice was seen by Fab when he registered the dev unit (M4.5-a). The countdown's colours are not asserted |
 | [x] | Firmware update screen with versions and progress | keep | M3.3, M5.2 | |
 | [ ] | Co-processor update screen with reboot countdown | keep | M1.2, M3.3 | The screen is device-tested as a screen (`test_ui.py`); a real update: M1.2-e, on another board |

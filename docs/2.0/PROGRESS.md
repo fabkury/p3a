@@ -129,19 +129,11 @@ Open:
   an artwork (the error icon should flash top right for four seconds);
   tap to skip and watch for the small blue triangle bottom right while
   the next artwork loads.
-- **M3.3-a, the screens by eye.** Restart the unit and watch the boot
-  animation hand over to the artwork. Long press for the information
-  screen. Then the format flow without formatting: run
-  `python host/p3a-lab/lab.py cmd "storage latch"` four times, long press,
-  tap "Format SD card", watch the button count down, tap "Cancel", and
-  restart the unit (`lab.py cmd reboot`) to clear the latch. The "No
-  usable SD card" screen needs the card taken out: power off, remove it,
-  power on, tap "Format this card" (it should say no card was found), then
-  put the card back.
-  And the setup screen, next time the unit is in setup (`p3a-setup` on
-  the air): the panel should name the network to join and give both
-  addresses, and say when something has joined. No test can read it,
-  because the API is not reachable from the LAN then.
+- **M3.3-a, the screens by eye: what is left.** The rest was seen by Fab
+  on 2026-12-09 (boot handover, the format flow up to "Cancel", the setup
+  screen). The "No usable SD card" screen needs the card taken out: power
+  off, remove it, power on, tap "Format this card" (it should say no card
+  was found), then put the card back.
 - **M3.4-a, real fingers.** With something playing: tap the right half
   (next), the left half (back); hold a finger still for a little over two
   seconds (the information screen; the same again closes it); turn two
@@ -543,7 +535,7 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
-### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111); a red button (D112)
+### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111); a red button (D112); the setup screen hears a phone
 
 - **Cleared by Fab**: M1.2-a, b, c, d and M1.4-a (the checklist says how
   each went). Two of the checks' own texts were wrong and are mended: the
@@ -596,7 +588,19 @@ what was verified and at which tier, the commit.
   letters (D112, `buttons_danger`, `test_ui_draw`). Filled, it showed
   covering the information screen's last rows with seven channels; Fab
   accepts that (D112). Still open in M3.3-a: the "No usable SD card"
-  screen (needs the card taken out) and the setup screen.
+  screen (needs the card taken out; Fab put it off).
+- **The setup screen's "Joined" line never changed (found by Fab, mended).**
+  It said "Nobody yet" with his phone on p3a-setup. The co-processor
+  reported the phone (the log had esp_hosted's "station connected" and a
+  DHCP lease), but p3a's Wi-Fi event handler was registered only when the
+  station started, and a unit with no saved network goes straight to
+  setup without starting it: the events had nobody to hear them. A new
+  device being set up is exactly that unit. The handler is registered
+  when the setup network starts too (`net_wifi_register_handlers()`,
+  once, whichever comes first). Fab saw "1 device" when his phone joined
+  and "Nobody yet" when it left. The parity row is ticked. Device:
+  `test_setup.py`, `test_net.py` (21 passed); no test can join the setup
+  network.
 
 ### 2026-12-08: an SD read that timed out is read again (D107); a file too large is asked for once (D108); gone until the next listing (D109); what held the test console; a soak
 

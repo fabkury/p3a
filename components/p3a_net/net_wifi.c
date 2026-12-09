@@ -4,6 +4,7 @@
 // See p3a_net.h for the shape of the whole; the heavier remedies are in
 // net_wifi_recovery.c and net_link_recovery.c.
 
+#include <stdatomic.h>
 #include <string.h>
 
 #include "esp_event.h"
@@ -34,7 +35,7 @@ net_shared_t g_net = {.health_interval_ms = NET_HEALTH_INTERVAL_NORMAL_MS};
 static char s_hostname[24] = "p3a";
 static char s_ssid[NET_MAX_SSID_LEN + 1];
 static bool s_has_credentials;
-static bool s_handlers_registered;
+static atomic_bool s_handlers_registered;  // from the station's start or the setup's, whichever comes first
 static bool s_mdns_service_added;
 static bool s_time_started;
 
@@ -349,15 +350,25 @@ static void event_handler(void *arg, esp_event_base_t base, int32_t id, void *da
 
 static esp_err_t register_handlers_once(void)
 {
-    if (s_handlers_registered) {
+    if (atomic_exchange(&s_handlers_registered, true)) {
         return ESP_OK;
     }
     esp_err_t err = esp_event_handler_instance_register(WIFI_REMOTE_EVENT, ESP_EVENT_ANY_ID, event_handler, NULL, NULL);
     if (err == ESP_OK) {
         err = esp_event_handler_instance_register(IP_EVENT, ESP_EVENT_ANY_ID, event_handler, NULL, NULL);
     }
-    s_handlers_registered = err == ESP_OK;
+    if (err != ESP_OK) {
+        atomic_store(&s_handlers_registered, false);
+    }
     return err;
+}
+
+// The setup network's start needs the handler too: a unit with no saved
+// network goes straight to setup, and without it never heard a phone join
+// ("Joined: Nobody yet" for ever, found by Fab on 2026-12-09).
+esp_err_t net_wifi_register_handlers(void)
+{
+    return register_handlers_once();
 }
 
 // Makes <hostname>.local resolve on the LAN and advertises the web interface.

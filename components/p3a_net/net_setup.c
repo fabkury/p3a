@@ -181,7 +181,11 @@ static esp_err_t start_access_point(void)
 static esp_err_t setup_job(void *arg)
 {
     (void)arg;
-    esp_err_t err = start_access_point();
+    esp_err_t err = net_wifi_register_handlers();  // a phone joining is an event of its own
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "the Wi-Fi events are not heard: %s", esp_err_to_name(err));
+    }
+    err = start_access_point();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "the setup access point did not start: %s", esp_err_to_name(err));
         atomic_store(&s_requested, false);

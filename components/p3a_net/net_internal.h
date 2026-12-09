@@ -91,6 +91,10 @@ void net_time_start(void);
 void net_enter_setup(void);
 // The number of devices joined to the setup network changed (net_wifi.c's events).
 void net_setup_clients_changed(int clients);
+
+// The Wi-Fi and IP event handlers, registered once whichever of the station
+// and the setup network starts first.
+esp_err_t net_wifi_register_handlers(void);
 bool net_setup_active(void);
 
 // net_wifi.c: the name the device takes on the LAN, "p3a" or "p3a-<name>".

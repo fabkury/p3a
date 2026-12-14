@@ -625,7 +625,7 @@ what was verified and at which tier, the commit.
   only for requests safe to repeat, session tickets only if this leaves
   much. A POST (Makapix's requests, one attempt each) uses a kept
   connection only within 5 s and is never sent twice: this work's own
-  caution, put to Fab.
+  caution, which Fab confirmed.
   - Measured on the device, five GETs in a row per host: makapix.club
     1.92 s then 0.26 to 0.30 s; Klipy 0.80 then 0.22; Cleveland 1.14 then
     0.20; Mia 1.62 then 0.21. A request answered with an error keeps

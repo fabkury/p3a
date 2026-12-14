@@ -33,6 +33,10 @@ def api(bring_up):
     client = Api(lab.provision(bring_up[0])["ip"])
     if client.get("/api/v2/debug/frames/stats").status != 200:
         pytest.skip("this build has no frame trace; use --build trace-test")
+    # The numbers are for a device doing nothing else: with a playset of remote channels filling
+    # in the background (a thousand downloads queued) one frame came 666 ms late (2026-12-14).
+    # What playback is like under that load is the soak's question.
+    bring_up[0].command("sched activate", {"name": "", "channels": [{"source": "local"}]})
     client.call("PATCH", "/api/v2/settings", {"rotation": 0, "background_color": "#000000", "show_fps": False,
                                                  "playback_max_speed": False})
     yield client

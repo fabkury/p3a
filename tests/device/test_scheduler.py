@@ -23,6 +23,7 @@ FILES = {
     "zz-sched-c.jpg": ("jpeg/baseline.jpg", 64, 48, 1),
 }
 LOCAL_ONLY = {"name": "", "channels": [{"source": "local"}]}
+GONE = [f"zz-gone-{i:02d}.png" for i in range(12)]
 
 
 class Rig:
@@ -96,7 +97,7 @@ class Rig:
 def rig(bring_up):
     uart = bring_up[0]
     r = Rig(uart, Api(lab.provision(uart)["ip"]))
-    leftovers = list(FILES) + ["zz-sched-bad.png", "check-jpeg.jpg", "check-webp.webp"]
+    leftovers = list(FILES) + GONE + ["zz-sched-bad.png", "check-jpeg.jpg", "check-webp.webp"]
     for name in leftovers:
         r.remove(name)
     uart.command("settings set", {"pick_mode": "recency", "channel_select": "swrr"})
@@ -187,6 +188,30 @@ def test_an_artwork_that_fails_costs_nothing_and_leaves_the_last_one_playing(rig
     assert bad["channels"][0]["available"] == 0, "not offered again until the folder is listed anew"
     assert rig.relist(1)["channels"][0]["available"] == 1, "still on the card: a user's file is never deleted"
     rig.remove("zz-sched-bad.png")
+
+
+def test_one_next_gets_past_many_artworks_whose_files_are_gone(rig):
+    """A list that calls playable what is no longer there (blobs deleted when the card filled, files
+    deleted by hand): finding one out costs milliseconds, so a turn passes over many of them, where four
+    tries per turn once took minutes to reach an artwork that plays."""
+    keepers = ["zz-sched-a.gif", "zz-sched-b.png"]
+    for name in keepers:
+        rig.put(name, (CORPUS / "good" / FILES[name][0]).read_bytes())
+    for name in GONE:  # put last: the newest, so the first to be picked
+        rig.put(name, (CORPUS / "good" / "png" / "rgb.png").read_bytes())
+    rig.relist(len(keepers) + len(GONE))
+    rig.step("next")
+    for name in GONE:
+        rig.remove(name)
+    before = rig.status()
+    assert rig.uart.command("sched next") == {"result": "ok"}
+    after = rig.wait("one that plays was reached", lambda s: s["shown"] == before["shown"] + 1 and not s["loading"])
+    assert after["current"] in keepers
+    assert after["failed"] - before["failed"] > 3, "more files were found gone than a turn's few tries"
+    assert after["problem"] == "", "nothing to tell the person: an artwork came"
+    for name in keepers:
+        rig.remove(name)
+    rig.relist(0)
 
 
 def test_the_active_playset_is_resumed_after_a_restart(rig):

@@ -9,8 +9,8 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 14 rows open, each with what it waits on). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) Fab's: the manual checklist, O23 and the older open questions, the second board (O14), M6.3 and M6.4; also idea 7 in `ideas.md` (one TLS session for a run of downloads). (2) The Giphy swipe down passed 10 times of 10 on 2026-12-08: watch for it in the next whole suite. (3) The whole device suite and the trace-test build were not run on D107 to D109: run them at the end of the milestone. (4) After the checklist: a playset whose blobs went (deleted by a test or by hand) takes minutes to play again; see the session entry of 2026-12-09 |
+| Current milestone | Phase 6: M6.2 (parity: 6 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Next action | (1) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4. (2) Fab's to read: the proposal under idea 7 in `ideas.md` (keep the connection between requests to one host; measured 2026-12-14), and idea 8. (3) Read the report of the soak started on 2026-12-14 (session log) and put the release build back on the dev unit after it. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, test configuration (`build-test`), flashed 2026-12-09 for the manual checklist, with the backlight curve and boot fix (D110). Brightness 100 and a black background, as Fab had them; "Work mix" saved and active, registered with Makapix Club. The release build goes back when the checks that need the test build are done |
+| Running | `2.0.0-dev`. On 2026-12-14 the whole device suite ran on it (the card was formatted by `test_card_flow.py`: Fab's "My Pins" lost its five pins, which he waved off), then the trace build for a soak; the release build goes back after the soak, with "Work mix" and Fab's settings (kept in `%USERPROFILE%\.p3a-lab\snapshots\2026-12-14`). Registered with Makapix Club |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -61,7 +61,7 @@ reopened (why).
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action) |
-| M6.2 Parity audit | in progress. 140 rows ticked, 14 open (2026-11-30), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a failure that cannot be provoked). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103). Left: the open rows, O23 |
+| M6.2 Parity audit | in progress. 143 rows ticked, 5 carried over on trust (D113: they do not hold the release), 6 open (2026-12-14), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a renewal that is not due). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103) |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
 
@@ -194,7 +194,7 @@ and proposals are in [DECISIONS.md](DECISIONS.md) under "Open decisions".
 |---|---|---|
 | Q3, Q4, Q8, Q9 | Of the ten 1.x behaviours that looked accidental, six are decided. Four have working answers for Fab to confirm or overturn: the first update check two minutes after the network (Q3, D87); pinned art scaled as its own source's is (Q4, D78); the raw SD debug endpoints not carried over (Q8, D94); `set_mirror` still answers "unsupported" (Q9). Listed in [PARITY.md](PARITY.md) under "Behaviours to decide" | M6.4 |
 | O22 | Answered 2026-11-28: dropped (D102) | closed |
-| O23 | Do the parity rows carried over on trust (behaviours for hardware that fails, which the dev unit cannot be made to do) hold the release? Proposed: no | M6.2 |
+| O23 | Answered 2026-12-14: no, they do not hold it (D113) | closed |
 | O24 | Answered 2026-11-28: in the release commit (D103) | closed |
 | O25 | Answered 2026-12-08: yes, one retry after the card is ready (D107) | closed |
 | O18 | Should the user's own files be scaled smoothly or with sharp pixels? 1.x used sharp pixels for everything on the card, which suits pixel art and makes photographs blocky. Options: keep sharp; go smooth; or decide per file (smooth for JPEG, sharp for the rest) | M2.4 |
@@ -532,6 +532,74 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-12-14: the whole suite; files that are gone no longer cost a turn (D114); O23 answered (D113); what a TLS session costs, and a proposal
+
+- **O23 answered by Fab: the rows carried over on trust do not hold the
+  release (D113).** `PARITY.md` marks the five `[~]`; 143 ticked, 6 open.
+- **The whole device suite** (test build, 39 minutes): 370 passed, 4
+  failed, 10 skipped (the timing cases and three Makapix ones that run
+  only when `test_makapix.py` runs first). The four:
+  - `test_util.py` and `test_events_and_memory.py`: the tests were out of
+    date since the console moved to the APP class on 2026-12-08. The first
+    expected priority 2. The second emits 200 events through a 32-slot
+    queue and counts on the dispatcher outranking the emitter; at equal
+    priority 111 were dropped. `!event fanout` now emits from the
+    BACKGROUND priority. Both pass.
+  - `test_card_flow.py`: asked about "the first channel" meaning the
+    card's own files, with Fab's playset active. Its rig now makes the
+    local playset active. Passes.
+  - `test_museum.py[smk]`: SMK's three hosts did not answer, from the
+    workstation either (connection timed out). Not the firmware; Next
+    action.
+  - The Giphy swipe down passed.
+- **The suite formats the card** (`test_card_flow.py`'s last test), which
+  took Fab's "My Pins" (five pins) with it: only the lists' summary had
+  been saved beforehand, not the entries. Fab: never mind. Before the
+  next whole suite, save `GET /api/v2/pins/<slug>` too.
+- **Release and trace builds**: pass, with the configuration guard.
+- **The timing cases** (trace-test build): 12 passed and one failed the
+  first time, a small GIF with one frame 666 ms late (its decode took
+  843 ms), while "Work mix" was active with about a thousand downloads
+  queued. With a local playset active all 7 passed, and the test's rig
+  now makes one active: its numbers are for a device doing nothing
+  else. What that frame says about playback while a playset fills is
+  for the soak below to answer.
+- **Slow recovery after the store was emptied (Next action 4 of
+  2026-12-09): found and mended (D114).** A turn tried four artworks and
+  then waited a dwell; with thousands of records whose blobs were gone,
+  that is minutes. A file that is gone no longer spends a try: up to 200
+  are passed over per turn (`sched_turn.c`, pure).
+  - Measured on the device, test build, "Work mix": the store filled for
+    12 minutes (123 blobs), a local playset made active, every blob
+    evicted, "Work mix" made active again. 123 stale records were passed
+    over in 2.6 s and an artwork was on the panel after 5.1 s (the first
+    download). By the old rule the same would have been 30 turns.
+  - Tested. Host: `test_sched_turn` (a new case; 48 programs on Windows
+    and under the sanitizers in WSL), the tree checks. Device: smoke,
+    scheduler (with a new test: one "next" gets past 12 files that are
+    gone), pipeline, content, UI, util, events (46 cases). In
+    `test_pipeline.py` one expectation counted on a history that is not
+    full yet; it now allows for the 32 it holds.
+- **A new playset's first minutes, measured** (a freshly formatted card,
+  "Work mix", seven channels): the first artwork after 10.4 s (D99
+  holds); then three artworks only until every channel was listed, 219 s;
+  downloads from 230 s on. Idea 8 in `ideas.md`; nothing changed.
+- **What a TLS session costs (idea 7), measured, and a proposal.** A new
+  session costs the device 0.4 s (RSA chains: Giphy, Harvard), 0.7 s
+  (Klipy, Cleveland) or 1.5 s (Let's Encrypt's P-384 chain: both Makapix
+  hosts and Mia) more than the same request from the workstation. A
+  Makapix listing of 21 pages spends some 32 s of its 84 s on sessions.
+  The table and a two-step proposal (keep the connection between requests
+  to one host; session tickets only if that leaves much) are under idea 7.
+  `http_fetch` is not changed: Fab reads the proposal first.
+- **A soak was started (RUN-20261214-01)**: three hours of the work mix
+  on the trace build with D107 to D114 in it, 12:03 to about 15:05 local.
+  Its report is to be read and noted here (Next action 3).
+- **The test build does not move on by itself** (Fab asked why the unit
+  stayed on one artwork): `sched auto` is off from boot in a test build.
+  The release build goes back on the unit at the end of this session's
+  work.
 
 ### 2026-12-09: the manual checklist with Fab, part 1; the backlight mended (D110); wider text (D111); a red button (D112); the setup screen hears a phone; icons over the clock
 

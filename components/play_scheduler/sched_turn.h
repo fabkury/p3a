@@ -16,6 +16,13 @@
 //   SCHED_TURN_THIS   a person asked for one artwork (back, forward, "show
 //                     this"). Nothing else is tried; the failure is reported.
 //
+// An artwork whose file is gone is not counted among those few. Finding
+// that out costs milliseconds, and each one found is set aside, so a turn
+// passes over many of them (SCHED_TURN_MISSING) before it gives up. An
+// index can call thousands playable whose blobs went: the card was filled
+// and the oldest deleted while another playset played, or files were
+// deleted by hand. Four tries per dwell took minutes to get through them.
+//
 // 1.x retried only automatic swaps and showed an error for every failed
 // manual one, though a person who presses "next" wants the next artwork that
 // plays, not a message about one that does not.
@@ -30,6 +37,7 @@ extern "C" {
 
 #define SCHED_TURN_RETRIES       3      // other artworks tried after a failure, per turn
 #define SCHED_TURN_SKIPS         6      // artworks passed over by a filter after loading, per turn
+#define SCHED_TURN_MISSING       200    // artworks whose file is gone, passed over per turn
 #define SCHED_TURN_DELETE_GAP_MS 60000  // at most one damaged blob is deleted per minute
 
 typedef enum {
@@ -59,7 +67,7 @@ typedef struct {
     uint32_t holds;        // screens that are up over the artwork
     bool busy;             // a turn is under way
     uint8_t origin;        // of that turn
-    uint8_t retries, skips;
+    uint8_t retries, skips, missing;
     bool timing;           // an artwork is on the panel and its time is being counted
     bool idle;             // nothing is on the panel and the last attempt to put something there failed
     int64_t since_ms;      // when the count started, or the failed attempt ended
@@ -77,7 +85,8 @@ void sched_turn_begin(sched_turn_t *turn, sched_turn_origin_t origin);
 void sched_turn_shown(sched_turn_t *turn, int64_t now_ms);
 
 // The request failed. Says what to do; when it says `retry` the turn goes on
-// and the caller asks for another artwork.
+// and the caller asks for another artwork. A file that is gone spends none
+// of the turn's retries until SCHED_TURN_MISSING of them were met.
 sched_turn_verdict_t sched_turn_failed(sched_turn_t *turn, sched_fail_t fail, int64_t now_ms);
 
 // The artwork loaded but a filter rejects it. True: pass it over and ask for

@@ -16,25 +16,26 @@ milestone moved it. That code is no longer in `legacy/` (emptied on
 `keep` (same behaviour), `change` (same purpose, new shape, described in the
 note), `drop`, or `decide` (see the list at the end). "M" is the milestone
 that delivers it. Tick the box when the milestone's tests cover the row.
-M6.2 requires every row ticked or dropped.
+`[~]` marks a row carried over on trust: built, its rules and counters
+tested, the failure itself impossible to produce on the dev unit. M6.2
+requires every row ticked, dropped or carried over on trust (D113).
 
-**Where it stands (2026-12-09).** 143 rows ticked, 11 open. Nothing in the
-open rows is missing code. They wait on:
+**Where it stands (2026-12-14).** 143 rows ticked, 5 carried over on
+trust, 6 open. Nothing in the open rows is missing code. They wait on:
 
 - **A manual check** (the ledger's checklist): the card on a real
   computer (M3.6-a).
 - **Another board** (M1.2-e, O14): the co-processor update, its screen,
   and the commands dropped and the BOOT button ignored while it runs.
-- **A failure that cannot be had on demand**, carried over on trust: a
-  touch controller that fails at boot, the Wi-Fi and SDIO recovery ladders
-  with their countdowns, the card's self-repair.
 - **Something that cannot be made to happen yet**: a certificate renewal
   against the Makapix server (the dev unit's certificate is new, and a
   renewal is not due for a long time).
 
-M6.2 asks for every row ticked or dropped. The rows carried over on trust
-cannot be ticked by any test here; whether they hold the release is Fab's
-to say (O23).
+The five rows carried over on trust are behaviours for a failure that
+cannot be had on demand: a touch controller that fails at boot, the Wi-Fi
+and SDIO recovery ladders with their countdowns, the card's self-repair.
+No test here can tick them. They do not hold the release (Fab,
+2026-12-14, D113) and are marked `[~]`.
 
 HTTP paths are not parity items. The API moves to `/api/v2` with one
 envelope and one way to do each thing (review findings 16 and 17), so rows
@@ -121,7 +122,7 @@ describe what a client can do, not the 1.x URL.
 | [x] | During registration, long press cancels and returns to playback | keep | M3.4 | D93. `test_makapix.py::test_a_registration_shows_a_code_and_a_cancel_leaves_the_device_as_it_was` (the long press) |
 | [x] | During a firmware update, gestures are ignored | keep | M3.4 | |
 | [ ] | BOOT button toggles pause; ignored during the co-processor update | keep | M1.2, M2.4 | Pause itself is device-tested (`test_pipeline.py`); the button, by Fab's hand (M2.4-a, cleared 2026-11-30). Open only for "ignored during the co-processor update", which cannot run on the dev unit (M1.2-e) |
-| [ ] | Touch failure at boot: countdown and one reboot, then carry on without touch | keep | M3.4 | Carried over on trust: the counters and the rule are tested (`test_settings.py`), the countdown is a screen; a controller that fails cannot be had |
+| [~] | Touch failure at boot: countdown and one reboot, then carry on without touch | keep | M3.4 | Carried over on trust: the counters and the rule are tested (`test_settings.py`), the countdown is a screen; a controller that fails cannot be had |
 
 ## On-screen UI
 
@@ -138,7 +139,7 @@ describe what a client can do, not the 1.x URL.
 | [x] | "SD card is not working" and "SD card repaired" notices, 20 s, once per boot | keep | M3.3 | |
 | [x] | "No Usable SD Card" screen and the two-step on-device format | keep | M3.3 | The device boots on behind the screen in 2.0 |
 | [x] | USB screens: card exposed, disconnected and restarting | keep | M3.6 | `test_usb.py`, host `test_usb_session`. A real computer: M3.6-a |
-| [ ] | Recovery countdowns for the Wi-Fi chip and the SDIO link, and the offline notice | keep | M1.5 | Carried over on trust: on the screen (`net_restart_after_countdown`), with a notice when the device gives up on the network. Neither ladder can be provoked in a test |
+| [~] | Recovery countdowns for the Wi-Fi chip and the SDIO link, and the offline notice | keep | M1.5 | Carried over on trust: on the screen (`net_restart_after_countdown`), with a notice when the device gives up on the network. Neither ladder can be provoked in a test |
 | [x] | "No Internet Connection" screen | drop | | Never shown in 1.x |
 | [x] | Overlays: FPS, processing indicator (size setting), reaction icons, pin icons, all following rotation | keep | M3.5 | Done in M3.5; the icons' real triggers come with the sources |
 | [x] | All text in DejaVu Sans through uGFX | change | M3.2 | `test_ui_drawing.py`, host `test_ui_text`. By eye: M3.2-a |
@@ -209,7 +210,7 @@ Same pages and look, new internals (D11).
 |---|---|---|---|---|
 | [x] | Configurable SD root, validated, reboot to apply | keep | M1.3, M1.4 | `test_settings.py`, host `test_sd_path` |
 | [x] | Atomic writes; health latch (boot probe or three failed writes) that stops downloads until reboot | keep | M1.3 | `test_storage.py`, host `test_sched_refresh` |
-| [ ] | Self-repair: quarantine to `lost/`, FAT mirror repair at boot, counters | keep | M1.3 | Carried over on trust: moved; the boot-time FAT comparison runs. The repair paths need a failing card |
+| [~] | Self-repair: quarantine to `lost/`, FAT mirror repair at boot, counters | keep | M1.3 | Carried over on trust: moved; the boot-time FAT comparison runs. The repair paths need a failing card |
 | [x] | Eviction: watermarks scaled to the card, age halving from 30 days to a 4-hour floor, needs a synced clock, never touches local files or pins | change | M4.1 | D65. Host `test_evict`, `test_content.py`, `test_pins.py`. Starting by itself on a full card was not seen |
 | [x] | Stale channel indices dropped after 60 days | keep | M4.1 | `test_content.py::test_the_index_of_a_channel_not_played_for_two_months_is_dropped`: a file dated back 59 days stays, 61 days goes, the active playset's stays whatever its age |
 | [x] | Five cache trees and a pinned tree on the card | change | M2.2 | `test_library.py`, `test_fetch.py`, `test_pins.py` |
@@ -223,8 +224,8 @@ Same pages and look, new internals (D11).
 |---|---|---|---|---|
 | [x] | Setup network `p3a-setup` with DNS capture and OS sign-in sheet | keep | M1.5 | `test_setup.py` from the inside. From a phone (M1.5-a, 2026-11-30): an Android phone joined, the sign-in sheet opened by itself, the unit was set up. An iPhone was not tried |
 | [x] | Three first-connection attempts, then setup mode; after a first success, retry forever with back-off | changed | M1.5 | D35: three tries for a network that refuses, two minutes for one that is absent. Device-tested both ways |
-| [ ] | Health monitor, reconnect, reinit, and a single reboot when the Wi-Fi chip is stuck, then degraded offline playback | keep | M1.5 | Carried over on trust (M1.5): a Wi-Fi chip that is stuck cannot be had on demand |
-| [ ] | SDIO link failure: countdown and reboot, degraded mode after three | keep | M1.5 | Carried over on trust (M1.5): the counters and the rule are tested (`test_settings.py`), the failure cannot be provoked |
+| [~] | Health monitor, reconnect, reinit, and a single reboot when the Wi-Fi chip is stuck, then degraded offline playback | keep | M1.5 | Carried over on trust (M1.5): a Wi-Fi chip that is stuck cannot be had on demand |
+| [~] | SDIO link failure: countdown and reboot, degraded mode after three | keep | M1.5 | Carried over on trust (M1.5): the counters and the rule are tested (`test_settings.py`), the failure cannot be provoked |
 | [x] | Names: `p3a` or `p3a-{name}` for mDNS, DHCP, the setup-mode alias, the installed-app name and the screens | keep | M1.5 | `test_net.py` (hostname, mDNS), `test_web.py` (the installed app's name), `test_touch.py` (the screens). The setup-mode alias: `test_setup.py` |
 | [x] | UTC clock from SNTP; connectivity ladder from no Wi-Fi to online | keep | M1.5 | `test_net.py`, host `test_clock` |
 | [x] | Firmware update from GitHub Releases: check every 12 h and on request, owner approves, SHA-256 checked, rollback, blocked during USB sharing | keep | M5.2 | `p3a-v2.bin` (D85); first look two minutes after the network (D87); a real GitHub install is manual check M5.2-a |

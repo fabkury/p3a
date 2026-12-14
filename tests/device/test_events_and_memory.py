@@ -15,8 +15,9 @@ def test_fanout_reaches_every_subscriber_in_order(uart):
 
 
 def test_fanout_larger_than_the_queue(uart):
-    # 200 events through a 32-slot queue: the dispatcher outranks the emitter,
-    # so nothing is dropped, and each handler also emits a second event.
+    # 200 events through a 32-slot queue: the dispatcher outranks the emitter
+    # (the command emits from the BACKGROUND priority), so nothing is dropped,
+    # and each handler also emits a second event.
     r = uart.command("event fanout 200", timeout=10)
     assert r["accepted"] == 200 and r["dropped"] == 0
     assert r["first"] == 200 and r["relayed"] == 200 and r["order_errors"] == 0

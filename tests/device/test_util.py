@@ -3,12 +3,12 @@
 
 
 def test_task_helper_applies_the_class_policy(uart):
-    # The console task is created with class BACKGROUND through p3a_task_create.
+    # The console task is created with class APP through p3a_task_create.
     task = uart.command("task")
     assert task["name"] == "p3a_test_con"
-    assert task["priority"] == 2
+    assert task["priority"] == 4
     assert task["core"] == 0
-    assert task["psram_stack"] is True, "a BACKGROUND task's stack belongs in PSRAM"
+    assert task["psram_stack"] is True, "an APP task's stack belongs in PSRAM"
 
 
 def test_error_names_on_the_device(uart):

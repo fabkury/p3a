@@ -77,7 +77,7 @@ static void test_an_automatic_turn_tries_others_then_waits_quietly(void)
         TEST_ASSERT_TRUE(v.set_aside);
         TEST_ASSERT_FALSE(v.delete_blob);
     }
-    const sched_turn_verdict_t last = sched_turn_failed(&t, SCHED_FAIL_MISSING, 32000);
+    const sched_turn_verdict_t last = sched_turn_failed(&t, SCHED_FAIL_NOT_PLAYABLE, 32000);
     TEST_ASSERT_FALSE(last.retry);
     TEST_ASSERT_FALSE(last.report);
     // What was on the panel stays for another dwell, then it tries again.
@@ -129,6 +129,53 @@ static void test_next_tries_others_then_reports_and_one_named_artwork_reports_at
     TEST_ASSERT_TRUE(sched_turn_failed(&t, SCHED_FAIL_MISSING, 0).retry);
 }
 
+static void test_files_that_are_gone_are_passed_over_without_spending_the_tries(void)
+{
+    // An index that calls playable what is no longer in the store: each
+    // is set aside and another is asked for, many times in one turn.
+    sched_turn_init(&t, 30);
+    sched_turn_begin(&t, SCHED_TURN_AUTO);
+    for (int i = 0; i < SCHED_TURN_MISSING; i++) {
+        const sched_turn_verdict_t v = sched_turn_failed(&t, SCHED_FAIL_MISSING, 1000);
+        TEST_ASSERT_TRUE(v.retry);
+        TEST_ASSERT_TRUE(v.set_aside);
+        TEST_ASSERT_FALSE(v.report);
+        TEST_ASSERT_FALSE(v.delete_blob);
+    }
+    // The few tries are all still there, for a missing file or anything else.
+    TEST_ASSERT_TRUE(sched_turn_failed(&t, SCHED_FAIL_MISSING, 1000).retry);
+    for (int i = 1; i < SCHED_TURN_RETRIES; i++) {
+        TEST_ASSERT_TRUE(sched_turn_failed(&t, SCHED_FAIL_CORRUPT, 1000).retry);
+    }
+    // Then the turn is given up, quietly: the device asked, not a person.
+    sched_turn_verdict_t v = sched_turn_failed(&t, SCHED_FAIL_MISSING, 1000);
+    TEST_ASSERT_FALSE(v.retry);
+    TEST_ASSERT_FALSE(v.report);
+    TEST_ASSERT_TRUE(v.set_aside);
+    TEST_ASSERT_TRUE(sched_turn_due(&t, 31000, 1));
+
+    // "Next" from a person gets the same patience, and is told in the end.
+    sched_turn_begin(&t, SCHED_TURN_ANY);
+    for (int i = 0; i < SCHED_TURN_MISSING + SCHED_TURN_RETRIES; i++) {
+        TEST_ASSERT_TRUE(sched_turn_failed(&t, SCHED_FAIL_MISSING, 40000).retry);
+    }
+    v = sched_turn_failed(&t, SCHED_FAIL_MISSING, 40000);
+    TEST_ASSERT_FALSE(v.retry);
+    TEST_ASSERT_TRUE(v.report);
+
+    // A new turn has the whole allowance again.
+    sched_turn_begin(&t, SCHED_TURN_ANY);
+    TEST_ASSERT_TRUE(sched_turn_failed(&t, SCHED_FAIL_MISSING, 50000).retry);
+    TEST_ASSERT_EQUAL(1, t.missing);
+    TEST_ASSERT_EQUAL(0, t.retries);
+
+    // One named artwork that is gone is reported at once: nothing else was asked for.
+    sched_turn_begin(&t, SCHED_TURN_THIS);
+    v = sched_turn_failed(&t, SCHED_FAIL_MISSING, 60000);
+    TEST_ASSERT_FALSE(v.retry);
+    TEST_ASSERT_TRUE(v.report);
+}
+
 static void test_damaged_blobs_are_deleted_at_most_one_a_minute(void)
 {
     sched_turn_init(&t, 30);
@@ -167,6 +214,7 @@ int main(void)
     RUN_TEST(test_an_automatic_turn_tries_others_then_waits_quietly);
     RUN_TEST(test_an_empty_panel_is_tried_again_after_a_dwell);
     RUN_TEST(test_next_tries_others_then_reports_and_one_named_artwork_reports_at_once);
+    RUN_TEST(test_files_that_are_gone_are_passed_over_without_spending_the_tries);
     RUN_TEST(test_damaged_blobs_are_deleted_at_most_one_a_minute);
     RUN_TEST(test_filtered_artworks_are_passed_over_a_bounded_number_of_times);
     return UNITY_END();

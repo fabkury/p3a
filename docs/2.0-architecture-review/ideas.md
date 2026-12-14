@@ -196,3 +196,75 @@ skips the certificate check on all but the first download of a run.
 configuration, and a soak after (the jitter work measured the network
 path as it is). Not a correctness problem: equal-priority tasks share the
 core, and nothing above priority 3 is touched.
+
+**Measured on 2026-12-14, and a proposal.** One small GET per host, a new
+session each time, five times on the dev unit (test build, nothing else
+fetching; `!fetch get`) and three from the workstation on the same LAN:
+
+| Host | Chain | Dev unit | Workstation | The device's own share |
+|---|---|---|---|---|
+| `vault.makapix.club` | Let's Encrypt, P-384 | 1.86 s | 0.35 s | 1.5 s |
+| `makapix.club` (the listings) | Let's Encrypt, P-384 | 1.95 s | 0.36 s | 1.6 s |
+| `search.artsmia.org` | Let's Encrypt, P-384 | 1.64 s | 0.09 s | 1.55 s |
+| `api.klipy.com` | Google, P-256 under a P-384 root | 0.82 s | 0.12 s | 0.7 s |
+| `openaccess-api.clevelandart.org` | Google, P-256 under a P-384 root | 0.80 s | 0.09 s | 0.7 s |
+| `api.harvardartmuseums.org` | Let's Encrypt, RSA | 0.52 s | 0.08 s | 0.45 s |
+| `api.giphy.com` | GlobalSign, RSA | 0.47 s | 0.06 s | 0.4 s |
+
+So a session costs the device from 0.4 s to 1.6 s by the host's chain,
+and a P-384 chain costs it a second more than an RSA one. What that adds
+up to, on a card new to "Work mix" (seven channels, the same day's log):
+Makapix's "all" channel listed in 21 pages over 84 s, of which some 32 s
+were sessions; Mia in 21 pages over 57 s, some 32 s of them sessions; and
+every Makapix artwork after that costs 1.9 s before its first byte.
+
+Proposed, in this order, each a step that can be soaked by itself:
+
+1. **Keep the connection between requests to one host** in `http_fetch`:
+   one kept `esp_http_client` handle, reused when the next fetch is to the
+   same host and port, closed when it is to another, after an idle time
+   (some 20 s), on any error, and when the network goes down. A request
+   that fails on a kept connection is made once more on a new one, not
+   counted among its attempts (the server may have closed it meanwhile).
+   The TLS gate stays as it is: the kept session is the one session. No
+   change to the build configuration. This covers the listings (pages of
+   one channel come back to back) and a channel's downloads.
+2. **Only if step 1 leaves much on the table** (the content task goes from
+   host to host: a listing of one, a download from another): TLS 1.3
+   session tickets (`CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS`), a ticket kept
+   per host for the few hosts in use. That is a configuration change, and
+   `tools/compare_sdkconfig.py` gets a listed difference.
+
+What step 1 must be tested on: a host test of the rule (same host or not,
+idle too long, after an error: pure, `fetch_keep.c`), the fetch device
+tests against the LAN mirror with a server that closes kept connections,
+and the jitter pass bar (3 hours), since the network path is the one the
+jitter work measured. Its risks: a kept session holds some 40 KB of
+internal memory between fetches (to be measured, and dropped at once when
+`p3a_mem_level()` is not ok), and a half-dead kept connection costs one
+read timeout before the retry.
+
+## Added 2026-12-14
+
+### 8. A new playset shows more than its first three artworks sooner
+
+**What.** On a card new to a playset, the first artwork is on the panel
+after 10 s (D99). Then the content task lists every channel in full before
+it downloads again, because downloads go first only while fewer than three
+artworks are playable (`SCHED_START_FLOOR`). With "Work mix" (seven
+channels) that was 219 s in which the device had three artworks, all from
+the first channel, and showed them in turn; the downloads started at
+230 s. Measured on 2026-12-14 (ledger). With sixty channels it would be
+far longer.
+
+**How.** One of: a download between two listings while the playset has
+few artworks (a floor that grows, say three per channel listed so far);
+or the short listing (`SCHED_QUICK_RECORDS`) for every channel first, then
+downloads, then the full listings. Both are rules in `sched_refresh.h`
+(pure) and a line in the content task's loop.
+
+**What it depends on.** Nothing new. Idea 7 shortens the same wait from
+the other side.
+
+**Open questions.** Whether three artworks for a few minutes on a brand
+new playset matters enough: it happens once per playset per card.

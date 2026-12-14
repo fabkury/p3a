@@ -187,7 +187,8 @@ def test_an_uploaded_file_plays_at_once_and_joins_the_history(rig):
     assert reply.status == 200 and reply.data["playing"] is True
     state = wait_player(api, "it is on the panel",
                         lambda s: s.get("current", {}).get("name") == "zz-pipe-new.png" and not s["loading"])
-    assert state["history"]["count"] == before["history"]["count"] + 1 and state["history"]["position"] == 0
+    # The history holds 32 (SCHED_HISTORY_SIZE): full already when other tests ran first.
+    assert state["history"]["count"] == min(before["history"]["count"] + 1, 32) and state["history"]["position"] == 0
     assert api.call("POST", "/api/v2/player/back").status == 200
     back = wait_player(api, "back to what played before", lambda s: s["history"]["position"] == 1 and not s["loading"])
     assert back["current"] == before["current"]

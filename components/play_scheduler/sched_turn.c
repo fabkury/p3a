@@ -17,6 +17,7 @@ void sched_turn_begin(sched_turn_t *turn, sched_turn_origin_t origin)
     turn->origin = (uint8_t)origin;
     turn->retries = 0;
     turn->skips = 0;
+    turn->missing = 0;
 }
 
 void sched_turn_shown(sched_turn_t *turn, int64_t now_ms)
@@ -41,6 +42,12 @@ sched_turn_verdict_t sched_turn_failed(sched_turn_t *turn, sched_fail_t fail, in
     }
     if (!turn->busy) {
         return verdict;  // a failure outside any turn: nothing more to decide
+    }
+    if (fail == SCHED_FAIL_MISSING && turn->origin != SCHED_TURN_THIS && turn->missing < SCHED_TURN_MISSING) {
+        // Cheap to find out and set aside by the caller: not one of the few tries.
+        turn->missing++;
+        verdict.retry = true;
+        return verdict;
     }
     if (turn->origin != SCHED_TURN_THIS && turn->retries < SCHED_TURN_RETRIES) {
         turn->retries++;

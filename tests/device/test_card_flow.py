@@ -57,6 +57,9 @@ def rig(bring_up):
     uart = bring_up[0]
     api = Api(lab.provision(uart)["ip"])
     uart.command("settings set", {"rotation": 0})
+    # The tests ask about "the first channel" and mean the card's own files,
+    # whatever playset the unit's owner had active.
+    uart.command("sched activate", {"name": "", "channels": [{"source": "local"}]})
     yield uart, api
     # Whatever happened, the next tests get a unit with its card in service.
     if uart.command("storage info")["health"] != "ok":

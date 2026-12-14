@@ -17,6 +17,7 @@
 #include "p3a_event.h"
 #include "p3a_job.h"
 #include "p3a_mem.h"
+#include "p3a_task.h"
 #include "p3a_test_internal.h"
 
 // --- tasks and errors -----------------------------------------------------------
@@ -253,9 +254,15 @@ static void cmd_event(const char *args)
         p3a_event_subscribe(P3A_EVENT_TEST_A, on_a_second, NULL);
         p3a_event_subscribe(P3A_EVENT_TEST_A, on_a_once, NULL);
         p3a_event_subscribe(P3A_EVENT_TEST_B, on_b, NULL);
+        // Emitted from below the dispatcher, which then empties the queue as
+        // fast as it fills. The console itself runs in the dispatcher's
+        // class, and at equal priority the queue would fill and drop.
+        const UBaseType_t own = uxTaskPriorityGet(NULL);
+        vTaskPrioritySet(NULL, p3a_task_policy(P3A_TASK_BACKGROUND).priority);
         for (int i = 1; i <= n; i++) {
             accepted += p3a_event_emit_i32(P3A_EVENT_TEST_A, i) == ESP_OK;
         }
+        vTaskPrioritySet(NULL, own);
         for (int waited = 0; waited < 2000 && atomic_load(&s_ev.relayed) < accepted; waited += 10) {
             vTaskDelay(pdMS_TO_TICKS(10));
         }

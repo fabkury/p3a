@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 6 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
-| Next action | (1) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4. (2) Fab's to read: the proposal under idea 7 in `ideas.md` (keep the connection between requests to one host; measured 2026-12-14), and idea 8. (3) Read the report of the soak started on 2026-12-14 (session log) and put the release build back on the dev unit after it. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
+| Next action | (1) **The soak of 2026-12-14 failed the pass bar** (RUN-20261214-01: two frames some 680 ms late in its first 70 s; session log): find what held core 0 for 800 ms, then soak again. Until then M6.1's "no in-scope stall" does not stand for a unit whose playset is filling. (2) Keep-alive in `http_fetch` (D115) is built and device-tested but not soaked: soak it once (1) is understood. (3) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`. On 2026-12-14 the whole device suite ran on it (the card was formatted by `test_card_flow.py`: Fab's "My Pins" lost its five pins, which he waved off), then the trace build for a soak; the release build goes back after the soak, with "Work mix" and Fab's settings (kept in `%USERPROFILE%\.p3a-lab\snapshots\2026-12-14`). Registered with Makapix Club |
+| Running | `2.0.0-dev`, release configuration, flashed 2026-12-14 from commit `210e92d1` (D114 in it; keep-alive, D115, is not, as Fab chose). "Work mix" saved and active, Fab's settings as he had them, registered with Makapix Club, moving on by itself. The card was formatted by the whole suite that day: "My Pins" is empty |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -60,7 +60,7 @@ reopened (why).
 | M5.2 Firmware OTA for 2.x | done 2026-11-25 but for manual check M5.2-a (one update from GitHub itself). Tiers: host tests, device tests (the whole cycle from a mirror), and the cycle clicked through the update page in Chrome |
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
-| M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action) |
+| M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action). **Reopened 2026-12-14**: RUN-20261214-01 had two in-scope stalls in its first 70 s, while the playset was filling (session log) |
 | M6.2 Parity audit | in progress. 143 rows ticked, 5 carried over on trust (D113: they do not hold the release), 6 open (2026-12-14), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a renewal that is not due). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103) |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
@@ -533,7 +533,7 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
-### 2026-12-14: the whole suite; files that are gone no longer cost a turn (D114); O23 answered (D113); what a TLS session costs, and a proposal
+### 2026-12-14: the whole suite; files that are gone no longer cost a turn (D114); O23 answered (D113); a soak that failed; keep-alive (D115)
 
 - **O23 answered by Fab: the rows carried over on trust do not hold the
   release (D113).** `PARITY.md` marks the five `[~]`; 143 ticked, 6 open.
@@ -593,9 +593,54 @@ what was verified and at which tier, the commit.
   The table and a two-step proposal (keep the connection between requests
   to one host; session tickets only if that leaves much) are under idea 7.
   `http_fetch` is not changed: Fab reads the proposal first.
-- **A soak was started (RUN-20261214-01)**: three hours of the work mix
-  on the trace build with D107 to D114 in it, 12:03 to about 15:05 local.
-  Its report is to be read and noted here (Next action 3).
+- **The soak (RUN-20261214-01) failed the pass bar.** Three hours of the
+  work mix on the trace build with D107 to D114 in it, started 40 s after
+  a boot onto a card with few artworks, so with every channel filling.
+  - Two in-scope stalls: frames 677 ms and 689 ms late, at 44.8 s and
+    68.4 s of uptime, both in the first showing (a Makapix WebP, 192 by
+    192, 100 ms frames). In each the decode took its usual 27 ms and the
+    upscale 838 and 841 ms where it takes 16. The late frame of the
+    timing case above has the same figures (produce 843 ms).
+  - What the trace shows: for some 800 ms before each, nothing marked on
+    core 0 at all (no card access, no flash access), and the Makapix
+    task's once-a-second tick, due in the middle of it, ran only when it
+    ended. So core 0 was held by something at or above the render
+    priority, or with the scheduler off; one upscale worker waited it
+    out. The content task was listing Makapix's promoted channel at the
+    time (8 pages, a new P-384 TLS session each, some 0.9 s of CPU each:
+    idea 7), but it runs below the render priority and should not be
+    able to do this.
+  - Ruled out on the device: the Makapix link's own TLS connect at boot
+    (no slow frame in the first 65 s of a boot with the link connecting
+    at 15 s), and a setting saved over the API while an artwork plays.
+  - Not found. Next action (1). The rest of the run: no reset, no gap,
+    118 overruns (530 on 2026-12-08), lateness p99 27 ms (30).
+  - The runs of 2026-11-25 to 2026-12-08 did not show it: none started
+    with channels filling under a 100 ms animation in its first minute.
+- **Keep-alive in `http_fetch` (D115; idea 7, step 1), Fab's decisions
+  of this session.** One connection is kept after a request that ended
+  well, for the next request to the same host; the rules are
+  `fetch_keep.c` (pure). Fab chose: build it for 2.0, one connection for
+  any host, 20 s idle, a free retry on a connection the server closed
+  only for requests safe to repeat, session tickets only if this leaves
+  much. A POST (Makapix's requests, one attempt each) uses a kept
+  connection only within 5 s and is never sent twice: this work's own
+  caution, put to Fab.
+  - Measured on the device, five GETs in a row per host: makapix.club
+    1.92 s then 0.26 to 0.30 s; Klipy 0.80 then 0.22; Cleveland 1.14 then
+    0.20; Mia 1.62 then 0.21. A request answered with an error keeps
+    nothing (its body is not read).
+  - A fault of its own found by `test_fetch.py`: the second request on a
+    kept connection went out without "Host" (the client sets it only
+    when the host changes) and Google answered 404. Set by `http_fetch`
+    now, and the test server answers 404 without it.
+  - Tested. Host: `test_fetch_keep` (49 programs, also under the
+    sanitizers in WSL), the tree checks, the test build. Device (test
+    build): `test_fetch_keep.py` (7 new cases against a server on the
+    workstation that counts connections and can close one silently),
+    fetch, update, content, Makapix, smoke (47 passed, 2 skipped).
+    **Not soaked**, and not in the release build on the dev unit: Fab
+    chose the release build without it for now.
 - **The test build does not move on by itself** (Fab asked why the unit
   stayed on one artwork): `sched auto` is off from boot in a test build.
   The release build goes back on the unit at the end of this session's

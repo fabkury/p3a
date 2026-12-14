@@ -35,12 +35,17 @@
 #include "esp_crt_bundle.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 
 #include "mbedtls/sha256.h"
+#include "fetch_keep.h"
 #include "p3a_err.h"
+#include "p3a_event.h"
+#include "p3a_job.h"
+#include "p3a_mem.h"
 #include "p3a_storage.h"
 #include "sdio_bus.h"
 #include "fs_atomic.h"   // atomic tmp->final finalize (reports to sd_health)
@@ -121,6 +126,133 @@ static SemaphoreHandle_t tls_gate(void)
 }
 
 // ---------------------------------------------------------------------------
+// The kept connection (D115; the rules are in fetch_keep.h)
+//
+// After a request that ended well its client, connection open, goes into
+// this one slot instead of being closed. The next fetch takes it out: it
+// uses it if the rules allow, and closes it otherwise before it opens its
+// own, so that an idle session never stands beside a new one. A client is
+// in the slot or in one task's hands, never both, so nothing else guards it.
+//
+// What closes an idle one: a timer, 20 seconds after its last use, and the
+// network going down. Both hand the closing to a job: closing a TLS session
+// is not work for the timer task or the event dispatcher.
+// ---------------------------------------------------------------------------
+
+static struct {
+    esp_http_client_handle_t client;
+    fetch_keep_key_t key;
+    int64_t since_ms;  // when it was last used
+} s_kept;
+static portMUX_TYPE s_kept_lock = portMUX_INITIALIZER_UNLOCKED;
+static esp_timer_handle_t s_keep_timer;
+static bool s_keep_starting;
+
+static int64_t keep_now_ms(void)
+{
+    return esp_timer_get_time() / 1000;
+}
+
+static void client_drop(esp_http_client_handle_t client)
+{
+    esp_http_client_close(client);
+    esp_http_client_cleanup(client);
+}
+
+// Takes the kept client out of the slot; NULL when there is none.
+static esp_http_client_handle_t kept_take(fetch_keep_key_t *key, int64_t *idle_ms)
+{
+    const int64_t now = keep_now_ms();
+    portENTER_CRITICAL(&s_kept_lock);
+    esp_http_client_handle_t client = s_kept.client;
+    s_kept.client = NULL;
+    *key = s_kept.key;
+    *idle_ms = now - s_kept.since_ms;
+    portEXIT_CRITICAL(&s_kept_lock);
+    return client;
+}
+
+static void keep_arm(int64_t in_ms)
+{
+    if (s_keep_timer != NULL) {
+        esp_timer_stop(s_keep_timer);  // an error only says it was not running
+        esp_timer_start_once(s_keep_timer, (uint64_t)(in_ms < 100 ? 100 : in_ms) * 1000);
+    }
+}
+
+// Puts a client into the slot as last used at `since_ms`. With the slot
+// taken meanwhile (another task's fetch ended first) this one is closed.
+static void kept_put(esp_http_client_handle_t client, const fetch_keep_key_t *key, int64_t since_ms)
+{
+    portENTER_CRITICAL(&s_kept_lock);
+    const bool stored = s_kept.client == NULL;
+    if (stored) {
+        s_kept.client = client;
+        s_kept.key = *key;
+        s_kept.since_ms = since_ms;
+    }
+    portEXIT_CRITICAL(&s_kept_lock);
+    if (stored) {
+        keep_arm(since_ms + FETCH_KEEP_IDLE_MS - keep_now_ms() + 200);
+    } else {
+        client_drop(client);
+    }
+}
+
+// arg: non-NULL to close it whatever its age (the network went down).
+static esp_err_t keep_close_job(void *arg)
+{
+    fetch_keep_key_t key;
+    int64_t idle_ms = 0;
+    esp_http_client_handle_t client = kept_take(&key, &idle_ms);
+    if (client == NULL) {
+        return ESP_OK;
+    }
+    if (arg != NULL || idle_ms >= FETCH_KEEP_IDLE_MS || idle_ms < 0) {
+        client_drop(client);
+    } else {
+        kept_put(client, &key, keep_now_ms() - idle_ms);  // used again since the timer was set
+    }
+    return ESP_OK;
+}
+
+static void keep_timer_cb(void *arg)
+{
+    (void)arg;
+    if (p3a_job_submit(P3A_JOBS_IO, "close the kept connection", keep_close_job, NULL, NULL) != ESP_OK) {
+        keep_arm(5000);  // the runner is full: asked again soon
+    }
+}
+
+static void keep_on_net_down(const p3a_event_t *event, void *ctx)
+{
+    (void)event;
+    (void)ctx;
+    p3a_job_submit(P3A_JOBS_IO, "close the kept connection", keep_close_job, (void *)1, NULL);
+}
+
+// Once, by whichever fetch comes first: the timer and the subscription.
+static void keep_start(void)
+{
+    portENTER_CRITICAL(&s_kept_lock);
+    const bool mine = !s_keep_starting;
+    s_keep_starting = true;
+    portEXIT_CRITICAL(&s_kept_lock);
+    if (!mine) {
+        return;
+    }
+    const esp_timer_create_args_t args = {.callback = keep_timer_cb, .name = "fetch_keep"};
+    esp_timer_handle_t timer = NULL;
+    if (esp_timer_create(&args, &timer) != ESP_OK) {
+        // Without a timer nothing would close an idle connection: none is kept.
+        ESP_LOGE(TAG, "no timer for the kept connection; connections are not kept");
+        return;
+    }
+    p3a_event_subscribe(P3A_EVENT_NET_DOWN, keep_on_net_down, NULL);
+    s_keep_timer = timer;
+}
+
+// ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
 
@@ -179,6 +311,27 @@ static void apply_headers(esp_http_client_handle_t client, const http_fetch_requ
             esp_http_client_set_header(client, req->headers[i].name, req->headers[i].value);
         }
     }
+}
+
+// Makes a kept client ready for another request to the same host. The
+// headers of the request before go, and "Host" with them: the client sets
+// it itself only when the host changes, so it is set here, the way the
+// client writes it (the port only when it is not the scheme's own). A
+// request without it is answered 404 by servers that serve many names.
+static bool client_retarget(esp_http_client_handle_t client, const fetch_keep_key_t *key, const char *url, bool post,
+                            int timeout_ms)
+{
+    char host[FETCH_KEEP_HOST_MAX + 8];
+    if (key->port == 80 || key->port == 443) {
+        snprintf(host, sizeof(host), "%s", key->host);
+    } else {
+        snprintf(host, sizeof(host), "%s:%u", key->host, (unsigned)key->port);
+    }
+    return esp_http_client_delete_all_headers(client) == ESP_OK && esp_http_client_set_url(client, url) == ESP_OK &&
+           esp_http_client_set_header(client, "Host", host) == ESP_OK &&
+           esp_http_client_set_method(client, post ? HTTP_METHOD_POST : HTTP_METHOD_GET) == ESP_OK &&
+           esp_http_client_set_timeout_ms(client, timeout_ms) == ESP_OK &&
+           esp_http_client_set_header(client, "User-Agent", "ESP32 HTTP Client/1.0") == ESP_OK;  // the client's own default
 }
 
 // Block (poll, never acquire) while the SDIO bus is held by a WiFi-heavy op.
@@ -394,6 +547,12 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
     bool      buffer_full = false;
     bool      too_large = false;
     bool      aborted = false;
+    const bool post = (req->method == HTTP_FETCH_POST);
+    bool      stale_retried = false;  // one request is made again for free at most once
+    bool      free_retry = false;     // this pass of the loop is that retry
+    bool      last_reused = false;
+
+    keep_start();
 
     // Hold a TLS-concurrency slot for the duration of the live network work.
     // Acquired here (after the SDIO wait and the redirect-scratch alloc, which
@@ -411,7 +570,7 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
              attempt < max_attempts && !success && fatal == ESP_OK && !got_redirect;
              attempt++) {
 
-            if (attempt > 0) {
+            if (attempt > 0 && !free_retry) {
                 uint32_t delay = backoff_for(req, attempt);
                 if (delay) {
                     ESP_LOGW(TAG, "Retrying %.*s in %lums (attempt %d/%d)",
@@ -423,7 +582,8 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
                 }
             }
             if (!sink_reset(sink)) { fatal = ESP_FAIL; break; }
-            attempts_used++;
+            if (!free_retry) attempts_used++;
+            free_retry = false;
 
             esp_http_client_config_t cfg = {
                 .url = cur_url,
@@ -432,37 +592,68 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
                 .buffer_size = rx_buf,
                 .buffer_size_tx = req->tx_buffer_size,  // 0 -> IDF default
             };
-            if (req->method == HTTP_FETCH_POST) {
+            if (post) {
                 cfg.method = HTTP_METHOD_POST;
             }
+            // The same for every client, since a kept one may serve a request of
+            // either kind: redirects are never followed by the client itself (they
+            // are not anyway, the way it is driven here), and the handler looks at
+            // the user data, which is set per request below.
+            cfg.disable_auto_redirect = true;
+            cfg.event_handler = capture_location_cb;
             if (manual_redirect) {
-                cfg.disable_auto_redirect = true;
-                cfg.event_handler = capture_location_cb;
-                cfg.user_data = redir;
                 redir->location[0] = '\0';
             }
 
-            esp_http_client_handle_t client = esp_http_client_init(&cfg);
+            // The kept connection, if it serves this request; closed if it does not.
+            esp_http_client_handle_t client = NULL;
+            bool reused = false;
+            fetch_keep_key_t key;
+            const bool keyed = fetch_keep_key(cur_url, rx_buf, req->tx_buffer_size, &key);
+            {
+                fetch_keep_key_t kept_key;
+                int64_t idle_ms = 0;
+                esp_http_client_handle_t kept = kept_take(&kept_key, &idle_ms);
+                if (kept != NULL) {
+                    if (keyed && fetch_keep_usable(&kept_key, idle_ms, &key, post) &&
+                        client_retarget(kept, &key, cur_url, post, timeout_ms)) {
+                        client = kept;
+                        reused = true;
+                    } else {
+                        client_drop(kept);
+                    }
+                }
+            }
+            if (client == NULL) {
+                client = esp_http_client_init(&cfg);
+            }
             if (!client) {
                 ESP_LOGE(TAG, "Failed to init HTTP client");
                 continue;
             }
+            esp_http_client_set_user_data(client, manual_redirect ? redir : NULL);
+            last_reused = reused;
 
             apply_headers(client, req);
 
             size_t open_len = (req->method == HTTP_FETCH_POST) ? req->body_len : 0;
             esp_err_t err = esp_http_client_open(client, open_len);
             if (err != ESP_OK) {
-                ESP_LOGE(TAG, "HTTP open failed: %s", esp_err_to_name(err));
                 esp_http_client_cleanup(client);
+                if (fetch_keep_free_retry(reused, post, false, stale_retried)) {
+                    // The server had closed the kept connection: asked again on a new one.
+                    stale_retried = free_retry = true;
+                    attempt--;
+                    continue;
+                }
+                ESP_LOGE(TAG, "HTTP open failed: %s", esp_err_to_name(err));
                 continue;
             }
             if (req->method == HTTP_FETCH_POST && req->body_len > 0) {
                 int w = esp_http_client_write(client, (const char *)req->body, req->body_len);
                 if (w != (int)req->body_len) {
                     ESP_LOGE(TAG, "HTTP write %d/%zu failed", w, req->body_len);
-                    esp_http_client_close(client);
-                    esp_http_client_cleanup(client);
+                    client_drop(client);
                     continue;
                 }
             }
@@ -470,10 +661,17 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
             esp_http_client_fetch_headers(client);
             content_length = esp_http_client_get_content_length(client);
             last_status = esp_http_client_get_status_code(client);
+            if (last_status <= 0 && fetch_keep_free_retry(reused, post, false, stale_retried)) {
+                // Nothing of an answer came on the kept connection: the server had
+                // closed it. Asked again on a new one, and not as an attempt.
+                client_drop(client);
+                stale_retried = free_retry = true;
+                attempt--;
+                continue;
+            }
 
             if (last_status == 404) {
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 fatal = P3A_ERR_MISSING;
                 break;
             }
@@ -483,14 +681,12 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
                     retry_after = parse_retry_after(v);
                 }
                 if (req->on_rate_limited) req->on_rate_limited(retry_after, req->user_ctx);
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 fatal = P3A_ERR_RATE_LIMITED;
                 break;
             }
             if (last_status == 401 || last_status == 403) {
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 fatal = P3A_ERR_AUTH;
                 break;
             }
@@ -502,32 +698,28 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
                     ESP_LOGE(TAG, "Redirect %d with no Location header", last_status);
                     fatal = ESP_FAIL;
                 }
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 break;  // leave attempt loop; hop loop advances iff got_redirect
             }
             bool status_ok = (last_status == 200) ||
                              (req->accept_2xx && last_status >= 200 && last_status < 300);
             if (!status_ok) {
                 ESP_LOGW(TAG, "HTTP status %d for %.*s", last_status, url_log_len(cur_url), cur_url);
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 continue;  // retry
             }
 
             // --- 200 OK (or accepted 2xx) ---
             if (content_length == 0 && req->treat_empty_as_not_found) {
                 ESP_LOGW(TAG, "Empty body (200, Content-Length: 0): %.*s", url_log_len(cur_url), cur_url);
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 fatal = P3A_ERR_MISSING;
                 break;
             }
             if (max_size > 0 && content_length > max_size) {
                 ESP_LOGW(TAG, "Response too large: %lld > %lld bytes",
                          (long long)content_length, (long long)max_size);
-                esp_http_client_close(client);
-                esp_http_client_cleanup(client);
+                client_drop(client);
                 too_large = true;
                 fatal = ESP_ERR_INVALID_SIZE;
                 break;
@@ -552,8 +744,23 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
             bool chunked_incomplete = esp_http_client_is_chunked_response(client) &&
                                       !esp_http_client_is_complete_data_received(client);
 
-            esp_http_client_close(client);
-            esp_http_client_cleanup(client);
+            // Kept for the next request when this one ended well (the checks are
+            // those made below) with the whole body read; closed otherwise.
+            {
+                const bool chunked = esp_http_client_is_chunked_response(client);
+                const bool complete = chunked ? !chunked_incomplete
+                                              : (content_length > 0 && sink->bytes == (size_t)content_length);
+                const bool succeeded = br == BODY_OK && (sink->bytes > 0 || req->allow_empty_body) &&
+                                       !(req->min_size > 0 && sink->bytes < req->min_size);
+                if (keyed && s_keep_timer != NULL &&
+                    fetch_keep_worth(succeeded, complete, esp_http_client_is_persistent_connection(client),
+                                     p3a_mem_level() == P3A_MEM_OK)) {
+                    esp_http_client_set_user_data(client, NULL);  // the redirect scratch is freed below
+                    kept_put(client, &key, keep_now_ms());
+                } else {
+                    client_drop(client);
+                }
+            }
 
             if (br == BODY_ABORTED) {
                 ESP_LOGI(TAG, "Transfer aborted by caller: %.*s", url_log_len(cur_url), cur_url);
@@ -627,6 +834,7 @@ static esp_err_t do_fetch(const http_fetch_request_t *req, fetch_sink_t *sink,
         result->buffer_full     = buffer_full;
         result->too_large       = too_large;
         result->aborted         = aborted;
+        result->reused          = last_reused;
         result->retry_after_sec = retry_after;
     }
 

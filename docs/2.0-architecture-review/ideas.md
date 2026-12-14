@@ -235,6 +235,8 @@ Proposed, in this order, each a step that can be soaked by itself:
    per host for the few hosts in use. That is a configuration change, and
    `tools/compare_sdkconfig.py` gets a listed difference.
 
+**Decided 2026-12-14 (D115): step 1 is built**, as above with one change: a POST uses a kept connection only within 5 s and is never sent twice. Device-tested, not yet soaked (ledger). Step 2 only if step 1 leaves much.
+
 What step 1 must be tested on: a host test of the rule (same host or not,
 idle too long, after an error: pure, `fetch_keep.c`), the fetch device
 tests against the LAN mirror with a server that closes kept connections,

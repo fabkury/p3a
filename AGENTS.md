@@ -256,6 +256,9 @@ All in `components/p3a_util`; each header explains itself at the top.
   firmware update). Nothing else opens an HTTP client. Its answers are `p3a_err.h`'s: act on `MISSING`,
   `RATE_LIMITED` and `AUTH`, never on a status number. It logs only a
   URL's host; do not log a URL elsewhere, because keys travel in them.
+  It keeps one connection open for the next request to the same host
+  (D115): the rules are `fetch_keep.c` (pure, host-tested), change
+  behaviour there. A POST is never sent twice for it.
 - **The firmware update** is `components/p3a_update`. Which release a
   device may install (`update_release.c`), when it looks and whether a
   new firmware has proved itself (`update_policy.c`) are pure with host

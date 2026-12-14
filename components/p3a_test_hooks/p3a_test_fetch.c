@@ -2,7 +2,9 @@
 // Test commands for the HTTP fetcher. Arguments are JSON.
 //
 // !fetch get {"url": "..."}                 fetches into memory (at most 16 KB); answers the
-//                                           result, the status, the size and the first bytes
+//                                           result, the status, the size and the first bytes.
+//                                           With "post": "text" it is a POST with that body;
+//                                           with "attempts": n it is tried at most n times
 // !fetch blob {"url": "...", "format": n}   downloads to the card, hashing as it writes, and
 //                                           takes the file into the blob store; answers the
 //                                           SHA-256 and the blob's reference
@@ -52,8 +54,18 @@ static void cmd_fetch(const char *args)
         p3a_test_reply_err("fetch get {\"url\":...} | fetch blob {\"url\":...,\"format\":n}");
         return;
     }
-    const http_fetch_request_t req = {.url = url->valuestring, .user_agent = "p3a-test", .hash_file = blob,
-                                      .max_size = 4 * 1024 * 1024};
+    const cJSON *post = cJSON_GetObjectItemCaseSensitive(json, "post");
+    const cJSON *attempts = cJSON_GetObjectItemCaseSensitive(json, "attempts");
+    http_fetch_request_t req = {.url = url->valuestring, .user_agent = "p3a-test", .hash_file = blob,
+                                .max_size = 4 * 1024 * 1024};
+    if (cJSON_IsString(post)) {
+        req.method = HTTP_FETCH_POST;
+        req.body = post->valuestring;
+        req.body_len = strlen(post->valuestring);
+    }
+    if (cJSON_IsNumber(attempts)) {
+        req.max_attempts = attempts->valueint;
+    }
     http_fetch_result_t result = {0};
     cJSON *out = cJSON_CreateObject();
     esp_err_t err;
@@ -96,6 +108,7 @@ static void cmd_fetch(const char *args)
     cJSON_AddNumberToObject(out, "status", result.http_status);
     cJSON_AddNumberToObject(out, "bytes", (double)result.bytes);
     cJSON_AddNumberToObject(out, "attempts", result.attempts);
+    cJSON_AddBoolToObject(out, "reused", result.reused);
     cJSON_Delete(json);
     reply(out);
 }

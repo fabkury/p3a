@@ -30,6 +30,11 @@
  * esp_http_client reports end-of-stream, and large downloads could lose every
  * retry as a truncated read; capping concurrency removes that structurally.
  *
+ * One connection is kept open after a request that ended well, for the next
+ * request to the same host (fetch_keep.h has the rules, D115): a new TLS
+ * session costs this device up to 1.6 s. Callers see nothing of it but
+ * result->reused.
+ *
  * Two sinks, one core:
  *   - http_fetch_to_buffer() — body into a caller-owned buffer (JSON/text APIs)
  *   - http_fetch_to_file()   — body into a file on the SD card (binary artwork)
@@ -80,6 +85,7 @@ typedef struct {
     bool     buffer_full;       ///< fetch_to_buffer hit buf_size-1 (response too big)
     bool     too_large;         ///< the body is over req->max_size, by its Content-Length or as it came
     bool     aborted;           ///< should_abort fired
+    bool     reused;            ///< the last attempt went out on a connection kept from an earlier request
     uint32_t retry_after_sec;   ///< parsed Retry-After on 429 (0 if absent/non-numeric)
     bool     has_sha256;        ///< sha256 below is the delivered body's (hash_file, file or stream sink, success)
     uint8_t  sha256[32];

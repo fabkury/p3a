@@ -4,8 +4,8 @@
 # Moved from 1.x unchanged but for its error names (p3a_err.h) and the
 # file's SHA-256 computed as it is written.
 idf_component_register(
-    SRCS "http_fetch.c"
+    SRCS "http_fetch.c" "fetch_keep.c"
     INCLUDE_DIRS "include"
     REQUIRES esp_common
-    PRIV_REQUIRES esp_http_client mbedtls p3a_storage p3a_util sdio_bus
+    PRIV_REQUIRES esp_http_client esp_timer mbedtls p3a_storage p3a_util sdio_bus
 )

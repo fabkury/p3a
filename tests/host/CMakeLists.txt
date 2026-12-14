@@ -174,6 +174,9 @@ p3a_host_test(test_pin_table
 p3a_host_test(test_evict
     SOURCES library/test_evict.c ${LIBRARY}/p3a_evict.c
     INCLUDES ${LIBRARY}/include ${P3A_STUBS})
+p3a_host_test(test_fetch_keep
+    SOURCES library/test_fetch_keep.c ${P3A_COMPONENTS}/p3a_fetch/fetch_keep.c
+    INCLUDES ${P3A_COMPONENTS}/p3a_fetch)
 
 # --- sources ----------------------------------------------------------------
 p3a_host_test(test_giphy_parse

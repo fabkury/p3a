@@ -136,7 +136,7 @@ const widgets = {
         const total = s.total_mb * 1024 * 1024, free = s.free_mb * 1024 * 1024;
         const used = total > 0 ? Math.round(((total - free) / total) * 100) : 0;
         return `<div class="info-row"><span class="info-label">${esc(formatBytes(free))} free of ${esc(formatBytes(total))}</span><span class="info-value">${100 - used}% free</span></div>`
-            + `<div class="progress-bar" style="height:6px;"><div class="progress-fill" style="width:${used}%;"></div></div>`
+            + `<div class="progress-bar"><div class="progress-fill" style="width:${used}%;"></div></div>`
             + row('Folder', s.root)
             + '<p class="warning">You can reach the card from a computer over the USB-C port next to the buttons.</p>';
     },

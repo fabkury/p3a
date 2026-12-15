@@ -139,6 +139,28 @@ static void test_a_title_that_is_the_thing_to_read_is_drawn_twice_as_large(void)
     guard_intact();
 }
 
+static void test_the_progress_bar_is_thick_enough_to_read(void)
+{
+    p3a_ui_content_t c;
+    int y0, y1, x40;
+    p3a_ui_content(&c, "Updating p3a", 40, "Do not unplug");
+    fresh(0);
+    ui_draw_screen(&canvas, &style, &c);
+    rows_with(style.accent, &y0, &y1);
+    // The fill itself, not its outline: at least as tall as a line of text.
+    TEST_ASSERT_GREATER_OR_EQUAL(style.font->height * style.text_scale, y1 - y0 + 1);
+    x40 = (int)count(style.accent);
+    c.progress = 80;
+    fresh(0);
+    ui_draw_screen(&canvas, &style, &c);
+    TEST_ASSERT_INT_WITHIN((unsigned)(2 * (y1 - y0 + 1)), 2 * x40, (int)count(style.accent));  // twice as far, twice as long
+    c.progress = 0;
+    fresh(0);
+    ui_draw_screen(&canvas, &style, &c);
+    TEST_ASSERT_EQUAL(0, count(style.accent));
+    guard_intact();
+}
+
 static void test_no_words_can_push_anything_off_the_screen(void)
 {
     p3a_ui_content_t c;
@@ -329,6 +351,7 @@ int main(void)
     RUN_TEST(test_the_built_in_font_opens_and_the_default_style_suits_the_panel);
     RUN_TEST(test_a_screen_is_title_then_text_then_bar_centred_on_the_background);
     RUN_TEST(test_a_title_that_is_the_thing_to_read_is_drawn_twice_as_large);
+    RUN_TEST(test_the_progress_bar_is_thick_enough_to_read);
     RUN_TEST(test_no_words_can_push_anything_off_the_screen);
     RUN_TEST(test_a_banner_is_a_band_at_the_viewers_bottom_and_leaves_the_rest);
     RUN_TEST(test_rows_line_up_in_two_columns_and_the_hint_sits_at_the_bottom);

@@ -9,7 +9,7 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.3-a, M5.3-b) |
 | Next action | (1) **The soak of 2026-12-14 failed the pass bar** (RUN-20261214-01: two frames some 680 ms late in its first 70 s; session log): find what held core 0 for 800 ms, then soak again. Until then M6.1's "no in-scope stall" does not stand for a unit whose playset is filling. (2) Keep-alive in `http_fetch` (D115) is built and device-tested but not soaked: soak it once (1) is understood. (3) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
@@ -57,7 +57,7 @@ reopened (why).
 | M4.4 Pinned lists and "show this" | done 2026-11-25. Tiers: host tests (38 programs, also under the sanitizers), device tests (the whole suite: 330 passed, 6 skipped; the pin tests again on the last build), test, release and trace builds. Manual: M4.4-a. Not verified: listed in the log entry |
 | M4.5 Makapix | done 2026-11-26 but for manual check M4.5-b (a like, the site's buttons). The source, registration, the link, commands, views, likes, renewal, the server's playsets. Tiers: host tests, device tests unregistered and, live, on the registered dev unit |
 | M5.1 Embedded web UI | done 2026-11-26. Four pages, the museum browser, the "Followed" pill. Tiers: node (42 cases), device tests, every page clicked in Chrome on the dev unit. `legacy/webui` is gone |
-| M5.2 Firmware OTA for 2.x | done 2026-11-25 but for manual check M5.2-a (one update from GitHub itself). Tiers: host tests, device tests (the whole cycle from a mirror), and the cycle clicked through the update page in Chrome |
+| M5.2 Firmware OTA for 2.x | done 2026-11-25; manual check M5.2-a (one update from GitHub itself) cleared 2026-12-15. Tiers: host tests, device tests (the whole cycle from a mirror), and the cycle clicked through the update page in Chrome |
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action). **Reopened 2026-12-14**: RUN-20261214-01 had two in-scope stalls in its first 70 s, while the playset was filling (session log) |
@@ -80,11 +80,6 @@ Open:
 - **M5.3-b, the flasher program.** Build it
   (`python host/p3a-flasher/build_flasher.py release/v<version>`), run
   `p3a-flasher.exe`, flash a board, see the question before it erases.
-- **M5.2-a, one real update from GitHub.** Publish a pre-release with a
-  `p3a-v2.bin` built from `v2`, turn on "Offer pre-release firmware", look,
-  install, and see the device restart into it and be kept. The cycle is
-  device-tested against a mirror on the LAN; this adds GitHub's redirect
-  and its TLS.
 - **M5.1-a, dragging in the playset editor: what is left, the phone.**
   With a mouse it passed (Fab, 2026-12-15: rows of "Work mix" dragged by
   the handle; the new order was there on returning to the page, and the
@@ -107,6 +102,14 @@ Open:
 
 Cleared:
 
+- **M5.2-a, one real update from GitHub.** Cleared by Fab on 2026-12-15:
+  nothing offered with pre-releases off; with "Offer pre-release
+  firmware" on, 2.0.0-dev.1 offered with its notes, installed from the
+  update page with the progress on the page and on the screen, the
+  restart into it. The log: on trial at 1.4 s, kept at 15 s. The release
+  was in a disposable public repository, deleted after, and the test
+  build was pointed at it (`!update source`): GitHub's own API, redirect,
+  TLS and digest, with nothing published on `fabkury/p3a` (session log).
 - **M3.6-a, the card on a computer.** Cleared by Fab on 2026-12-15, on
   the release build and a Windows computer: the screen said the card was
   in use, the drive appeared, a WebP copied into `p3a/animations` and the
@@ -548,6 +551,30 @@ On the release build of `210e92d1`.
   every other channel of "Work mix" is complete, 69 of Mia's 1,024 are
   left, and the log says `NOT_PLAYABLE`.
 - **M3.3-a** put off by Fab: the card is behind the back plate.
+- **M5.2-a cleared** (the checklist says how). Why not on `fabkury/p3a`,
+  and what M6.4 has to mind when 2.x releases start there:
+  - The web flasher that is live (from `main`) offers every release from
+    major version 1 up and selects the newest by itself, a pre-release
+    too. `publish-firmware-to-pages.yml` copies any published release,
+    pre-releases included, into `main`. So 2.0's flasher page has to be
+    on `main` before the first 2.x release of any kind.
+  - A 1.x unit reads the newest three releases and takes the first that
+    is not a pre-release. Three 2.x pre-releases in a row hide 1.2.x from
+    it, and once 2.0.0 is the newest it finds no `p3a.bin` there: it can
+    update no more, to a later 1.2.x neither. 1.2.5 goes out first. (Read
+    in 1.x's code, not tried.)
+- **Progress bars are thicker (D116)**: Fab found them hard to read. On
+  the panel the bar was 18 pixels with 6 of colour; it is 54 with 42. On
+  the web pages 12 became 24, the card's meter on the settings page from
+  6. Tested: `test_ui_draw` (a new case; 49 host programs), the web
+  tests, and on the device `test_ui_drawing.py` (the panel equals the
+  workstation's drawing), smoke and `test_ui.py`, where one case failed:
+  it expects no files of the user's on the card, and Fab's WebP is there.
+- **The test console gave no answer for 5 s** once, some half a minute
+  after a start, with the playset's channels being listed; seconds later
+  it answered in 0.1 s. It runs in the APP class on core 0, above the
+  content task. Perhaps the same as what held core 0 in RUN-20261214-01
+  (Next action 1).
 
 ### 2026-12-14: the whole suite; files that are gone no longer cost a turn (D114); O23 answered (D113); a soak that failed; keep-alive (D115)
 

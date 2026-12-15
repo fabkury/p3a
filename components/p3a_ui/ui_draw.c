@@ -145,7 +145,9 @@ void ui_draw_screen(const ui_canvas_t *canvas, const ui_style_t *style, const p3
     const int32_t column = vw - 2 * style->margin;
     const int32_t gap = style->font->height * style->text_scale / 2;  // between the parts
     const int32_t line_gap = style->text_scale * 2;
-    const int32_t bar_h = style->font->height * style->text_scale / 2;
+    // Taller than a line of text, so that how far it is reads from across a
+    // room (Fab, 2026-12-15): 54 pixels on the panel, 42 of them the fill.
+    const int32_t bar_h = style->font->height * style->text_scale * 3 / 2;
     const bool has_title = content->title[0] != '\0', has_text = content->text[0] != '\0';
     const bool has_bar = content->progress >= 0;
 

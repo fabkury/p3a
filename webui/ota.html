@@ -140,6 +140,17 @@ button {
     margin-top: var(--sp-4);
     line-height: 1.4;
 }
+.next-generation {
+    color: var(--c-text);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin-top: var(--sp-4);
+}
+.next-generation a {
+    color: inherit;
+    text-decoration: underline;
+    font-weight: 600;
+}
 .both-updates-banner {
     display: none;
     background: var(--c-warning);
@@ -217,6 +228,7 @@ button {
 
 <button class="btn-secondary" id="check-btn" onclick="checkUpdate()">Check for Updates</button>
 <div class="last-checked" id="last-checked">Last checked: never</div>
+<div class="card next-generation"><strong>p3a 2.0 is on its way.</strong> It is a new generation of p3a and installs once over a USB cable, so this page will not offer it. Look for it at <a href="https://github.com/fabkury/p3a" target="_blank" rel="noopener">github.com/fabkury/p3a</a>.</div>
 <div class="footer-tip">For the best experience, keep both firmware and web UI updated.</div>
 
 <nav class="bottom-nav">

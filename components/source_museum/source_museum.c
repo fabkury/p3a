@@ -26,7 +26,7 @@ static const char *TAG = "museum";
 #define URL_BYTES    768
 #define PAGE_PAUSE_MS 200  // between two pages: the museums' servers are not built for bursts
 
-static char s_user_agent[48];
+static char s_user_agent[96];
 
 static p3a_settings_t *settings_now(void)
 {
@@ -247,8 +247,10 @@ static void museum_channel_range(p3a_channel_range_t *out)
 
 esp_err_t source_museum_start(void)
 {
-    // Museums ask automated clients to say what they are.
-    snprintf(s_user_agent, sizeof(s_user_agent), "p3a/%s", esp_app_get_description()->version);
+    // Museums ask automated clients to say what they are. The page is how to
+    // reach whoever runs them (D118): no e-mail address travels in a request.
+    snprintf(s_user_agent, sizeof(s_user_agent), "p3a/%s (+https://github.com/fabkury/p3a)",
+             esp_app_get_description()->version);
     static const p3a_source_ops_t ops = {
         .source = P3A_SOURCE_MUSEUM,
         .name = "museum",

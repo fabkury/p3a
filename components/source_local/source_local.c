@@ -161,7 +161,8 @@ esp_err_t source_local_start(void)
         .path = local_path,
         .refresh_interval_s = local_refresh_interval_s,
         .index_capacity = local_index_capacity,
-        .smooth = false,  // the user's files are shown as they are, pixel for pixel
+        .smooth = false,       // pixel art, mostly: every pixel sharp
+        .smooth_jpeg = true,   // but a JPEG is a photograph (D117)
     };
     if (s_lock == NULL) {
         s_lock = xSemaphoreCreateMutex();

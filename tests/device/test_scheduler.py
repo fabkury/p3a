@@ -6,9 +6,11 @@ still active after a restart.
 
 The arithmetic (shares, picks, history) is host-tested; this is the wiring.
 """
+import io
 import time
 
 import pytest
+from PIL import Image
 
 import lab
 from test_api import Api
@@ -188,6 +190,26 @@ def test_an_artwork_that_fails_costs_nothing_and_leaves_the_last_one_playing(rig
     assert bad["channels"][0]["available"] == 0, "not offered again until the folder is listed anew"
     assert rig.relist(1)["channels"][0]["available"] == 1, "still on the card: a user's file is never deleted"
     rig.remove("zz-sched-bad.png")
+
+
+def test_of_the_users_own_files_only_a_jpeg_is_scaled_smoothly(rig):
+    """Scaled up some eleven times with sharp pixels, most rows of the panel repeat the row above. With the
+    smooth scaler nearly none does."""
+    def repeated_rows(name: str) -> float:
+        rig.put(name, (CORPUS / "good" / FILES[name][0]).read_bytes())
+        rig.relist(1)
+        status = rig.step("next")
+        assert status["current"] == name
+        time.sleep(0.5)
+        shot = Image.open(io.BytesIO(rig.api.get("/api/v2/test/screenshot", timeout=60).body)).convert("RGB")
+        picture = shot.crop((0, 120, 360, 600))  # inside the picture, and clear of the clock
+        rows = [picture.crop((0, y, 360, y + 1)).tobytes() for y in range(480)]
+        rig.remove(name)
+        return sum(a == b for a, b in zip(rows, rows[1:])) / 479
+
+    sharp, smooth = repeated_rows("zz-sched-b.png"), repeated_rows("zz-sched-c.jpg")
+    assert sharp > 0.8 and smooth < 0.3, f"rows that repeat: PNG {sharp:.2f}, JPEG {smooth:.2f}"
+    rig.relist(0)
 
 
 def test_one_next_gets_past_many_artworks_whose_files_are_gone(rig):

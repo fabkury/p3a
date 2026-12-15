@@ -147,14 +147,27 @@ typedef struct {
     void (*channel_range)(p3a_channel_range_t *out);
 
     // Whether this source's pictures are scaled smoothly (photographs,
-    // paintings) or with sharp pixels (pixel art).
+    // paintings) or with sharp pixels (pixel art). Asked through
+    // p3a_source_draws_smoothly().
     bool smooth;
+
+    // For a source of sharp pixels: its JPEG files are scaled smoothly all
+    // the same. A JPEG is a photograph far more often than pixel art, which
+    // the format damages (D117: the user's own files).
+    bool smooth_jpeg;
 
     // Whether very elongated artworks of its channels are passed over (the
     // `aspect_filter` settings): for sources whose pictures come in any
     // shape and were not chosen one by one by the user.
     bool filter_aspect;
 } p3a_source_ops_t;
+
+// How an artwork of `format` from this source is scaled up: smoothly, or
+// with sharp pixels. False for no source.
+static inline bool p3a_source_draws_smoothly(const p3a_source_ops_t *ops, p3a_format_t format)
+{
+    return ops != NULL && (ops->smooth || (ops->smooth_jpeg && format == P3A_FORMAT_JPEG));
+}
 
 // Registers a source. The table must stay valid for good (make it static).
 // ESP_ERR_INVALID_ARG for a missing name or refresh function or a number out

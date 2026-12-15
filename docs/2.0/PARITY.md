@@ -72,7 +72,7 @@ describe what a client can do, not the 1.x URL.
 |---|---|---|---|---|
 | [x] | Animated WebP, GIF, APNG; static PNG, JPEG, BMP; transparency | keep | M2.1 | `test_decoders.py`, `test_player.py::test_a_file_of_each_format_reaches_the_panel`; M2.1-a cleared |
 | [x] | Fit to screen with aspect ratio kept, centred, borders in the background colour; the colour also prepaints boot | keep | M2.4 | Done in M2.1 |
-| [x] | Bilinear upscaling for Giphy, Klipy and museum art; nearest-neighbour for the rest | keep | M2.4 | The source's table says which (`smooth`); the user's files: O18 |
+| [x] | Bilinear upscaling for Giphy, Klipy and museum art; nearest-neighbour for the rest | keep | M2.4 | The source's table says which (`smooth`); the user's own JPEG files are smooth too (D117) |
 | [x] | Pinned Giphy, Klipy and museum art plays nearest-neighbour, because the choice is made by channel type | decide | M4.4 | Q4, D78: it follows the art's own source |
 | [x] | GIF and WebP loop counts ignored; APNG `num_plays` honored | keep | M2.1 | `test_player.py`: a GIF and a WebP that say "once" play for ever; an APNG that says "twice" holds its last frame |
 | [x] | Max-speed playback setting | keep | M2.4 | Done in M2.1 |
@@ -260,11 +260,11 @@ also listed in the ledger.
 |---|---|---|---|
 | Q1 | Brightness is saved by the web UI but never read at boot, so the device always starts at 100 | Decided 2026-11-18 (D28): remembered and restored at boot | done |
 | Q2 | Reading settings returns the stored API keys in clear to anyone on the LAN. The browser-side museum browse reads the Harvard and Smithsonian keys this way | Decided 2026-11-18 (D33): always masked; one narrow call for the two museum keys only | done |
-| Q3 | The first update check happens 12 hours after boot, never at boot | Add a check shortly after boot? | M5.2: working answer D87, two minutes after the network comes up |
-| Q4 | Pinned Giphy, Klipy and museum art is upscaled nearest-neighbour, while the same art in its own channel is bilinear. The user guide documents this | Decided 2026-11-25 (D78), for Fab to overturn: the scaling follows the art's own source | M4.4 |
+| Q3 | The first update check happens 12 hours after boot, never at boot | Add a check shortly after boot? | Decided 2026-12-15 (D87): two minutes after the network comes up |
+| Q4 | Pinned Giphy, Klipy and museum art is upscaled nearest-neighbour, while the same art in its own channel is bilinear. The user guide documents this | Decided 2026-12-15 (D78): the scaling follows the art's own source | M4.4 |
 | Q5 | There is no factory reset a user can reach; only "erase Wi-Fi" and "unregister" | Decided 2026-11-18 (D28): added, API and web UI. The store side is done; the API call is M1.5 and the button M5.1 | done |
 | Q6 | Core dumps are written to flash but nothing can read them without a cable | Decided 2026-11-18 (D34): summary in status, download and erase calls, a warning in the web UI | done |
 | Q7 | Giphy rendition, format and prefer-downsized, the view-ack flag and the processing-indicator switch are settable only through the API | Decided 2026-11-18 (D29): kept as settings, hidden from the page | done |
-| Q8 | Raw SD debug endpoints and the frame-trace provocations exist behind build options | Decided 2026-11-25 (D94), for Fab to overturn: not carried over | done |
-| Q9 | The Makapix `set_mirror` command answers "unsupported" | Leave as is? | M4.5 |
+| Q8 | Raw SD debug endpoints and the frame-trace provocations exist behind build options | Decided 2026-12-15 (D94): not carried over | done |
+| Q9 | The Makapix `set_mirror` command answers "unsupported" | Decided 2026-12-15 (D121): left as is | M4.5 |
 | Q10 | The dwell limit differs between the settings blob (86,400 s) and the dedicated endpoint (100,000 s) | Working decision (D30): one limit, 86,400 s, from the schema | done |

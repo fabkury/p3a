@@ -69,7 +69,7 @@ void sched_changed(void)
 static esp_err_t record_path(const p3a_record_t *record, char *out, size_t len, bool *smooth)
 {
     const p3a_source_ops_t *ops = p3a_source_get(record->source);
-    *smooth = ops != NULL && ops->smooth;
+    *smooth = p3a_source_draws_smoothly(ops, (p3a_format_t)record->format);
     if (record->flags & P3A_RECORD_IN_PLACE) {
         return (ops != NULL && ops->path != NULL) ? ops->path(record, out, len) : (esp_err_t)P3A_ERR_MISSING;
     }

@@ -171,7 +171,7 @@ A dedicated 2D image processing engine for pixel-level transformations with zero
 
 **Performance note:** PPA throughput is proportional to block size and highly dependent on PSRAM bandwidth. When many peripherals access PSRAM simultaneously, performance degrades.
 
-**Upscaling note:** The PPA SRM engine uses bilinear interpolation, which produces smooth results for photographic/video content but blurs low-resolution pixel art. p3a uses PPA upscaling for Giphy, Klipy, and museum channels (where bilinear interpolation improves visual quality) and retains CPU nearest-neighbor upscaling for Makapix and local file channels (where crisp pixel-perfect edges are essential).
+**Upscaling note:** The PPA SRM engine uses bilinear interpolation, which produces smooth results for photographic/video content but blurs low-resolution pixel art. p3a uses PPA upscaling for Giphy, Klipy and museum channels and for the user's own JPEG files (where bilinear interpolation improves visual quality) and retains CPU nearest-neighbor upscaling for Makapix and the user's other files (where crisp pixel-perfect edges are essential).
 
 ### H.264 Encoder
 

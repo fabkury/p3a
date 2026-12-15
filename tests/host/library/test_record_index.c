@@ -439,6 +439,17 @@ static void test_an_artwork_listed_again_is_not_gone_any_more(void)
     p3a_index_destroy(&fresh);
 }
 
+static void test_how_an_artwork_is_scaled_is_its_source_s_and_for_some_its_format_s(void)
+{
+    const p3a_source_ops_t paintings = {.smooth = true}, posts = {.smooth = false}, own = {.smooth_jpeg = true};
+    for (int f = P3A_FORMAT_WEBP; f <= P3A_FORMAT_JPEG; f++) {
+        TEST_ASSERT_TRUE(p3a_source_draws_smoothly(&paintings, (p3a_format_t)f));
+        TEST_ASSERT_FALSE(p3a_source_draws_smoothly(&posts, (p3a_format_t)f));
+        TEST_ASSERT_EQUAL(f == P3A_FORMAT_JPEG, p3a_source_draws_smoothly(&own, (p3a_format_t)f));
+    }
+    TEST_ASSERT_FALSE(p3a_source_draws_smoothly(NULL, P3A_FORMAT_JPEG));
+}
+
 static void test_sources_register_once_and_unknown_ones_are_absent(void)
 {
     static const p3a_source_ops_t giphy = {.source = P3A_SOURCE_GIPHY, .name = "giphy", .refresh = fake_refresh};
@@ -485,6 +496,7 @@ int main(void)
     RUN_TEST(test_a_record_in_place_is_available_without_a_blob);
     RUN_TEST(test_a_fresh_listing_takes_over_what_was_known_about_its_artworks);
     RUN_TEST(test_an_artwork_listed_again_is_not_gone_any_more);
+    RUN_TEST(test_how_an_artwork_is_scaled_is_its_source_s_and_for_some_its_format_s);
     RUN_TEST(test_sources_register_once_and_unknown_ones_are_absent);
     RUN_TEST(test_local_files_are_pictures_by_their_extension);
     RUN_TEST(test_the_layout_is_the_one_on_disk);

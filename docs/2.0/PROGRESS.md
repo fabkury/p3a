@@ -201,22 +201,22 @@ and proposals are in [DECISIONS.md](DECISIONS.md) under "Open decisions".
 
 | Id | Question | Needed before |
 |---|---|---|
-| Q3, Q4, Q8, Q9 | Of the ten 1.x behaviours that looked accidental, six are decided. Four have working answers for Fab to confirm or overturn: the first update check two minutes after the network (Q3, D87); pinned art scaled as its own source's is (Q4, D78); the raw SD debug endpoints not carried over (Q8, D94); `set_mirror` still answers "unsupported" (Q9). Listed in [PARITY.md](PARITY.md) under "Behaviours to decide" | M6.4 |
+| Q3, Q4, Q8, Q9 | Answered 2026-12-15: all four as built (D87, D78, D94, D121) | closed |
 | O22 | Answered 2026-11-28: dropped (D102) | closed |
 | O23 | Answered 2026-12-14: no, they do not hold it (D113) | closed |
 | O24 | Answered 2026-11-28: in the release commit (D103) | closed |
 | O25 | Answered 2026-12-08: yes, one retry after the card is ready (D107) | closed |
-| O18 | Should the user's own files be scaled smoothly or with sharp pixels? 1.x used sharp pixels for everything on the card, which suits pixel art and makes photographs blocky. Options: keep sharp; go smooth; or decide per file (smooth for JPEG, sharp for the rest) | M2.4 |
-| O2 | Should 1.2.5 carry a notice about 2.0, and with what wording? | 1.2.5 |
-| O5 | Clock overlay: built with working answers (24 hour by default with a 12 hour setting, no seconds, hidden under any screen, one font). Say if any should differ | when convenient |
+| O18 | Answered 2026-12-15: per file, JPEG smooth and the rest sharp (D117) | closed |
+| O2 | Answered 2026-12-15: yes, in the web pages only; Fab approves the wording (D119) | closed |
+| O5 | Answered 2026-12-15: as built (D121) | closed |
 | O19 | How does a person tell the device its time zone? The setting is a POSIX TZ string, which nobody types. The web page could offer a list of regions, or send the browser's own zone | M5.1 |
 | O6 | Answered 2026-11-28: the two marks Fab chose (D101) | closed |
-| O20 | What should 2.0 tell the museums it is? 1.x sent "p3a/{version}" with a contact e-mail address. 2.0 sends "p3a/{version}" alone for now. Museums like a way to reach whoever runs a client; the choices are an address, the project's public page, or nothing | M4.3 ends; holds nothing |
+| O20 | Answered 2026-12-15: the version and the project page (D118) | closed |
 | O21 | Answered 2026-11-26: leave it (D95) | closed |
-| O1 | Exact name of the 2.x firmware asset: working answer D85, to confirm | M5.2 |
-| O12 | OTA hardening choices: working answer D86, to confirm | M5.2 |
+| O1 | Answered 2026-12-15: `p3a-v2.bin`, confirmed (D85) | closed |
+| O12 | Answered 2026-12-15: the trial of reachability, confirmed (D86) | closed |
 | O14 | A second board for the field test | M6.3 |
-| O13 | How `v2` becomes `main` | M6.4 |
+| O13 | Answered 2026-12-15: a merge that takes `v2`'s files (D120) | closed |
 
 O9 was taken as a working decision (D73) on 2026-11-25.
 
@@ -595,6 +595,19 @@ On the release build of `210e92d1`.
   ways took 3, and they say about 4 now, with "USB Single Serial" named
   wherever the browser asks. The web flasher keeps the port after a
   flash until its tab is closed or disconnected.
+- **The open questions, put to Fab and answered**: O18, O20, O2, O13,
+  and what was built on working answers confirmed (O1, O12, O5, Q3, Q4,
+  Q8, Q9): D117 to D121. O16 closed by what was built. Left: O14 (the
+  second board) and O19 (the list of time zones, asked).
+  - D117 and D118 are built. Tested: `test_record_index` (a new case; 49
+    host programs), the tree checks; on the device smoke, scheduler (a
+    new case: a PNG's rows repeat on the panel, a JPEG's do not), UI and
+    the museums, every one of them with the new User-Agent but SMK, whose
+    servers still do not answer, from the workstation either (30 passed,
+    1 failed).
+  - D119 is work on `main`, for 1.2.5: the wording is with Fab.
+  - The tests of the user's folder expect it empty: Fab's file was set
+    aside for them and put back.
 - **The test console gave no answer for 5 s** once, some half a minute
   after a start, with the playset's channels being listed; seconds later
   it answered in 0.1 s. It runs in the APP class on core 0, above the

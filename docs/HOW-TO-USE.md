@@ -182,7 +182,7 @@ Two ways to copy files onto the card:
 
 - **Any aspect ratio works**: non-square images are scaled to fit while preserving the original aspect ratio
 - **Small pixel art is upscaled**: a 128×128 image will be scaled up to fill the display
-- **Smart upscaling**: Giphy, Klipy, and museum content uses hardware-accelerated bilinear interpolation for smooth results; everything else (Makapix, local files, pinned artwork) uses nearest-neighbor scaling to preserve crisp pixel edges
+- **Smart upscaling**: Giphy, Klipy and museum art, and your own JPEG files, are scaled smoothly, which suits photographs; Makapix art and your other files keep crisp pixel edges. Pinned art looks the way it does in its own channel
 - **Centered display**: artwork is centered on the 720×720 display over the configurable background color
 
 ---

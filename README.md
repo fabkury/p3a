@@ -104,7 +104,7 @@ Mix them all in a single "playset" for an ever-changing display.
 ### Smooth, Gapless Playback
 
 - **Animated WebP, GIF, and APNG; static PNG, JPEG, and BMP**: with alpha/transparency where the format supports it
-- **Smart upscaling**: pixel art and local files use nearest-neighbor scaling to keep edges crisp; Giphy, Klipy, and museum content use hardware-accelerated bilinear interpolation for smooth results
+- **Smart upscaling**: pixel art keeps its edges crisp with nearest-neighbor scaling; Giphy, Klipy and museum content, and your own JPEG files, use hardware-accelerated bilinear interpolation for smooth results
 - **Triple-buffered rendering** with VSYNC: no tearing, no freezing
 - **Aspect ratio preservation**: non-square art is centered on the display with a configurable background color
 - **Auto-advance**: cycles to a new artwork every 30 seconds (configurable)

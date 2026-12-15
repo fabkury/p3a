@@ -9,8 +9,8 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for half of M5.1-a (a finger on a phone) |
-| Next action | (1) The soak of D122, D115 and D114 together, started 2026-12-15 (session log): read its report; if it passes, M6.1 is done again. (2) The notice about 2.0 in 1.2.5's web pages, on `main` (D119), when Fab has approved the wording; 1.2.5 goes out before 2.0.0. (3) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, O19, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
+| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done (again, 2026-12-15). Phase 5 is done but for half of M5.1-a (a finger on a phone) |
+| Next action | (1) The notice about 2.0 in 1.2.5's web pages, on `main` (D119), when Fab has approved the wording; 1.2.5 goes out before 2.0.0. (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, O19, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (3) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev.2`, release configuration, a rehearsal of `v2` as of 2026-12-15 (keep-alive, D115, and the progress bars, D116, in it), written by the web flasher. "Work mix" in the order Fab gave it, his settings, registered with Makapix Club: put back with `lab.py nvs restore before-flashers` after the two flasher checks |
+| Running | `2.0.0-dev`, release configuration, flashed 2026-12-15 from `963fd955` (D114 to D122 in it). "Work mix" in the order Fab gave it, his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -60,7 +60,7 @@ reopened (why).
 | M5.2 Firmware OTA for 2.x | done 2026-11-25; manual check M5.2-a (one update from GitHub itself) cleared 2026-12-15. Tiers: host tests, device tests (the whole cycle from a mirror), and the cycle clicked through the update page in Chrome |
 | M5.3 Release engineering | done 2026-11-25; manual checks M5.3-a and M5.3-b cleared 2026-12-15. The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
-| M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action). **Reopened 2026-12-14**: RUN-20261214-01 had two in-scope stalls in its first 70 s, while the playset was filling (session log) |
+| M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action). **Reopened 2026-12-14**: RUN-20261214-01 had two in-scope stalls in its first 70 s, while the playset was filling (session log); found and mended (D122), and done again 2026-12-15: RUN-20261215-01, 3 h, passed |
 | M6.2 Parity audit | in progress. 144 rows ticked, 5 carried over on trust (D113: they do not hold the release), 5 open (2026-12-15), and `PARITY.md` says at its top what each open row waits on (another board, a renewal that is not due). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103) |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
@@ -631,10 +631,16 @@ On the release build of `210e92d1`.
     closed after 2 s: the device's look for a new firmware, two minutes
     after the network came up, fell into it (the log has it), and a
     request to another host closes the kept connection as it should. The
-    tests turn that look off now; to be run after the soak.
-  - **The soak (RUN-20261215-01)** was started at 13:28 for 3 hours, on
-    the trace build of `555eb3d6`, right after a start as the one that
-    failed was.
+    tests turn that look off now: smoke and keep-alive, 13 passed.
+  - **The soak passed (RUN-20261215-01)**: 3 hours of the work mix on the
+    trace build of `555eb3d6` (D114, D115 and D122 in it), started right
+    after a start, as the one that failed was. No in-scope stall and no
+    warning; the latest frame 61 ms, p99 15 ms (27 on 2026-12-14, 30 on
+    2026-12-08); 109 overruns, all under 100 ms; no reset, no gap. Klipy's
+    hourly limit was met 7 times, as always. What it does not show: with
+    keep-alive a listing is one handshake, and the card was fuller than
+    on 2026-12-14. The proof of D122 is the provoked runs above; the soak
+    is that nothing else suffered, keep-alive's network path above all.
   - **The same is left in the MQTT client**, which holds its own lock
     while it connects: 296 and 322 ms in 2 of 9 starts, once per
     connection to Makapix Club (the RSA signature of the device's

@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for half of M5.1-a (a finger on a phone) |
-| Next action | (1) **The soak of 2026-12-14 failed the pass bar** (RUN-20261214-01: two frames some 680 ms late in its first 70 s; session log): find what held core 0 for 800 ms, then soak again. Until then M6.1's "no in-scope stall" does not stand for a unit whose playset is filling. (2) Keep-alive in `http_fetch` (D115) is built and device-tested but not soaked: soak it once (1) is understood. (3) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
+| Next action | (1) The soak of D122, D115 and D114 together, started 2026-12-15 (session log): read its report; if it passes, M6.1 is done again. (2) The notice about 2.0 in 1.2.5's web pages, on `main` (D119), when Fab has approved the wording; 1.2.5 goes out before 2.0.0. (3) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, O19, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -608,11 +608,32 @@ On the release build of `210e92d1`.
   - D119 is work on `main`, for 1.2.5: the wording is with Fab.
   - The tests of the user's folder expect it empty: Fab's file was set
     aside for them and put back.
-- **The test console gave no answer for 5 s** once, some half a minute
-  after a start, with the playset's channels being listed; seconds later
-  it answered in 0.1 s. It runs in the APP class on core 0, above the
-  content task. Perhaps the same as what held core 0 in RUN-20261214-01
-  (Next action 1).
+- **What held core 0 in RUN-20261214-01: found and mended (D122).**
+  - A probe in the upscaler (temporary) named the task on core 0 while it
+    waited: the content task, at priority 23 and not its own 3, in the
+    P-384 arithmetic of a TLS handshake. Nobody was waiting for a lock by
+    then. It had been lent the priority over lwIP's protection mutex, by
+    a Wi-Fi task, and kept it because it held a second mutex through the
+    whole request: `makapix_rpc()`'s. So only Makapix's listings did it,
+    and both stalls of the soak fell in one.
+  - `makapix_rpc()`'s lock is a binary semaphore now. No other lock of
+    p3a's is held across a request (looked for).
+  - Measured on the trace-test build with keep-alive off, so that every
+    page is a handshake, a 10 fps GIF on the panel. Before: stalls of 817
+    to 904 ms in 6 of 9 restarts of 80 s each. After: none in 6 restarts,
+    and none through two whole listings of "all" (21 pages each) and one
+    of "promoted"; the slowest upscale 16 ms. Ruled out on the way: 40
+    handshakes in a row outside `makapix_rpc()` (16 ms).
+  - Tested on the code as committed (keep-alive on, no probe), trace-test
+    build: smoke, Makapix, keep-alive and the timing cases, all passed.
+  - **The same is left in the MQTT client**, which holds its own lock
+    while it connects: 296 and 322 ms in 2 of 9 starts, once per
+    connection to Makapix Club (the RSA signature of the device's
+    certificate). It is Espressif's code. Not mended; put to Fab.
+- **The test console's silences were the lab's**: the first command after
+  a restart is glued to a stray byte and passed over. `wait_ready()` knew;
+  a port opened later did not. Every command is sent after an empty line
+  now. (An earlier version of this entry took it for a clue to the stall.)
 
 ### 2026-12-14: the whole suite; files that are gone no longer cost a turn (D114); O23 answered (D113); a soak that failed; keep-alive (D115)
 

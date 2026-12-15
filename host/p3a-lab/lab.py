@@ -411,7 +411,10 @@ class Uart:
         line = f"!{name}" + (" " + json.dumps(payload, separators=(",", ":")) if payload is not None else "")
         pos = self.mark()
         self.note(f"-> {self._clean(line)}")
-        self._ser.write(line.encode("utf-8") + b"\n")
+        # An empty line first: see wait_ready(). Whoever opens the port after a
+        # restart has not waited for the ready line, and its first command was
+        # lost to the stray byte. The console passes over an empty line.
+        self._ser.write(b"\n" + line.encode("utf-8") + b"\n")
         self._ser.flush()
         m = self.wait_for(r"TEST\|(ok|err)\|(.*)", timeout, pos)
         if m.group(1) == "err":

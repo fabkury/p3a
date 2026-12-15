@@ -109,6 +109,12 @@ All in `components/p3a_util`; each header explains itself at the top.
   from `app_main`'s task at boot, and guard it with
   `esp_ptr_external_ram()` on a local; later, hand the one call to
   `p3a_internal_call()`.
+- **Never hold a mutex across a network request or other long work.** A
+  task keeps a priority that one mutex lent it until it has given back
+  every mutex it holds, and lwIP's own mutex is wanted by the Wi-Fi tasks
+  at priority 23: the long work then runs above the renderer and stalls
+  the picture (D122). What only allows one at a time is a binary
+  semaphore.
 - **Run-once or slow work** is a job (`p3a_job_submit()`), never a task
   made for one call and never done on a task that must stay responsive.
 - **Allocation** defaults to PSRAM through `psram_alloc.h`. Internal RAM is

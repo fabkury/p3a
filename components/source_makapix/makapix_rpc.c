@@ -19,12 +19,21 @@ static const char *TAG = "makapix";
 
 #define RPC_URL "https://" MAKAPIX_HOST "/api/player/rpc"
 
+// Held through a whole exchange, its TLS handshake included, so it is a
+// binary semaphore and not a mutex (D122). A task that holds any mutex keeps
+// the priority another mutex lent it until it has given back all of them.
+// lwIP's own, taken by the Wi-Fi tasks at priority 23, lends that now and
+// then; with a mutex here the content task then did the handshake's 0.8 s of
+// work at 23, above the renderer, and a frame came 0.7 s late.
 static SemaphoreHandle_t s_lock;
 
 esp_err_t makapix_rpc_start(void)
 {
     if (s_lock == NULL) {
-        s_lock = xSemaphoreCreateMutex();
+        s_lock = xSemaphoreCreateBinary();
+        if (s_lock != NULL) {
+            xSemaphoreGive(s_lock);  // made taken
+        }
     }
     return s_lock != NULL ? ESP_OK : ESP_ERR_NO_MEM;
 }

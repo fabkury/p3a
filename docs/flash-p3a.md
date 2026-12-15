@@ -24,9 +24,9 @@ The easiest way to flash your p3a. Nothing to install: it runs in the browser.
 2. Select the firmware version from the dropdown
 3. Tick the box under the warning that the flash erases the device
 4. Connect your p3a via USB-C (UART port)
-5. Click **Connect** and select your device from the browser prompt
+5. Click **Connect** and choose **USB Single Serial** in the browser prompt
 6. Click **Flash Device**
-7. Wait about 2 minutes. The device reboots into p3a.
+7. Wait about 4 minutes. The device reboots into p3a.
 
 The web flasher works on Windows, macOS, and Linux.
 
@@ -111,7 +111,7 @@ python3 -m esptool --chip esp32p4 -p /dev/ttyUSB0 -b 460800 --before default_res
 
 `--force` is needed because one of the files is the firmware of the board's second chip (the ESP32-C6 that does Wi-Fi), which esptool would otherwise refuse to write to an ESP32-P4.
 
-Wait about 2 minutes for flashing to complete.
+Wait about 4 minutes for flashing to complete.
 
 ### Step 5: Done
 

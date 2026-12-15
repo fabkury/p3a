@@ -35,7 +35,7 @@ The card is where your p3a stores the artwork it downloads and any files you cop
 
 ## 2. Flash the firmware
 
-"Flashing" just means installing the p3a software onto the board. The easiest way takes a couple of minutes and only needs a Chrome or Edge browser:
+"Flashing" just means installing the p3a software onto the board. The easiest way takes a few minutes and only needs a Chrome or Edge browser:
 
 1. Plug the board into your computer with the USB-C cable. Use the **UART** port: it's the port away from the buttons, not the one closer to the buttons.
 
@@ -44,9 +44,9 @@ The card is where your p3a stores the artwork it downloads and any files you cop
    </p>
 
 2. Open the **[p3a Web Flasher](https://fabkury.github.io/p3a/web-flasher/)** in Chrome or Edge.
-3. Pick the latest version from the dropdown and click **Connect**. A browser pop-up asks which device to connect to: pick the one that appears.
+3. Pick the latest version from the dropdown and click **Connect**. A browser pop-up asks which device to connect to: choose **USB Single Serial**.
 4. The page warns that flashing erases the device's settings. On a new board there is nothing to lose: tick the box.
-5. Click **Flash Device** and wait about two minutes. The board reboots when it's done.
+5. Click **Flash Device** and wait about four minutes. The board reboots when it's done.
 
 Don't have Chrome or Edge, or want an offline Windows app? See the alternatives in [flash-p3a.md](flash-p3a.md).
 

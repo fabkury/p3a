@@ -9,7 +9,7 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.3-a) |
+| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for half of M5.1-a (a finger on a phone) |
 | Next action | (1) **The soak of 2026-12-14 failed the pass bar** (RUN-20261214-01: two frames some 680 ms late in its first 70 s; session log): find what held core 0 for 800 ms, then soak again. Until then M6.1's "no in-scope stall" does not stand for a unit whose playset is filling. (2) Keep-alive in `http_fetch` (D115) is built and device-tested but not soaked: soak it once (1) is understood. (3) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration, flashed 2026-12-14 from commit `210e92d1` (D114 in it; keep-alive, D115, is not, as Fab chose). "Work mix" saved and active, Fab's settings as he had them, registered with Makapix Club, moving on by itself. The card was formatted by the whole suite that day: "My Pins" is empty |
+| Running | `2.0.0-dev.2`, release configuration, a rehearsal of `v2` as of 2026-12-15 (keep-alive, D115, and the progress bars, D116, in it), written by the web flasher. "Work mix" in the order Fab gave it, his settings, registered with Makapix Club: put back with `lab.py nvs restore before-flashers` after the two flasher checks |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -58,7 +58,7 @@ reopened (why).
 | M4.5 Makapix | done 2026-11-26 but for manual check M4.5-b (a like, the site's buttons). The source, registration, the link, commands, views, likes, renewal, the server's playsets. Tiers: host tests, device tests unregistered and, live, on the registered dev unit |
 | M5.1 Embedded web UI | done 2026-11-26. Four pages, the museum browser, the "Followed" pill. Tiers: node (42 cases), device tests, every page clicked in Chrome on the dev unit. `legacy/webui` is gone |
 | M5.2 Firmware OTA for 2.x | done 2026-11-25; manual check M5.2-a (one update from GitHub itself) cleared 2026-12-15. Tiers: host tests, device tests (the whole cycle from a mirror), and the cycle clicked through the update page in Chrome |
-| M5.3 Release engineering | done 2026-11-25 but for manual check M5.3-a (the web flasher). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
+| M5.3 Release engineering | done 2026-11-25; manual checks M5.3-a and M5.3-b cleared 2026-12-15. The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action). **Reopened 2026-12-14**: RUN-20261214-01 had two in-scope stalls in its first 70 s, while the playset was filling (session log) |
 | M6.2 Parity audit | in progress. 144 rows ticked, 5 carried over on trust (D113: they do not hold the release), 5 open (2026-12-15), and `PARITY.md` says at its top what each open row waits on (another board, a renewal that is not due). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103) |
@@ -73,10 +73,6 @@ check reopens its milestone.
 
 Open:
 
-- **M5.3-a, the web flasher end to end.** From the page (served locally
-  or from Pages once `v2` is `main`), flash a 2.x release folder onto a
-  board: the warning shows, the button stays off until the box is
-  ticked, the board comes up fresh.
 - **M5.1-a, dragging in the playset editor: what is left, the phone.**
   With a mouse it passed (Fab, 2026-12-15: rows of "Work mix" dragged by
   the handle; the new order was there on returning to the page, and the
@@ -99,6 +95,13 @@ Open:
 
 Cleared:
 
+- **M5.3-a, the web flasher end to end.** Cleared by Fab on 2026-12-15:
+  `v2`'s page, served from this computer with a release list of one
+  (2.0.0-dev.2), flashed the dev unit in about 3 minutes: the warning,
+  the button off until the box is ticked, "USB Single Serial" in the
+  browser's list. The unit had its settings and registration before and
+  was off the network after. Left for the release: the page on GitHub
+  Pages and the workflow that puts a release's files beside it (M6.4).
 - **M5.3-b, the flasher program.** Cleared by Fab on 2026-12-15: the dev
   unit flashed with the program built for 2.0.0-dev.2, about 3 minutes,
   one restart, and it came up fresh (its setup network was on the air).
@@ -588,6 +591,10 @@ On the release build of `210e92d1`.
   announced is about 4 minutes, here and in the guide (it took 3).
   Tested: the self-test, and the window driven from inside with made-up
   ports. Not yet: a flash with the new program, the window by eye.
+- **M5.3-a cleared.** The guides said about 2 minutes for a flash; both
+  ways took 3, and they say about 4 now, with "USB Single Serial" named
+  wherever the browser asks. The web flasher keeps the port after a
+  flash until its tab is closed or disconnected.
 - **The test console gave no answer for 5 s** once, some half a minute
   after a start, with the playset's channels being listed; seconds later
   it answered in 0.1 s. It runs in the APP class on core 0, above the

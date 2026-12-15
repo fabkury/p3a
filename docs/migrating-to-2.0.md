@@ -41,8 +41,9 @@ What 2.0 does not reuse from the card:
 2. Pick a 2.x release. The page warns that it erases the device; tick the
    box to go on.
 3. Connect the device with a USB-C data cable on the UART port (the one far
-   from the buttons), click **Connect**, then **Flash Device**.
-4. About two minutes later the device restarts into 2.0 and shows how to
+   from the buttons), click **Connect**, choose **USB Single Serial**, then
+   click **Flash Device**.
+4. About four minutes later the device restarts into 2.0 and shows how to
    join it to Wi-Fi.
 
 On Windows, `p3a-flasher.exe` from the release does the same without a

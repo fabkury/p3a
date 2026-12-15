@@ -564,9 +564,10 @@ On the release build of `210e92d1`.
     update no more, to a later 1.2.x neither. 1.2.5 goes out first. (Read
     in 1.x's code, not tried.)
 - **Progress bars are thicker (D116)**: Fab found them hard to read. On
-  the panel the bar was 18 pixels with 6 of colour; it is 54 with 42. On
-  the web pages 12 became 24, the card's meter on the settings page from
-  6. Tested: `test_ui_draw` (a new case; 49 host programs), the web
+  the panel the bar was 18 pixels with 6 of colour. 54 with 42 was too
+  much for him; it is 32 with 20, three fifths. The web pages' bars went
+  the same way: 12 pixels, then 24, now 14 (the card's meter on the
+  settings page was 6). Tested: `test_ui_draw` (a new case; 49 host programs), the web
   tests, and on the device `test_ui_drawing.py` (the panel equals the
   workstation's drawing), smoke and `test_ui.py`, where one case failed:
   it expects no files of the user's on the card, and Fab's WebP is there.

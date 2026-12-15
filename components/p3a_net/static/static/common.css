@@ -680,7 +680,7 @@ body {
 
 .progress-bar {
     width: 100%;
-    height: var(--sp-6);
+    height: 14px;
     background: var(--c-surface-sunk);
     border-radius: var(--r-sm);
     overflow: hidden;

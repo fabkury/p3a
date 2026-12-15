@@ -147,8 +147,8 @@ static void test_the_progress_bar_is_thick_enough_to_read(void)
     fresh(0);
     ui_draw_screen(&canvas, &style, &c);
     rows_with(style.accent, &y0, &y1);
-    // The fill itself, not its outline: at least as tall as a line of text.
-    TEST_ASSERT_GREATER_OR_EQUAL(style.font->height * style.text_scale, y1 - y0 + 1);
+    // The fill itself, not its outline: at least half as tall as a line of text.
+    TEST_ASSERT_GREATER_OR_EQUAL(style.font->height * style.text_scale / 2, y1 - y0 + 1);
     x40 = (int)count(style.accent);
     c.progress = 80;
     fresh(0);

@@ -9,7 +9,7 @@ times.
 | | |
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
-| Current milestone | Phase 6: M6.2 (parity: 6 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
+| Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done. Phase 5 is done but for what waits on Fab (M5.2-a, M5.3-a, M5.3-b) |
 | Next action | (1) **The soak of 2026-12-14 failed the pass bar** (RUN-20261214-01: two frames some 680 ms late in its first 70 s; session log): find what held core 0 for 800 ms, then soak again. Until then M6.1's "no in-scope stall" does not stand for a unit whose playset is filling. (2) Keep-alive in `http_fetch` (D115) is built and device-tested but not soaked: soak it once (1) is understood. (3) Fab's: the manual checklist, the older open questions, the second board (O14), M6.3 and M6.4; idea 8 in `ideas.md`. (4) SMK's servers did not answer on 2026-12-14 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
@@ -50,7 +50,7 @@ reopened (why).
 | M3.3 Screens | done 2026-11-23 except the registration code (M4.5) and the USB screen (M3.6). Tiers: host tests (27 programs, under the sanitizers too), the whole device suite (278 cases passed and 6 timing cases were skipped; 3 failed in the touch tests, whose expectation of a tap on the information screen was out of date, and pass since), including a real format of the dev unit's card. Manual check M3.3-a pending |
 | M3.4 Touch router and gestures | built 2026-11-23; open for manual check M3.4-a (real fingers), swipe actions (Phase 4) and the SD-format taps (M3.3). Tiers: host tests (26 programs, under the sanitizers too), device tests with scripted fingers (71 cases with the areas around it) |
 | M3.5 Overlays | done 2026-11-23 except source branding, which moves to M4.2 where its sources and their terms are (O6). Tiers: host tests (29 programs, under the sanitizers too), device tests (the overlays equal the workstation's rendering). Manual check M3.5-a pending |
-| M3.6 USB mass storage | built 2026-11-23; open for manual check M3.6-a (a real computer). Tiers: host tests (30 programs, under the sanitizers too), device tests with the bus's reports injected (with it every test not marked slow passes: 267 cases), release, test and trace builds, the configuration guard, a from-scratch configure in the CI container |
+| M3.6 USB mass storage | done 2026-12-15 (built 2026-11-23; manual check M3.6-a cleared). Tiers: host tests (30 programs, under the sanitizers too), device tests with the bus's reports injected (with it every test not marked slow passes: 267 cases), release, test and trace builds, the configuration guard, a from-scratch configure in the CI container |
 | M4.1 Fetch, download, refresh, eviction | done 2026-11-25. Tiers: host tests (32 programs), the whole device suite on the M4.1 commit (297 pass, 6 skipped), CI green, release and trace builds (made on the tree with M4.2 part 1 in it). Manual: none. Not verified: listed in the log entry of 2026-11-23; O9's measurements moved to M4.2 |
 | M4.2 Giphy and Klipy | done 2026-11-25. Tiers: host tests (35 programs), device tests (the whole suite: 309 passed, 6 skipped), CI, test, release and trace builds. Manual: M4.2-a. Not verified: listed in the log entries of 2026-11-25. The services' own marks replaced the words on 2026-11-28 (D101) |
 | M4.3 Museums | done 2026-11-25. Tiers: host tests (36 programs, also under the sanitizers), device tests (the whole suite on the last build: 322 passed, 6 skipped), CI, test, release and trace builds. Manual: none. Not verified: listed in the log entries of 2026-11-25. O20 (what p3a tells the museums it is) stays open and holds nothing |
@@ -61,7 +61,7 @@ reopened (why).
 | M5.3 Release engineering | done 2026-11-25 but for manual checks M5.3-a (the web flasher) and M5.3-b (the flasher program). The release folder from `tools/make_release.py`, flashed onto the dev unit with its own command. Tiers: self-tests in CI, one flash by hand |
 | M5.4 Documentation | done 2026-11-25. The user's documents and the developer pages describe 2.0; the API examples were run against the dev unit |
 | M6.1 Soaks | done 2026-11-29. Tier: soak. The jitter pass bar (RUN-20261125-02, 3 h), the 63-channel memory soak (RUN-20261126-01, 3 h) and the long run (RUN-20261128-01, 27 h; Fab chose 27 hours in place of the 72 first thought of): no in-scope stall, no reset, no gap in any of them. One SD read timeout in the long run is open (Next action). **Reopened 2026-12-14**: RUN-20261214-01 had two in-scope stalls in its first 70 s, while the playset was filling (session log) |
-| M6.2 Parity audit | in progress. 143 rows ticked, 5 carried over on trust (D113: they do not hold the release), 6 open (2026-12-14), and `PARITY.md` says at its top what each open row waits on (a manual check, another board, a renewal that is not due). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103) |
+| M6.2 Parity audit | in progress. 144 rows ticked, 5 carried over on trust (D113: they do not hold the release), 5 open (2026-12-15), and `PARITY.md` says at its top what each open row waits on (another board, a renewal that is not due). `legacy/` holds only the 1.x configuration the build check reads, until the release commit (D103) |
 | M6.3 Field test | not started |
 | M6.4 Release | not started |
 
@@ -85,10 +85,12 @@ Open:
   install, and see the device restart into it and be kept. The cycle is
   device-tested against a mirror on the LAN; this adds GitHub's redirect
   and its TLS.
-- **M5.1-a, dragging in the playset editor.** On the playsets page, drag
-  a channel's row by its handle to another place with a real mouse (and
-  on a phone, with a finger): the rows reorder and Save keeps the order.
-  The handlers were driven with made-up drag events only.
+- **M5.1-a, dragging in the playset editor: what is left, the phone.**
+  With a mouse it passed (Fab, 2026-12-15: rows of "Work mix" dragged by
+  the handle; the new order was there on returning to the page, and the
+  device's own copy has it). On a phone, with a finger: the page uses the
+  browser's own drag and drop, which a phone starts with a long press if
+  at all.
 
 - **M1.2-e, a co-processor update on a unit that can take one.** Needs a
   board whose ESP32-C6 does not run esp_hosted 2.7.0 (a factory-fresh board
@@ -97,14 +99,6 @@ Open:
   firmware update required", count progress to 100 percent, restart, and
   on the next boot report 2.9.3 and "up to date". The screen part of this
   check comes later, with the UI.
-- **M3.6-a, the card on a computer.** Plug a cable from the board's USB
-  port marked for the P4's own USB (not the one the lab's serial console
-  uses) into a computer. The device's screen should say the card is in use
-  by the computer, and the computer should show a drive (labelled P3A
-  after a format on the device). Copy a picture into its `p3a/animations`
-  folder, eject the drive, unplug: the device should say it is restarting,
-  restart, and play the picture in rotation. Worth one try of pulling the
-  cable without ejecting.
 - **M3.3-a, the screens by eye: what is left.** The rest was seen by Fab
   on 2026-12-09 (boot handover, the format flow up to "Cancel", the setup
   screen). The "No usable SD card" screen needs the card taken out: power
@@ -113,6 +107,13 @@ Open:
 
 Cleared:
 
+- **M3.6-a, the card on a computer.** Cleared by Fab on 2026-12-15, on
+  the release build and a Windows computer: the screen said the card was
+  in use, the drive appeared, a WebP copied into `p3a/animations` and the
+  drive ejected; the device restarted and played the file. Then the cable
+  pulled without ejecting: the same restart, nothing from Windows, the
+  file still playing. The log: taps refused during the session, the FAT
+  comparison clean and no repair after the pull.
 - **M4.5-b, what only the owner can do on a registered unit.** Cleared
   by Fab on 2026-12-09: a swipe up liked post 4061 and a swipe down took
   it back, both seen live on his liked posts at makapix.club; and the
@@ -532,6 +533,21 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-12-15: the manual checklist with Fab, part 2
+
+On the release build of `210e92d1`.
+
+- **M5.1-a, with a mouse: passed.** The phone is left.
+- **M3.6-a cleared** (the checklist says how it went); its parity row is
+  ticked: 144 ticked, 5 on trust, 5 open.
+- `docs/HOW-TO-USE.md` said that play resumes by itself after a USB
+  session, with nothing about the restart, and gave the card screen and
+  its button names they do not have. Both mended.
+- The downloads that fail on the dev unit (seen on 2026-12-14) are Mia's:
+  every other channel of "Work mix" is complete, 69 of Mia's 1,024 are
+  left, and the log says `NOT_PLAYABLE`.
+- **M3.3-a** put off by Fab: the card is behind the back plate.
 
 ### 2026-12-14: the whole suite; files that are gone no longer cost a turn (D114); O23 answered (D113); a soak that failed; keep-alive (D115)
 

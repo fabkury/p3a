@@ -45,7 +45,7 @@ p3a is built for continuous 24/7 operation. Once it's set up, you can leave it r
 2. **Flash the firmware**. See [flash-p3a.md](flash-p3a.md) for instructions.
 3. **Configure Wi-Fi** by following the [Wi-Fi Setup](#wi-fi-setup) instructions below.
 
-> **SD card format:** the card must be FAT32 (or FAT16), p3a does not read exFAT or NTFS, and cards larger than 32 GB usually ship formatted as exFAT. p3a **never erases or reformats a card unasked**: a card it can't read shows a **"No Usable SD Card"** screen with a **"Format card for p3a"** button, tap it, read the erase warning, and confirm to have p3a format the card as FAT32 and restart. (If a card starts failing later during operation, the same option appears as **"Format SD card"** on the long-press info screen; you can rescue files first over USB, see [USB SD Card Access](#usb-sd-card-access).) To format the card on a computer instead, note that Windows' built-in Format dialog caps FAT32 at 32 GB, use a tool such as [guiformat](http://ridgecrop.co.uk/guiformat.htm) or [Rufus](https://rufus.ie) for larger cards.
+> **SD card format:** the card must be FAT32 (or FAT16), p3a does not read exFAT or NTFS, and cards larger than 32 GB usually ship formatted as exFAT. p3a **never erases or reformats a card unasked**: a card it can't read shows a **"No usable SD card"** screen with a **"Format this card"** button, tap it, read the erase warning, and confirm to have p3a format the card as FAT32 and restart. (If a card starts failing later during operation, the same option appears as **"Format SD card"** on the long-press info screen; you can rescue files first over USB, see [USB SD Card Access](#usb-sd-card-access).) To format the card on a computer instead, note that Windows' built-in Format dialog caps FAT32 at 32 GB, use a tool such as [guiformat](http://ridgecrop.co.uk/guiformat.htm) or [Rufus](https://rufus.ie) for larger cards.
 
 Any card from 4 GB up works. Bigger cards hold a bigger artwork cache (fewer re-downloads), details in [SD Card Sizing and Automatic Cleanup](#sd-card-sizing-and-automatic-cleanup).
 
@@ -195,7 +195,7 @@ p3a has two USB-C ports, but only one (the High-Speed port) works as a USB stora
 2. **The microSD card appears as a removable drive**: copy, delete, or organize files as needed
 3. **Eject the drive** before disconnecting
 
-While connected, the SD card is locked for the device: the screen shows a USB-mode indicator and you can't change artwork until you disconnect. Normal operation resumes automatically after disconnecting. Works with computers, smartphones (with USB OTG), and tablets.
+While connected, the SD card is locked for the device: the screen shows a USB-mode indicator and you can't change artwork until you disconnect. When you eject the drive or unplug the cable, p3a restarts to read the card again and then resumes playing by itself. Works with computers, smartphones (with USB OTG), and tablets.
 
 ---
 

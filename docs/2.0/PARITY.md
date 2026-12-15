@@ -20,11 +20,9 @@ that delivers it. Tick the box when the milestone's tests cover the row.
 tested, the failure itself impossible to produce on the dev unit. M6.2
 requires every row ticked, dropped or carried over on trust (D113).
 
-**Where it stands (2026-12-14).** 143 rows ticked, 5 carried over on
-trust, 6 open. Nothing in the open rows is missing code. They wait on:
+**Where it stands (2026-12-15).** 144 rows ticked, 5 carried over on
+trust, 5 open. Nothing in the open rows is missing code. They wait on:
 
-- **A manual check** (the ledger's checklist): the card on a real
-  computer (M3.6-a).
 - **Another board** (M1.2-e, O14): the co-processor update, its screen,
   and the commands dropped and the BOOT button ignored while it runs.
 - **Something that cannot be made to happen yet**: a certificate renewal
@@ -138,7 +136,7 @@ describe what a client can do, not the 1.x URL.
 | [x] | Refresh-error notices with a 20 s life and a cap of two per boot; the Giphy invalid-key notice stays | keep | M4.2 | D71. The refused-key notice is device-tested; the once-only ones are host-tested |
 | [x] | "SD card is not working" and "SD card repaired" notices, 20 s, once per boot | keep | M3.3 | |
 | [x] | "No Usable SD Card" screen and the two-step on-device format | keep | M3.3 | The device boots on behind the screen in 2.0 |
-| [x] | USB screens: card exposed, disconnected and restarting | keep | M3.6 | `test_usb.py`, host `test_usb_session`. A real computer: M3.6-a |
+| [x] | USB screens: card exposed, disconnected and restarting | keep | M3.6 | `test_usb.py`, host `test_usb_session`. A real computer: M3.6-a, cleared 2026-12-15 |
 | [~] | Recovery countdowns for the Wi-Fi chip and the SDIO link, and the offline notice | keep | M1.5 | Carried over on trust: on the screen (`net_restart_after_countdown`), with a notice when the device gives up on the network. Neither ladder can be provoked in a test |
 | [x] | "No Internet Connection" screen | drop | | Never shown in 1.x |
 | [x] | Overlays: FPS, processing indicator (size setting), reaction icons, pin icons, all following rotation | keep | M3.5 | Done in M3.5; the icons' real triggers come with the sources |
@@ -214,7 +212,7 @@ Same pages and look, new internals (D11).
 | [x] | Eviction: watermarks scaled to the card, age halving from 30 days to a 4-hour floor, needs a synced clock, never touches local files or pins | change | M4.1 | D65. Host `test_evict`, `test_content.py`, `test_pins.py`. Starting by itself on a full card was not seen |
 | [x] | Stale channel indices dropped after 60 days | keep | M4.1 | `test_content.py::test_the_index_of_a_channel_not_played_for_two_months_is_dropped`: a file dated back 59 days stays, 61 days goes, the active playset's stays whatever its age |
 | [x] | Five cache trees and a pinned tree on the card | change | M2.2 | `test_library.py`, `test_fetch.py`, `test_pins.py` |
-| [ ] | USB mass storage: card exposed to a computer; swaps, upload, show URL and updates blocked meanwhile; every session ends in a reboot | keep | M3.6 | `test_usb.py` with the bus's reports injected (the screen, playback stopped, upload, next, show URL, an update install and a playset save refused, the restart), host `test_usb_session`. A real computer: M3.6-a |
+| [x] | USB mass storage: card exposed to a computer; swaps, upload, show URL and updates blocked meanwhile; every session ends in a reboot | keep | M3.6 | `test_usb.py` with the bus's reports injected (the screen, playback stopped, upload, next, show URL, an update install and a playset save refused, the restart), host `test_usb_session`. A real computer: M3.6-a, cleared 2026-12-15 |
 | [x] | Build-time switches to start with fresh NVS, Wi-Fi or card | drop | M1.4 | Not carried over: `lab.py erase`, the factory reset and a release's `nvs-erased.bin` do it without a special build |
 | [x] | Factory reset (new in 2.0, D28) | new | M1.4, M1.5, M5.1 | Store and API device-tested (`test_settings.py`, `test_api.py`). The button on the settings page was not clicked |
 

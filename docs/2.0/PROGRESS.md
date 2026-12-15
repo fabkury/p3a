@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done (again, 2026-12-15). Phase 5 is done but for half of M5.1-a (a finger on a phone) |
-| Next action | (1) The notice about 2.0 in 1.2.5's web pages, on `main` (D119), when Fab has approved the wording; 1.2.5 goes out before 2.0.0. (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, O19, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (3) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
+| Next action | (1) 1.2.5, Fab's to release, before 2.0.0: `main` has the picture fixes, the feed-bump order and the notice about 2.0 (D119). (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, O19, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (3) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -244,6 +244,7 @@ its own commit on `main`; nothing else of 2.0 goes there.
 | Commit on main | What | From | How far it was tested on 1.x |
 |---|---|---|---|
 | `9466c035` | Hardware JPEG colour range; animated WebP soft edges (D47) | `7d1a00f8` | Built, and checked by eye on the dev unit on 2026-11-23 (ledger entry of that date). Nothing further is needed before 1.2.5 |
+| `a6e08b4b` | The notice on 1.x's update page that 2.0 is coming and takes a USB flash, web UI 2.25 (D119) | Fab's wording, 2026-12-15 | 1.x built, the page seen in a browser. Not on a device |
 
 ## Deletion log
 
@@ -605,7 +606,8 @@ On the release build of `210e92d1`.
     the museums, every one of them with the new User-Agent but SMK, whose
     servers still do not answer, from the workstation either (30 passed,
     1 failed).
-  - D119 is work on `main`, for 1.2.5: the wording is with Fab.
+  - D119: Fab approved the wording, and the notice is on `main`
+    (`a6e08b4b`, "Ports to main").
   - The tests of the user's folder expect it empty: Fab's file was set
     aside for them and put back.
 - **What held core 0 in RUN-20261214-01: found and mended (D122).**

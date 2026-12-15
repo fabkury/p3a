@@ -88,9 +88,14 @@ def rig(bring_up):
     ip = lab.provision(uart)["ip"]
     # Nothing else may fetch meanwhile: a fetch to another host closes the kept connection.
     uart.command("sched activate", {"name": "", "channels": [{"source": "local"}]})
+    # That goes for the look for a new firmware too, two minutes after the network is up: it fell
+    # into the wait of the idle test once (2026-12-15).
+    looks = uart.command("settings get")["update_auto_check"]
+    uart.command("settings set", {"update_auto_check": False})
     server = Server(ip)
     yield uart, server
     server.close()
+    uart.command("settings set", {"update_auto_check": looks})
 
 
 def get(uart, server, path: str, **more) -> dict:

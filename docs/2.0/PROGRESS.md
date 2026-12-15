@@ -625,7 +625,16 @@ On the release build of `210e92d1`.
     of "promoted"; the slowest upscale 16 ms. Ruled out on the way: 40
     handshakes in a row outside `makapix_rpc()` (16 ms).
   - Tested on the code as committed (keep-alive on, no probe), trace-test
-    build: smoke, Makapix, keep-alive and the timing cases, all passed.
+    build: smoke, Makapix, keep-alive and the timing cases: 27 passed and
+    one failed. (The commit's message, `555eb3d6`, does not say so.) The
+    one that failed is keep-alive's idle test, whose connection was
+    closed after 2 s: the device's look for a new firmware, two minutes
+    after the network came up, fell into it (the log has it), and a
+    request to another host closes the kept connection as it should. The
+    tests turn that look off now; to be run after the soak.
+  - **The soak (RUN-20261215-01)** was started at 13:28 for 3 hours, on
+    the trace build of `555eb3d6`, right after a start as the one that
+    failed was.
   - **The same is left in the MQTT client**, which holds its own lock
     while it connects: 296 and 322 ms in 2 of 9 starts, once per
     connection to Makapix Club (the RSA signature of the device's

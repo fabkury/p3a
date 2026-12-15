@@ -39,8 +39,9 @@ A standalone Windows program, useful if you don't have Chrome or Edge, or want t
 1. Download `p3a-flasher.exe` from the [latest GitHub Release](https://github.com/fabkury/p3a/releases/latest)
 2. Connect your p3a via USB-C (UART port)
 3. Run `p3a-flasher.exe`
-4. Click **Flash Device**, and confirm that the device may be erased
-5. Wait about 2 minutes. The device reboots into p3a.
+4. The port is usually selected by itself. If it is not, choose **USB Single Serial**
+5. Click **Flash Device**, and confirm that the device may be erased
+6. Wait about 4 minutes. The device reboots into p3a.
 
 The flasher finds your device by itself and carries the firmware inside it: no installation, configuration or Internet connection needed.
 

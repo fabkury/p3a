@@ -216,6 +216,7 @@ def main():
         with open(modified_flasher, 'w', encoding='utf-8') as f:
             f.write(flasher_code)
         shutil.copy2(flasher_dir / 'flash_plan.py', build_dir / 'flash_plan.py')
+        shutil.copy2(flasher_dir / 'port_choice.py', build_dir / 'port_choice.py')
 
         # Build with PyInstaller
         print("\nRunning PyInstaller...")
@@ -230,6 +231,7 @@ def main():
             '--add-data', f'p3a_icon.ico{os.pathsep}.',
             '--add-data', f'firmware{os.pathsep}firmware',
             '--hidden-import', 'flash_plan',
+            '--hidden-import', 'port_choice',
             '--collect-data', 'esptool',
             '--hidden-import', 'serial.tools.list_ports',
             '--hidden-import', 'serial.tools.list_ports_windows',

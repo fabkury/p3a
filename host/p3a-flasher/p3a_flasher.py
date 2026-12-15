@@ -29,6 +29,7 @@ import serial.tools.list_ports
 import requests
 
 import flash_plan
+import port_choice
 
 # =============================================================================
 # Version - This is replaced by the build script when embedding firmware
@@ -66,8 +67,6 @@ CONFIG = {
     'flash_size': '32MB',
     # What is written, and where, is not here: each release says so itself
     # in its flash_args (flash_plan.py).
-    # USB Vendor/Product IDs for auto-detection
-    'known_vids': [0x303a, 0x10c4, 0x1a86, 0x0403],  # Espressif, CP210x, CH340, FTDI
 }
 
 
@@ -177,8 +176,8 @@ class P3AFlasher(tk.Tk):
         super().__init__()
 
         self.title("p3a Flasher")
-        self.geometry("540x700")
-        self.minsize(500, 640)
+        self.geometry("540x740")
+        self.minsize(500, 720)
         self.configure(bg='#1a1a2e')
 
         # Set window icon
@@ -206,7 +205,9 @@ class P3AFlasher(tk.Tk):
         self.flash_thread = None
         self.device_connected = False
         self.ports_map = {}
-        self.detected_port = None
+        self.wanted_port = None   # the device a person chose, until it is gone
+        self.scan_timer = None
+        self.finished_on = None   # the device that was just flashed, until it is gone
 
         # Message queue for thread communication
         self.msg_queue = queue.Queue()
@@ -332,8 +333,16 @@ class P3AFlasher(tk.Tk):
         self.port_combo = ttk.Combobox(port_row, textvariable=self.selected_port,
                                        state='readonly', width=28, style='Dark.TCombobox')
         self.port_combo.pack(side='left', padx=(0, 8))
+        self.port_combo.bind('<<ComboboxSelected>>', self._port_chosen)
         ttk.Button(port_row, text="↻", style='Small.TButton', width=3,
                   command=self._scan_ports).pack(side='left')
+
+        # What to choose, for when the program has not chosen by itself
+        hint_row = ttk.Frame(options_frame, style='Card.TFrame')
+        hint_row.pack(fill='x', pady=(0, 4))
+        ttk.Label(hint_row, text="", style='Card.TLabel', width=12).pack(side='left')
+        ttk.Label(hint_row, text=f"If it is not already selected, choose {port_choice.BOARD_NAME}.",
+                  style='Card.TLabel').pack(side='left')
 
         # Status section (device detected message)
         status_frame = ttk.Frame(options_frame, style='Card.TFrame')
@@ -420,7 +429,7 @@ class P3AFlasher(tk.Tk):
             style='Footer.TLabel')
         info_text1.pack(anchor='w')
         info_text2 = ttk.Label(info_frame,
-            text="reboot two times. The two reboots are necessary to update the two chips inside p3a.",
+            text="reboot once or twice. A second reboot, if there is one, updates the second chip inside p3a.",
             style='Footer.TLabel')
         info_text2.pack(anchor='w')
         info_text3 = ttk.Label(info_frame,
@@ -449,7 +458,8 @@ class P3AFlasher(tk.Tk):
 
         # Footer
         footer_frame = ttk.Frame(main_frame, style='Dark.TFrame')
-        footer_frame.pack(fill='x', pady=(5, 0))
+        # Below the console, and given its room before it: the console takes what is left
+        footer_frame.pack(fill='x', pady=(5, 0), side='bottom', before=console_frame)
 
         footer_label = ttk.Label(footer_frame, text="❤️ pixel art, ❤️ pixel artists",
                                 style='Footer.TLabel')
@@ -476,52 +486,50 @@ class P3AFlasher(tk.Tk):
         # 'embedded' doesn't need additional UI
 
     def _scan_ports(self):
-        """Scan for available serial ports and check for ESP32 device."""
-        ports = []
-        self.ports_map = {}
-        esp_found = False
+        """Lists the serial ports and settles which one is used (port_choice.py)."""
+        if self.is_flashing:
+            return
+        ports = [port_choice.Port(p.device, p.description or '', p.vid, p.pid)
+                 for p in serial.tools.list_ports.comports()]
+        self.ports_map = {p.label: p.device for p in ports}
+        labels = tuple(self.ports_map) or ('No ports found',)
+        if tuple(self.port_combo['values']) != labels:
+            self.port_combo['values'] = labels
 
-        for port in serial.tools.list_ports.comports():
-            desc = f"{port.device}"
-            if port.description and port.description != 'n/a':
-                desc += f" — {port.description}"
-            ports.append((port.device, desc, port.vid))
-            self.ports_map[desc] = port.device
-
-            if port.vid in CONFIG['known_vids']:
-                esp_found = True
-                self.detected_port = port.device
-                self.selected_port.set(desc)
-
-        if ports:
-            self.port_combo['values'] = [p[1] for p in ports]
-            if not esp_found and ports:
-                self.selected_port.set(ports[0][1])
+        choice = port_choice.choose(ports, self.wanted_port)
+        if not choice.by_person:
+            self.wanted_port = None  # what was chosen by hand is gone
+        if choice.port is not None:
+            self.selected_port.set(choice.port.label)
         else:
-            self.port_combo['values'] = ['No ports found']
-            self.selected_port.set('No ports found')
+            self.selected_port.set('Choose a port' if ports else 'No ports found')
+        message = choice.message
+        if self.finished_on is not None:
+            if choice.port is not None and choice.port.device == self.finished_on:
+                message = "✓ Flash complete!"
+            else:
+                self.finished_on = None
+        self._update_device_status(choice.port is not None, message)
 
-        self._update_device_status(esp_found)
+        if self.scan_timer is not None:
+            self.after_cancel(self.scan_timer)
+        self.scan_timer = self.after(2000, self._scan_ports)
 
-        if not self.is_flashing:
-            self.after(2000, self._scan_ports)
+    def _port_chosen(self, _event=None):
+        """A person picked a port from the list: it stands until it is unplugged."""
+        self.wanted_port = self.ports_map.get(self.selected_port.get())
+        self.port_combo.selection_clear()
+        self._scan_ports()
 
-    def _update_device_status(self, connected):
+    def _update_device_status(self, connected, message="Connect your p3a via USB..."):
         """Update the UI based on device connection status."""
         if self.is_flashing:
             return
 
         self.device_connected = connected
-
-        if connected:
-            port_name = self.detected_port if self.detected_port else "unknown"
-            self.status_var.set(f"✓ p3a device detected on {port_name}")
-            self.status_label.configure(style='StatusReady.TLabel')
-            self.flash_btn.configure(state='normal')
-        else:
-            self.status_var.set("Connect your p3a via USB...")
-            self.status_label.configure(style='StatusWaiting.TLabel')
-            self.flash_btn.configure(state='disabled')
+        self.status_var.set(message)
+        self.status_label.configure(style='StatusReady.TLabel' if connected else 'StatusWaiting.TLabel')
+        self.flash_btn.configure(state='normal' if connected else 'disabled')
 
     def _fetch_releases(self):
         """Fetch available releases from GitHub."""
@@ -602,11 +610,10 @@ class P3AFlasher(tk.Tk):
                         self.firmware_dir = None
 
                     if success:
-                        self._update_device_status(False)
-                        self.status_var.set("✓ Flash complete!")
-                        # No popup - user can see success in console
+                        # No popup: the status line keeps saying so until the device is unplugged
+                        self.finished_on = self.ports_map.get(self.selected_port.get())
+                        self._scan_ports()
                     else:
-                        self._update_device_status(self.device_connected)
                         messagebox.showerror("Error", f"Flash failed:\n{message}")
 
         except queue.Empty:
@@ -798,6 +805,7 @@ class P3AFlasher(tk.Tk):
     def _do_flash(self, port, firmware_dir):
         """Execute the flash operation."""
         self.firmware_dir = firmware_dir
+        self.finished_on = None
         self.is_flashing = True
         self.flash_btn.configure(state='disabled', text="Flashing...")
         self.status_label.configure(style='Status.TLabel')

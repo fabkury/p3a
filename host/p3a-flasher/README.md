@@ -13,10 +13,11 @@ board that runs p3a 2.x updates itself from its own Update page.
 1. Download `p3a-flasher.exe` from the [Releases page](https://github.com/fabkury/p3a/releases).
 2. Connect the board with a USB-C data cable, on the USB-UART port (the one
    far from the buttons).
-3. Run `p3a-flasher.exe` and click **Flash Device**.
-4. A 2.x firmware erases the board (its settings, its Wi-Fi network, its
+3. Run `p3a-flasher.exe`. The port is usually selected by itself; if it is
+   not, choose **USB Single Serial**.
+4. Click **Flash Device**. A 2.x firmware erases the board (its settings, its Wi-Fi network, its
    Makapix Club registration; not the SD card). The program asks first.
-5. About two minutes later the board restarts into p3a.
+5. About four minutes later the board restarts into p3a.
 
 ## What it writes
 

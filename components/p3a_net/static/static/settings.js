@@ -7,8 +7,12 @@
 
 import { del, get, job, patch, post } from './api.js';
 import { esc, explain, formatBytes, formatUptime } from './lib.js';
-import { SECRET_MASK, ZONES, controlFor, layout, validate, withCurrent, zoneLabel } from './settings-model.js';
+import {
+    BY_HOURS, SECRET_MASK, SUMMERS, ZONES, ZONE_HOURS, ZONE_MINUTES, browserZone, cityOf, controlFor, hoursOfZone, layout, validate, withCurrent,
+    zoneFromHours, zoneLabel, zoneShown,
+} from './settings-model.js';
 import { nav, poller, toast } from './ui.js';
+import { RULES } from './zones.js';
 
 const $ = (id) => document.getElementById(id);
 const state = { schema: null, values: {}, status: null, makapix: null, animations: [], tab: 'display' };
@@ -37,7 +41,48 @@ async function save(key, raw, { quiet = false } = {}) {
     }
 }
 
+// The time zone is two settings, saved together: the rule the clock follows
+// and how it was picked, so that any browser shows it as it was picked.
+async function saveZone(posix, picked) {
+    try {
+        await patch('/api/v2/settings', { timezone: posix, timezone_city: picked });
+    } catch (e) {
+        toast(explain(e), true);
+        $('zone-box').innerHTML = zoneHtml();
+        return;
+    }
+    state.values.timezone = posix;
+    state.values.timezone_city = picked;
+    toast('Time zone: saved');
+    $('zone-box').innerHTML = zoneHtml();
+}
+
 // --- drawing a setting ------------------------------------------------------------
+
+const options = (pairs, chosen) => pairs.map(([v, text]) => `<option value="${esc(v)}"${v === chosen ? ' selected' : ''}>${esc(text)}</option>`).join('');
+
+function zoneHtml() {
+    const posix = state.values.timezone;
+    const shown = zoneShown(posix, state.values.timezone_city, RULES);
+    const own = browserZone(Intl.DateTimeFormat().resolvedOptions().timeZone, posix, RULES);
+    const at = hoursOfZone(posix);
+    const list = [
+        ...(shown.kind === 'city' ? [['city', zoneLabel(posix, cityOf(shown.name))]] : []),
+        ...ZONES.map(([p, name]) => [p, zoneLabel(p, name)]),
+        ['', 'Other…'],
+    ];
+    const chosen = shown.kind === 'city' ? 'city' : shown.kind === 'listed' ? posix : '';
+    const summers = [...SUMMERS.map(([id, text]) => [id, text]), ...(at.summer === null ? [['', 'As it is now']] : [])];
+    return '<div class="setting-row"><span class="setting-label">Time zone</span>'
+        + `<select class="setting-select" id="zone-pick" aria-label="Time zone">${options(list, chosen)}</select></div>`
+        + `<div class="setting-row" id="zone-hours"${chosen === '' ? '' : ' style="display:none;"'}><span class="setting-label">From UTC</span>`
+        + `<select class="setting-select" id="zone-h" aria-label="Hours from UTC">${options(ZONE_HOURS.map((h) => [h, `UTC${h < 0 ? '-' : '+'}${Math.abs(h)}`]), at.hours)}</select>`
+        + `<select class="setting-select" id="zone-m" aria-label="Minutes">${options(ZONE_MINUTES.map((m) => [m, `:${String(m).padStart(2, '0')}`]), at.minutes)}</select>`
+        + `<select class="setting-select" id="zone-s" aria-label="Summer time">${options(summers, at.summer === null ? '' : at.summer)}</select>`
+        + '<button type="button" class="btn" id="zone-save">Save</button>'
+        + '<div class="setting-hint">The hours are those of winter. With summer time, the clock goes one hour ahead by itself.</div></div>'
+        + (own ? `<button type="button" class="btn btn-full" id="zone-own" style="margin-bottom:8px;">Use this browser’s time zone: ${esc(own.label)}</button>` : '');
+}
 
 function settingHtml(key) {
     const entry = entries.get(key);
@@ -81,14 +126,8 @@ function settingHtml(key) {
                 + ` placeholder="${set ? 'A key is stored. Type a new one to replace it' : 'Paste the key'}" style="flex:1;min-width:0;">${saveButton}`
                 + (set ? `<button type="button" class="btn btn-danger" data-clear="${esc(key)}">Remove</button>` : '') + hint + '</div>';
         }
-        case 'zone': {
-            const known = ZONES.some(([posix]) => posix === value);
-            return `<div class="setting-row"><span class="setting-label">Time zone</span><select class="setting-select" id="${id}-pick" data-zone="${esc(key)}">`
-                + ZONES.map(([posix, name]) => `<option value="${esc(posix)}"${posix === value ? ' selected' : ''}>${esc(zoneLabel(posix, name))}</option>`).join('')
-                + `<option value=""${known ? '' : ' selected'}>Other…</option></select></div>`
-                + `<div class="setting-row" id="${id}-custom"${known ? ' style="display:none;"' : ''}><span class="setting-label">POSIX time zone</span>`
-                + `<input type="text" class="setting-input" id="${id}" maxlength="${c.maxLength}" value="${esc(value)}" style="flex:1;min-width:0;">${saveButton}</div>${hint}`;
-        }
+        case 'zone':
+            return `<div id="zone-box">${zoneHtml()}</div>${hint}`;
         default:
             return `<div class="setting-row">${label}<input type="text" class="setting-input" id="${id}" maxlength="${c.maxLength}" value="${esc(value)}"`
                 + ` placeholder="${esc(c.placeholder || '')}" style="flex:1;min-width:0;">${saveButton}${hint}${reboot}</div>`;
@@ -314,6 +353,21 @@ document.addEventListener('click', async (e) => {
             draw();  // the badge and the Remove button
         }
         t.disabled = false;
+    } else if (t.id === 'zone-save') {
+        const now = hoursOfZone(state.values.timezone);
+        const hours = Number($('zone-h').value);
+        const minutes = Number($('zone-m').value);
+        const summer = $('zone-s').value;
+        if (summer !== '') {
+            await saveZone(zoneFromHours(hours, minutes, summer), BY_HOURS);
+        } else if (hours !== now.hours || minutes !== now.minutes) {
+            toast('Choose a summer time for these hours.', true);
+        } else {
+            await saveZone(state.values.timezone, BY_HOURS);
+        }
+    } else if (t.id === 'zone-own') {
+        const own = browserZone(Intl.DateTimeFormat().resolvedOptions().timeZone, state.values.timezone, RULES);
+        if (own) await saveZone(own.posix, own.city);
     } else if (t.dataset.clear) {
         if (window.confirm('Remove the stored key?') && await save(t.dataset.clear, '')) draw();
     } else if (t.dataset.choice) {
@@ -405,16 +459,10 @@ document.addEventListener('change', async (e) => {
             if (t.type === 'checkbox') t.checked = !!before;
             else t.value = before;
         }
-    } else if (t.dataset.zone) {
-        const key = t.dataset.zone;
-        const custom = $(`set-${key}-custom`);
-        if (t.value === '') {
-            custom.style.display = '';  // typed by hand, then Save
-        } else {
-            custom.style.display = 'none';
-            $(`set-${key}`).value = t.value;
-            await save(key, t.value);
-        }
+    } else if (t.id === 'zone-pick') {
+        $('zone-hours').style.display = t.value === '' ? '' : 'none';  // set by the hours, then Save
+        if (t.value === 'city') return;  // what it already is
+        if (t.value !== '') await saveZone(t.value, '');
     }
 });
 

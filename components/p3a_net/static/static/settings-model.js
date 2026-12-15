@@ -48,7 +48,7 @@ export const PRESENTATION = {
     },
     timezone: {
         zones: true,
-        help: 'Pick a region, or type a POSIX time zone for any other.',
+        help: 'For a place that is not listed, pick Other and set its hours from UTC.',
     },
     device_name: {
         help: 'Device names are useful if you have more than one p3a. Lowercase letters, numbers and hyphens only. '
@@ -272,8 +272,8 @@ export function secretState(value) {
 }
 
 // Time zones a person can pick by name. The device takes a POSIX TZ string
-// (it has no zone database); this is the list of the common ones. Anything
-// else can be typed.
+// (it has no zone database); this is the list of the common ones. Any other
+// is set by its hours from UTC, or is the browser's own (zones.js).
 export const ZONES = [
     ['UTC0', 'UTC'],
     ['HST10', 'Honolulu'],
@@ -320,7 +320,7 @@ export function zoneOffsets(posix) {
     const offset = String.raw`([+-]?)(\d{1,2})(?::(\d{2}))?`;
     const m = new RegExp(`^${name}${offset}(?:(${name})(?:${offset})?)?(?:,.*)?$`).exec(String(posix));
     if (!m) return null;
-    const east = (sign, h, min) => (sign === '-' ? 1 : -1) * (Number(h) * 60 + Number(min || 0));
+    const east = (sign, h, min) => (sign === '-' ? 1 : -1) * (Number(h) * 60 + Number(min || 0)) || 0;  // never -0
     const std = east(m[1], m[2], m[3]);
     if (!m[4]) return { std, dst: null };
     return { std, dst: m[6] !== undefined ? east(m[5], m[6], m[7]) : std + 60 };
@@ -330,6 +330,96 @@ export function zoneOffsets(posix) {
 function utcOffset(minutes) {
     const abs = Math.abs(minutes);
     return `UTC${minutes < 0 ? '-' : '+'}${Math.floor(abs / 60)}${abs % 60 ? ':' + String(abs % 60).padStart(2, '0') : ''}`;
+}
+
+// The rule of a zone the IANA database names, as browsers name their own;
+// null for one the table (zones.js) does not have.
+export function ruleOf(name, rules) {
+    for (const [posix, names] of Object.entries(rules)) {
+        if (names.split(' ').includes(name)) return posix;
+    }
+    return null;
+}
+
+// Cities that the database's older names, which some browsers still give, spell
+// as nobody there does.
+const RENAMED = { Calcutta: 'Kolkata', Katmandu: 'Kathmandu', Kiev: 'Kyiv', Rangoon: 'Yangon', Saigon: 'Ho Chi Minh', Godthab: 'Nuuk' };
+
+// "America/Argentina/Buenos_Aires" as a person says it: "Buenos Aires".
+// Empty for a name that is no place ("Etc/GMT+5").
+export function cityOf(name) {
+    if (name === 'UTC' || name === 'Etc/UTC') return 'UTC';
+    if (!name.includes('/') || name.startsWith('Etc/')) return '';
+    const city = name.split('/').pop().replaceAll('_', ' ');
+    return RENAMED[city] || city;
+}
+
+// The summer times that can be chosen with the hours from UTC. Each gives
+// the rules for a clock that is `std` minutes east of UTC in winter.
+// Europe's changes at one moment everywhere, 1:00 UTC; the device takes no
+// negative hour, so west of UTC-1 it is midnight.
+const clockTime = (minutes) => {
+    const at = Math.max(0, minutes);
+    return `${Math.floor(at / 60)}${at % 60 ? ':' + String(at % 60).padStart(2, '0') : ''}`;
+};
+export const SUMMERS = [
+    ['none', 'No summer time', null],
+    ['us', 'As in the US and Canada', () => 'M3.2.0,M11.1.0'],
+    ['eu', 'As in Europe', (std) => `M3.5.0/${clockTime(std + 60)},M10.5.0/${clockTime(std + 120)}`],
+];
+export const ZONE_HOURS = Array.from({ length: 27 }, (_, i) => i - 12);  // UTC-12 to UTC+14
+export const ZONE_MINUTES = [0, 15, 30, 45];
+
+// The POSIX string for a clock set by its hours from UTC. Minutes go the
+// way the hours do: -3 and 30 is UTC-3:30.
+export function zoneFromHours(hours, minutes, summer) {
+    const std = hours < 0 ? hours * 60 - minutes : hours * 60 + minutes;
+    const part = (east) => {
+        const abs = Math.abs(east);
+        const hh = String(Math.floor(abs / 60)).padStart(2, '0');
+        const mm = abs % 60 ? String(abs % 60).padStart(2, '0') : '';
+        return [`<${east < 0 ? '-' : '+'}${hh}${mm}>`, `${east > 0 ? '-' : ''}${Math.floor(abs / 60)}${mm ? ':' + mm : ''}`];
+    };
+    const rule = SUMMERS.find(([id]) => id === summer)[2];
+    if (!rule) return std === 0 ? 'UTC0' : part(std).join('');
+    return `${part(std).join('')}${part(std + 60)[0]},${rule(std)}`;
+}
+
+// The other way: what the three boxes show for a stored zone. `summer` is
+// null for a summer time that is none of ours.
+export function hoursOfZone(posix) {
+    const at = zoneOffsets(posix);
+    if (at === null) return { hours: 0, minutes: 0, summer: null };
+    const abs = Math.abs(at.std);
+    const hours = Math.sign(at.std) * Math.floor(abs / 60) || 0;
+    const minutes = abs % 60;
+    if (at.dst === null) return { hours, minutes, summer: 'none' };
+    const rules = String(posix).slice(String(posix).indexOf(',') + 1);
+    const ours = at.dst === at.std + 60 && SUMMERS.find(([, , rule]) => rule && rule(at.std) === rules);
+    return { hours, minutes, summer: ours ? ours[0] : null };
+}
+
+// How the stored zone is shown. `picked` is the setting timezone_city: an
+// IANA name, BY_HOURS, or empty for one of the list. A name that does not
+// go with the zone (the zone was then set through the API) is not believed.
+// {kind: 'listed'} | {kind: 'city', name} | {kind: 'hours'}
+export const BY_HOURS = 'hours';
+export function zoneShown(posix, picked, rules) {
+    if (picked && picked !== BY_HOURS && cityOf(picked) && ruleOf(picked, rules) === posix) return { kind: 'city', name: picked };
+    if (picked !== BY_HOURS && ZONES.some(([p]) => p === posix)) return { kind: 'listed' };
+    return { kind: 'hours' };
+}
+
+// What to offer of the browser's own zone: {posix, label, city} to save, or
+// null when the device is on it already or the table does not know it.
+export function browserZone(name, current, rules) {
+    const posix = name ? ruleOf(name, rules) : null;
+    if (posix === null || posix === current) return null;
+    const city = cityOf(name);
+    const listed = ZONES.find(([p]) => p === posix);
+    // A city the list names, or no place at all: nothing to remember.
+    const plain = listed && (city === '' || listed[1].split(', ').includes(city));
+    return { posix, label: city || utcOffset(zoneOffsets(posix).std), city: plain ? '' : city === '' ? BY_HOURS : name };
 }
 
 // A zone as the list shows it: its cities and what its clock is set to,

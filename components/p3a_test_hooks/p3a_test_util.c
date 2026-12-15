@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "esp_heap_caps.h"
 #include "esp_memory_utils.h"
@@ -46,6 +47,53 @@ static void cmd_errname(const char *args)
     char json[96];
     snprintf(json, sizeof(json), "{\"name\":\"%s\",\"p3a\":%s}", p3a_err_to_name((esp_err_t)code),
              p3a_err_is_p3a((esp_err_t)code) ? "true" : "false");
+    p3a_test_reply_ok(json);
+}
+
+// --- time zones -----------------------------------------------------------------
+
+// !tz <POSIX TZ> <time> [<time>...]: what this C library makes of a zone, as
+// minutes east of UTC at each Unix time. The program's own zone is put back.
+// The clock on the panel may read the other zone if it draws in between.
+static void cmd_tz(const char *args)
+{
+    char zone[64];
+    int used = 0;
+    if (sscanf(args, "%63s%n", zone, &used) != 1) {
+        p3a_test_reply_err("usage: !tz <POSIX TZ> <time> [<time>...]");
+        return;
+    }
+    char before[64];
+    const char *now = getenv("TZ");
+    snprintf(before, sizeof(before), "%s", now != NULL ? now : "UTC0");
+    setenv("TZ", zone, 1);
+    tzset();
+    static char json[1024];
+    size_t len = (size_t)snprintf(json, sizeof(json), "{\"minutes\":[");
+    const char *p = args + used;
+    for (int n = 0; len < sizeof(json) - 16; n++) {
+        char *end = NULL;
+        const long long at = strtoll(p, &end, 10);
+        if (end == p) {
+            break;
+        }
+        p = end;
+        const time_t when = (time_t)at;
+        struct tm local;
+        localtime_r(&when, &local);
+        // Local time of day and weekday against UTC's give the offset.
+        struct tm utc;
+        gmtime_r(&when, &utc);
+        int days = local.tm_yday - utc.tm_yday;
+        if (local.tm_year != utc.tm_year) {
+            days = local.tm_year > utc.tm_year ? 1 : -1;
+        }
+        const int minutes = days * 1440 + (local.tm_hour - utc.tm_hour) * 60 + local.tm_min - utc.tm_min;
+        len += (size_t)snprintf(json + len, sizeof(json) - len, "%s%d", n > 0 ? "," : "", minutes);
+    }
+    snprintf(json + len, sizeof(json) - len, "]}");
+    setenv("TZ", before, 1);
+    tzset();
     p3a_test_reply_ok(json);
 }
 
@@ -430,6 +478,6 @@ static void cmd_tasks(const char *args)
 const p3a_test_command_t p3a_test_util_commands[] = {
     {"task", cmd_task},     {"errname", cmd_errname}, {"job", cmd_job},
     {"jobinfo", cmd_jobinfo}, {"event", cmd_event},     {"mem", cmd_mem},
-    {"tasks", cmd_tasks},
+    {"tasks", cmd_tasks},     {"tz", cmd_tz},
 };
 const size_t p3a_test_util_command_count = sizeof(p3a_test_util_commands) / sizeof(p3a_test_util_commands[0]);

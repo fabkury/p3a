@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done (again, 2026-12-15). Phase 5 is done but for half of M5.1-a (a finger on a phone) |
-| Next action | (1) 1.2.5, Fab's to release, before 2.0.0: `main` has the picture fixes, the feed-bump order and the notice about 2.0 (D119). (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, O19, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (3) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
+| Next action | (1) 1.2.5, Fab's to release, before 2.0.0: `main` has the picture fixes, the feed-bump order and the notice about 2.0 (D119). (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (3) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration, flashed 2026-12-15 from `963fd955` (D114 to D122 in it). "Work mix" in the order Fab gave it, his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
+| Running | `2.0.0-dev`, release configuration, flashed 2026-12-15 from the tree of D123 (D114 to D123 in it). "Work mix" in the order Fab gave it, his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -209,7 +209,7 @@ and proposals are in [DECISIONS.md](DECISIONS.md) under "Open decisions".
 | O18 | Answered 2026-12-15: per file, JPEG smooth and the rest sharp (D117) | closed |
 | O2 | Answered 2026-12-15: yes, in the web pages only; Fab approves the wording (D119) | closed |
 | O5 | Answered 2026-12-15: as built (D121) | closed |
-| O19 | How does a person tell the device its time zone? The setting is a POSIX TZ string, which nobody types. The web page could offer a list of regions, or send the browser's own zone | M5.1 |
+| O19 | Answered 2026-12-15: the list, the browser's own zone, or hours from UTC (D123) | closed |
 | O6 | Answered 2026-11-28: the two marks Fab chose (D101) | closed |
 | O20 | Answered 2026-12-15: the version and the project page (D118) | closed |
 | O21 | Answered 2026-11-26: leave it (D95) | closed |
@@ -647,6 +647,20 @@ On the release build of `210e92d1`.
     while it connects: 296 and 322 ms in 2 of 9 starts, once per
     connection to Makapix Club (the RSA signature of the device's
     certificate). It is Espressif's code. Not mended; put to Fab.
+- **The time zone without POSIX strings (D123, O19).** The settings page
+  has a button for the browser's own zone, and Other asks for hours and
+  minutes from UTC and a summer time. Pure part in `settings-model.js`,
+  the table of places in `zones.js` (generated).
+  - Measured first, with a new hook (`!tz`): the device's newlib reads 91
+    of the database's 93 rules as meant, on both sides of every change of
+    2027 and 2028. Greenland's was read wrong all winter for its hour
+    "-1"; the generator now writes midnight and refuses any other
+    negative hour. Morocco's Ramadan is in no POSIX string.
+  - Tested: 49 page tests, 49 host programs (Windows, and WSL under the
+    sanitizers), and on the device the zones, smoke, web, settings and API
+    tests, 45 passed. The page was driven in a headless Edge against the
+    release build, as from Kathmandu and from New York: the button, the
+    hours, the list, a second browser and a reload. Not tried on a phone.
 - **The test console's silences were the lab's**: the first command after
   a restart is glued to a stray byte and passed over. `wait_ready()` knew;
   a port opened later did not. Every command is sent after an empty line

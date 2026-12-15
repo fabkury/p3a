@@ -7,8 +7,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
-    PRESENTATION, SECRET_MASK, TABS, ZONES, controlFor, layout, secretState, validate, withCurrent, zoneLabel, zoneOffsets,
+    BY_HOURS, PRESENTATION, SECRET_MASK, SUMMERS, TABS, ZONES, ZONE_HOURS, ZONE_MINUTES, browserZone, cityOf, controlFor, hoursOfZone, layout,
+    ruleOf, secretState, validate, withCurrent, zoneFromHours, zoneLabel, zoneOffsets, zoneShown,
 } from '../../components/p3a_net/static/static/settings-model.js';
+import { RULES } from '../../components/p3a_net/static/static/zones.js';
 
 const schema = JSON.parse(readFileSync(new URL('../../components/p3a_settings/settings.json', import.meta.url), 'utf8'));
 const byKey = new Map(schema.settings.map((s) => [s.key, s]));
@@ -188,4 +190,74 @@ test('a zone is listed with what its clock is set to, not its cities alone', () 
     for (let i = 1; i < offsets.length; i++) {
         assert.ok(offsets[i].std >= offsets[i - 1].std, `${ZONES[i + 1][1]} is listed before a zone west of it`);
     }
+});
+
+test('the table of places holds only what the device can take, each place once', () => {
+    const seen = new Set();
+    for (const [posix, names] of Object.entries(RULES)) {
+        assert.ok(posix.length <= entry('timezone').max_len, posix);
+        assert.notEqual(zoneOffsets(posix), null, posix);
+        assert.ok(!posix.includes('/-'), `${posix}: the device reads no negative hour`);
+        for (const name of names.split(' ')) {
+            assert.ok(name.length <= entry('timezone_city').max_len, name);
+            assert.ok(!seen.has(name), name);
+            seen.add(name);
+        }
+    }
+    // The page's own list says the same as the database.
+    for (const [posix, label] of ZONES) assert.ok(posix in RULES, `${label}: ${posix} is no place's rule now`);
+});
+
+test('a zone set by its hours is the string the device takes', () => {
+    assert.equal(zoneFromHours(0, 0, 'none'), 'UTC0');
+    assert.equal(zoneFromHours(5, 45, 'none'), '<+0545>-5:45');
+    assert.equal(zoneFromHours(-3, 30, 'none'), '<-0330>3:30');
+    assert.equal(zoneFromHours(-5, 0, 'us'), '<-05>5<-04>,M3.2.0,M11.1.0');
+    assert.equal(zoneFromHours(1, 0, 'eu'), '<+01>-1<+02>,M3.5.0/2,M10.5.0/3');
+    assert.equal(zoneFromHours(-1, 0, 'eu'), '<-01>1<+00>,M3.5.0/0,M10.5.0/1');
+    assert.equal(zoneFromHours(-2, 0, 'eu'), '<-02>2<-01>,M3.5.0/0,M10.5.0/0', 'as the table has Greenland');
+    for (const h of ZONE_HOURS) {
+        for (const m of ZONE_MINUTES) {
+            for (const [summer] of SUMMERS) {
+                const posix = zoneFromHours(h, m, summer);
+                assert.equal(validate(entry('timezone'), posix).error, undefined, posix);
+                const std = h < 0 ? h * 60 - m : h * 60 + m;
+                assert.deepEqual(zoneOffsets(posix), { std, dst: summer === 'none' ? null : std + 60 }, posix);
+                assert.deepEqual(hoursOfZone(posix), { hours: h, minutes: m, summer }, posix);
+            }
+        }
+    }
+});
+
+test('the boxes show a zone that was picked another way', () => {
+    assert.deepEqual(hoursOfZone('EST5EDT,M3.2.0,M11.1.0'), { hours: -5, minutes: 0, summer: 'us' });
+    assert.deepEqual(hoursOfZone('IST-5:30'), { hours: 5, minutes: 30, summer: 'none' });
+    assert.deepEqual(hoursOfZone('EET-2EEST,M3.5.0/3,M10.5.0/4'), { hours: 2, minutes: 0, summer: 'eu' });
+    assert.deepEqual(hoursOfZone('NZST-12NZDT,M9.5.0,M4.1.0/3'), { hours: 12, minutes: 0, summer: null }, 'not one of ours');
+    assert.deepEqual(hoursOfZone('nonsense'), { hours: 0, minutes: 0, summer: null });
+});
+
+test('the browser’s zone is offered when the device is on another', () => {
+    const ny = 'EST5EDT,M3.2.0,M11.1.0';
+    assert.deepEqual(browserZone('America/New_York', 'UTC0', RULES), { posix: ny, label: 'New York', city: '' }, 'the list names it');
+    assert.equal(browserZone('America/New_York', ny, RULES), null);
+    assert.equal(browserZone('America/Detroit', ny, RULES), null, 'the same clock');
+    assert.deepEqual(browserZone('Asia/Katmandu', 'UTC0', RULES), { posix: '<+0545>-5:45', label: 'Kathmandu', city: 'Asia/Katmandu' });
+    assert.deepEqual(browserZone('Europe/Vienna', 'UTC0', RULES).city, 'Europe/Vienna', 'listed, but not by its name');
+    assert.deepEqual(browserZone('Etc/GMT+5', 'UTC0', RULES), { posix: '<-05>5', label: 'UTC-5', city: '' });
+    assert.deepEqual(browserZone('Etc/GMT+2', 'UTC0', RULES), { posix: '<-02>2', label: 'UTC-2', city: BY_HOURS });
+    assert.equal(browserZone('Mars/Olympus', 'UTC0', RULES), null);
+    assert.equal(browserZone(undefined, 'UTC0', RULES), null);
+    assert.equal(cityOf('America/Argentina/Buenos_Aires'), 'Buenos Aires');
+    assert.equal(ruleOf('Asia/Kolkata', RULES), 'IST-5:30');
+});
+
+test('a zone is shown as it was picked', () => {
+    assert.deepEqual(zoneShown('<+0545>-5:45', 'Asia/Kathmandu', RULES), { kind: 'city', name: 'Asia/Kathmandu' });
+    assert.deepEqual(zoneShown('CET-1CEST,M3.5.0,M10.5.0/3', 'Europe/Vienna', RULES), { kind: 'city', name: 'Europe/Vienna' });
+    assert.deepEqual(zoneShown('UTC0', '', RULES), { kind: 'listed' });
+    assert.deepEqual(zoneShown('<-05>5', BY_HOURS, RULES), { kind: 'hours' }, 'not Lima to someone who set hours');
+    assert.deepEqual(zoneShown('<+0545>-5:45', '', RULES), { kind: 'hours' });
+    // The zone was set through the API since: the old name is not shown.
+    assert.deepEqual(zoneShown('UTC0', 'Asia/Kathmandu', RULES), { kind: 'listed' });
 });

@@ -35,7 +35,7 @@ def find_system_python():
         try:
             result = subprocess.run(
                 cmd + ['-c', 'import tkinter; import sys; print(sys.executable)'],
-                capture_output=True, text=True, timeout=10
+                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=10
             )
             if result.returncode == 0:
                 python_path = result.stdout.strip()
@@ -67,7 +67,7 @@ def get_or_create_venv(flasher_dir):
     if venv_python.exists():
         check = subprocess.run(
             [str(venv_python), '-c', 'import tkinter; import PyInstaller'],
-            capture_output=True, text=True
+            capture_output=True, text=True, encoding='utf-8', errors='replace'
         )
         if check.returncode == 0:
             print(f"  Using cached venv: {venv_dir}")
@@ -90,7 +90,7 @@ def get_or_create_venv(flasher_dir):
     # Create venv using the system Python
     result = subprocess.run(
         [system_python, '-m', 'venv', str(venv_dir)],
-        capture_output=True, text=True
+        capture_output=True, text=True, encoding='utf-8', errors='replace'
     )
     if result.returncode != 0:
         print(f"ERROR: Failed to create venv:\n{result.stderr}")
@@ -100,7 +100,7 @@ def get_or_create_venv(flasher_dir):
     print(f"  Installing flasher dependencies...")
     result = subprocess.run(
         [str(venv_python), '-m', 'pip', 'install', '-q', '-r', str(requirements_file)],
-        capture_output=True, text=True
+        capture_output=True, text=True, encoding='utf-8', errors='replace'
     )
     if result.returncode != 0:
         print(f"ERROR: Failed to install dependencies:\n{result.stderr}")
@@ -246,7 +246,7 @@ def main():
             pyinstaller_args,
             cwd=build_dir,
             capture_output=True,
-            text=True
+            text=True, encoding='utf-8', errors='replace'
         )
 
         if result.returncode != 0:

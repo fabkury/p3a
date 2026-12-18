@@ -9,6 +9,8 @@
     python host/p3a-lab/lab.py provision                 put the unit on the test rig's Wi-Fi (from the secrets file)
     python host/p3a-lab/lab.py nvs save [name]           keep the unit's memory (settings, Wi-Fi, Makapix registration)
     python host/p3a-lab/lab.py nvs restore [name]        write it back; the name defaults to "registered"
+    python host/p3a-lab/lab.py state save <name>         keep the settings and playsets, over HTTP
+    python host/p3a-lab/lab.py state restore <name>      put them back (P3A_HOST overrides http://p3a-fab.local)
     python host/p3a-lab/lab.py boot                      reset and print the boot log
     python host/p3a-lab/lab.py cmd <name> [json]         send one test-console command
     python host/p3a-lab/lab.py shot <file.png> [divisor] save what the test hooks last put on the panel
@@ -186,13 +188,13 @@ def build(config: str = "test") -> Path:
     check = [sys.executable, str(REPO / "tools" / "check_tree.py"), "--build", cfg.build_dir]
     if "sdkconfig.test.defaults" in cfg.overlays:  # a build that carries the test hooks
         check.append("--test-build")
-    proc = subprocess.run(check, capture_output=True, text=True)
+    proc = subprocess.run(check, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         raise LabError(f"tree checks failed for the {cfg.name} build:\n{proc.stdout}{proc.stderr}")
     if cfg.name == "release":
         # The release configuration must still say what 1.x shipped with.
         proc = subprocess.run([sys.executable, str(REPO / "tools" / "compare_sdkconfig.py")],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
         if proc.returncode != 0:
             raise LabError(f"the release configuration drifted from 1.x:\n{proc.stdout}{proc.stderr}")
     return REPO / cfg.build_dir
@@ -252,6 +254,82 @@ def nvs_save(name: str = "registered") -> Path:
     if path.stat().st_size != NVS_SIZE:
         raise LabError(f"the snapshot is {path.stat().st_size} bytes, not {NVS_SIZE}")
     return path
+
+
+def state_folder(name: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", name):
+        raise LabError("a snapshot's name is lower-case letters, digits and '-'")
+    return LAB_HOME / "snapshots" / name
+
+
+def unit_url() -> str:
+    return os.environ.get("P3A_HOST", f"http://p3a-{DEV_UNIT_NAME}.local").rstrip("/")
+
+
+def api_call(base: str, method: str, path: str, body: bytes | dict | None = None, timeout: float = 15.0) -> bytes:
+    """One /api/v2 request. Returns the answer's bytes as the device sent them; raises LabError
+    on an error envelope. A dict body goes as ASCII-escaped JSON, bytes go as they are."""
+    import urllib.error
+    import urllib.request
+    data = json.dumps(body).encode("ascii") if isinstance(body, dict) else body
+    request = urllib.request.Request(base + path, data=data, method=method,
+                                     headers={"Content-Type": "application/json"} if data is not None else {})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as reply:
+            raw = reply.read()
+    except urllib.error.HTTPError as error:
+        raw = error.read()
+    doc = json.loads(raw)  # bytes: UTF-8, whatever the workstation's code page
+    if doc.get("ok") is not True:
+        raise LabError(f"{method} {path}: {doc.get('code')}: {doc.get('error')}")
+    return raw
+
+
+def state_save(name: str, base: str | None = None) -> Path:
+    """Keeps what the unit's owner set up and the device suite takes away: the settings, every
+    saved playset and the active one. Each file holds the device's answer byte for byte.
+
+    Never put this back by hand: read as text with Python's default encoding (cp1252 on this
+    workstation), a name in any script gains a layer of mojibake each round (D125)."""
+    import urllib.parse
+    base = base or unit_url()
+    folder = state_folder(name)
+    (folder / "playsets").mkdir(parents=True, exist_ok=True)
+    for old in (folder / "playsets").glob("*.json"):
+        old.unlink()
+    (folder / "settings.json").write_bytes(api_call(base, "GET", "/api/v2/settings"))
+    saved = json.loads(api_call(base, "GET", "/api/v2/playsets"))["data"]["playsets"]
+    for i, entry in enumerate(saved):
+        raw = api_call(base, "GET", "/api/v2/playsets/" + urllib.parse.quote(entry["name"], safe=""))
+        (folder / "playsets" / f"{i:02d}.json").write_bytes(raw)
+    (folder / "active.json").write_bytes(api_call(base, "GET", "/api/v2/player/playset"))
+    return folder
+
+
+def state_restore(name: str, base: str | None = None) -> list[str]:
+    """Puts back what state_save() kept: every playset it saw (others are left alone), the active
+    playset, and the settings. Secret settings come back masked, which keeps what the unit holds.
+    Returns what was done, one line each."""
+    import urllib.parse
+    base = base or unit_url()
+    folder = state_folder(name)
+    if not (folder / "settings.json").exists():
+        raise LabError(f"there is no snapshot named {name!r}")
+    done = []
+    names = set()
+    for path in sorted((folder / "playsets").glob("*.json")):
+        playset = json.loads(path.read_bytes())["data"]
+        names.add(playset["name"])
+        api_call(base, "PUT", "/api/v2/playsets/" + urllib.parse.quote(playset["name"], safe=""), playset)
+        done.append(f"playset {playset['name']!r}")
+    active = json.loads((folder / "active.json").read_bytes())["data"]
+    api_call(base, "PUT", "/api/v2/player/playset",
+             {"saved": active["name"]} if active.get("name") in names else active)
+    done.append(f"active {active.get('name') or '(unsaved)'!r}")
+    settings = json.loads((folder / "settings.json").read_bytes())["data"]
+    changed = json.loads(api_call(base, "PATCH", "/api/v2/settings", settings))["data"].get("changed", [])
+    done.append(f"settings ({len(changed)} changed back)")
+    return done
 
 
 def nvs_restore(name: str = "registered") -> Path:
@@ -534,6 +612,11 @@ def main(argv: list[str]) -> int:
         elif verb == "nvs" and rest and rest[0] in ("save", "restore"):
             done = (nvs_save if rest[0] == "save" else nvs_restore)(rest[1] if len(rest) > 1 else "registered")
             print(f"{rest[0]}d: {done.name}")
+        elif verb == "state" and len(rest) == 2 and rest[0] in ("save", "restore"):
+            if rest[0] == "save":
+                print(f"saved: {state_save(rest[1])}")
+            else:
+                print("\n".join(state_restore(rest[1])))
         elif verb == "up":
             uart, ident = bring_up(rest[0] if rest else "test")
             uart.close()

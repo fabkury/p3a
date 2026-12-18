@@ -13,7 +13,7 @@
 // two settings, read from the device's schema (tuningOf): nothing here
 // states one.
 
-import { channelLabel } from './lib.js';
+import { channelLabel, cutToBytes, utf8Bytes } from './lib.js';
 import { PRESENTATION } from './settings-model.js';
 
 export const MAX_CHANNELS = 64;
@@ -70,7 +70,7 @@ export function hasOffset(source) {
     return source === 'giphy' || source === 'klipy' || source === 'museum' || source === 'pinned';
 }
 
-const bytes = (text) => new TextEncoder().encode(String(text ?? '')).length;
+const bytes = utf8Bytes;
 
 // Why a channel's identifier will not do, or '' when it will. The rules
 // are the device's (each source's own check), said in the page's words.
@@ -102,7 +102,7 @@ export function makeChannel(source, kind, fields = {}) {
         source,
         kind: kind || '',
         identifier: String(fields.identifier ?? '').trim(),
-        display_name: String(fields.display_name ?? '').trim().slice(0, DISPLAY_NAME_MAX),
+        display_name: cutToBytes(String(fields.display_name ?? '').trim(), DISPLAY_NAME_MAX),
         weight: DEFAULT_WEIGHT,
         offset: 0,
         cache_size: 0,
@@ -194,7 +194,8 @@ export function addProblem(channels, channel) {
 export function nameProblem(name) {
     const text = String(name ?? '');
     if (!text.trim()) return 'Name is required';
-    if ([...text].length > NAME_MAX) return `Name is at most ${NAME_MAX} characters`;
+    // The device counts bytes of UTF-8: 32 letters of Latin, 10 of Chinese.
+    if (bytes(text) > NAME_MAX) return 'Name is too long';
     // The device refuses a slash and control characters: the name is a file's.
     if (/[\u0000-\u001f\u007f/\\]/.test(text)) return 'Name must not contain a slash or control characters';
     if (text !== text.trim()) return 'Name must not start or end with a space';
@@ -212,6 +213,7 @@ export function saveProblem(name, channels, tuningFor = null) {
     for (const ch of channels) {
         const problem = identifierProblem(ch.source, ch.kind, ch.identifier);
         if (problem) return `${channelLabel(ch)}: ${problem}`;
+        if (bytes(ch.display_name) > DISPLAY_NAME_MAX) return `${channelLabel(ch)}: the name is too long`;
         if (!Number.isInteger(ch.weight) || ch.weight < 0 || ch.weight > MAX_WEIGHT) {
             return `${channelLabel(ch)}: weight is 0 to ${MAX_WEIGHT}`;
         }

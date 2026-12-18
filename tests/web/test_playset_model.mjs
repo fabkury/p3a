@@ -78,6 +78,10 @@ test('a channel is made with a weight and no offset, and may be refused a place'
         weight: DEFAULT_WEIGHT, offset: 0, cache_size: 0, refresh_s: 0 });
     assert.equal(makeChannel('local').kind, '');
     assert.equal(makeChannel('giphy', 'trending', { display_name: 'n'.repeat(80) }).display_name.length, DISPLAY_NAME_MAX);
+    // Cut in bytes and between characters: never half an emoji, never more than the device holds.
+    const art = makeChannel('giphy', 'trending', { display_name: 'a' + '🎨'.repeat(40) }).display_name;
+    assert.equal(art, 'a' + '🎨'.repeat(15));  // 1 + 60 bytes; one more would be 65
+    assert.equal(makeChannel('giphy', 'trending', { display_name: '漢'.repeat(40) }).display_name, '漢'.repeat(21));
     assert.equal(addProblem([], ch), '');
     assert.match(addProblem([], makeChannel('giphy', 'search')), /search query/);
     assert.match(addProblem([makeChannel('local')], makeChannel('local')), /already added/);
@@ -95,9 +99,15 @@ test('a name is a file’s name', () => {
     assert.match(nameProblem('a\\b'), /slash/);
     assert.match(nameProblem('two\nlines'), /control/);
     assert.match(nameProblem(' padded'), /space/);
-    assert.match(nameProblem('n'.repeat(33)), /at most 32/);
+    assert.match(nameProblem('n'.repeat(33)), /too long/);
     assert.equal(nameProblem('n'.repeat(32)), '');
-    assert.equal(nameProblem('é'.repeat(32)), '', 'characters, not bytes');
+    // Bytes of UTF-8, as the device counts them: 16 of "é", 10 of "漢", 8 emoji.
+    assert.equal(nameProblem('é'.repeat(16)), '');
+    assert.match(nameProblem('é'.repeat(17)), /too long/);
+    assert.equal(nameProblem('漢'.repeat(10)), '');
+    assert.match(nameProblem('漢'.repeat(11)), /too long/);
+    assert.equal(nameProblem('🎨'.repeat(8)), '');
+    assert.match(nameProblem('🎨'.repeat(9)), /too long/);
 });
 
 test('what stops a save is said, first problem first', () => {
@@ -107,6 +117,8 @@ test('what stops a save is said, first problem first', () => {
     assert.match(saveProblem('Mix', []), /at least one channel/);
     assert.match(saveProblem('Mix', [makeChannel('giphy', 'search')]), /Giphy: : Please enter a search query|search query/);
     assert.match(saveProblem('Mix', [{ ...good[0], weight: -1 }]), /weight is 0 to 1000000/);
+    assert.match(saveProblem('Mix', [{ ...good[0], display_name: '漢'.repeat(22) }]), /name is too long/);
+    assert.equal(saveProblem('Mix', [{ ...good[0], display_name: '漢'.repeat(21) }]), '');
     assert.match(saveProblem('Mix', [{ ...good[0], weight: 1.5 }]), /weight/);
     assert.match(saveProblem('Mix', [{ ...good[0], weight: MAX_WEIGHT + 1 }]), /weight/);
     assert.match(saveProblem('Mix', [{ ...good[0], offset: -3 }]), /offset/);

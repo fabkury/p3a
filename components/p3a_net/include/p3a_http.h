@@ -16,6 +16,11 @@
 // - Answer exactly once, with one of the p3a_http_ok / accepted / fail calls.
 //   (A handler that returns without answering gets a 500 sent for it.)
 // - Never write an envelope, a status line or a Content-Type by hand.
+//
+// Every answer that is text names UTF-8 in its Content-Type (D125). JSON
+// needs no charset by its RFC, but Windows PowerShell 5.1 reads JSON
+// without one as Latin-1, and Python's requests reads any text/* without
+// one so: names in any script would come out garbled in both.
 // - Never do slow work: anything longer than a few milliseconds is a job
 //   (p3a_job_submit) and the answer is p3a_http_accepted() with its id. The
 //   handler runs on the server's one task; while it runs, nobody else is
@@ -38,6 +43,9 @@
 #include "esp_http_server.h"
 #include "http_route.h"
 #include "p3a_job.h"
+
+// The Content-Type of every JSON answer (D125).
+#define P3A_HTTP_JSON "application/json; charset=utf-8"
 
 #ifdef __cplusplus
 extern "C" {

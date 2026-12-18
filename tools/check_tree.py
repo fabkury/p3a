@@ -13,7 +13,12 @@ Source checks:
   * REQUIRES lists are literal (no variables);
   * project code has no __attribute__((weak)), no WHOLE_ARCHIVE, no include
     of a header from main/, and no reference to legacy/;
-  * sdkconfig.defaults still carries the silicon-revision guard.
+  * sdkconfig.defaults still carries the silicon-revision guard;
+  * the project's Python (host/, tools/, tests/, scripts/) names an encoding
+    wherever it reads, writes or pipes text: open() in a text mode,
+    read_text(), write_text(), and subprocess with text=True. Python's
+    default is the code page on Windows (cp1252 on the workstation), and a
+    playset's names once gained a layer of mojibake from it (D125).
 
 Build checks (--build DIR):
   * the generated sdkconfig says CONFIG_ESP32P4_REV_MIN_FULL=1;
@@ -27,6 +32,7 @@ the Python standard library.
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import sys
 from pathlib import Path
@@ -199,6 +205,68 @@ def check_sources(root: Path) -> list[str]:
     return problems
 
 
+PYTHON_DIRS = ("host", "tools", "tests", "scripts")
+PYTHON_SKIP = {"__pycache__", "third_party", "node_modules", "runs"}
+SUBPROCESS_CALLS = {"run", "Popen", "check_output", "check_call", "call"}
+
+
+def _keywords(call: ast.Call) -> dict[str, ast.expr]:
+    return {k.arg: k.value for k in call.keywords if k.arg}
+
+
+def _literal(node: ast.expr | None):
+    return node.value if isinstance(node, ast.Constant) else None
+
+
+def text_without_encoding(source: str) -> list[tuple[int, str]]:
+    """Where a Python source reads, writes or pipes text without naming an encoding."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        kw = _keywords(node)
+        if "encoding" in kw or any(k.arg is None for k in node.keywords):  # named, or passed on in **kwargs
+            continue
+        func = node.func
+        name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
+        if name == "open":
+            # open(path, mode) and Path.open(mode); Serial.open() and the like take no mode at all.
+            args = node.args[1:] if isinstance(func, ast.Name) else node.args
+            mode = _literal(args[0]) if args else _literal(kw.get("mode"))
+            if isinstance(func, ast.Attribute) and mode is None and not args and "mode" not in kw:
+                continue
+            if mode is None and (args or "mode" in kw):
+                continue  # a mode only known at run time
+            if "b" not in (mode or "r"):
+                found.append((node.lineno, "open() in a text mode"))
+        elif name in ("read_text", "write_text") and isinstance(func, ast.Attribute):
+            found.append((node.lineno, f"{name}()"))
+        elif name in SUBPROCESS_CALLS and (_literal(kw.get("text")) is True or _literal(kw.get("universal_newlines")) is True):
+            found.append((node.lineno, "a subprocess with text=True"))
+    return found
+
+
+def check_python(root: Path) -> list[str]:
+    problems: list[str] = []
+    for top in PYTHON_DIRS:
+        base = root / top
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.py")):
+            parts = path.relative_to(root).parts
+            if PYTHON_SKIP & set(parts) or any(p.startswith(".") for p in parts):
+                continue
+            rel = path.relative_to(root).as_posix()
+            try:
+                found = text_without_encoding(path.read_text(encoding="utf-8"))
+            except (SyntaxError, UnicodeDecodeError) as exc:
+                problems.append(f"{rel}: cannot be read as Python ({type(exc).__name__})")
+                continue
+            for line, what in found:
+                problems.append(f"{rel}:{line}: {what} without encoding= (Windows would use its code page)")
+    return problems
+
+
 def smallest_app_slot(partitions_csv: Path) -> int | None:
     sizes = []
     for raw in partitions_csv.read_text(encoding="utf-8").splitlines():
@@ -250,7 +318,7 @@ def main() -> int:
     args = ap.parse_args()
 
     root = args.root.resolve()
-    problems = check_sources(root)
+    problems = check_sources(root) + check_python(root)
     if args.build:
         build = args.build if args.build.is_absolute() else root / args.build
         problems += check_build(root, build, args.test_build)

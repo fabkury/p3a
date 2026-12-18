@@ -72,7 +72,8 @@ def test_a_zone_set_by_its_hours_changes_when_it_should(uart):
         for (const h of [-12, -8, -3, -1, 0, 1, 5, 9, 14]) for (const m of [0, 30, 45]) for (const s of ['none', 'us', 'eu'])
             out.push([h < 0 ? h * 60 - m : h * 60 + m, s, zoneFromHours(h, m, s)]);
         console.log(JSON.stringify(out));"""
-    made = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout)
+    made = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True,
+                                     encoding="utf-8", check=True).stdout)
     paris, york = zoneinfo.ZoneInfo("Europe/Paris"), zoneinfo.ZoneInfo("America/New_York")
     wrong = []
     for std, summer, posix in made:

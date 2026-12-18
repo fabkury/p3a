@@ -7,6 +7,7 @@
 
 #include "p3a_err.h"
 #include "p3a_pins.h"
+#include "p3a_utf8.h"
 #include "psram_alloc.h"
 
 bool p3a_pin_name_ok(const char *name)
@@ -25,6 +26,11 @@ bool p3a_pin_name_ok(const char *name)
         }
     }
     return true;
+}
+
+bool p3a_pin_name_new_ok(const char *name)
+{
+    return p3a_pin_name_ok(name) && p3a_utf8_valid(name);
 }
 
 bool p3a_pin_slug_ok(const char *slug)
@@ -102,7 +108,7 @@ esp_err_t p3a_pin_table_set(p3a_pin_table_t *table, const p3a_pin_list_t *lists,
 
 esp_err_t p3a_pin_table_create(p3a_pin_table_t *table, const char *name, uint32_t salt, char slug[P3A_PIN_SLUG_LEN])
 {
-    if (!p3a_pin_name_ok(name)) {
+    if (!p3a_pin_name_new_ok(name)) {
         return ESP_ERR_INVALID_ARG;
     }
     if (table->count >= P3A_PINS_MAX_LISTS) {
@@ -134,7 +140,7 @@ esp_err_t p3a_pin_table_rename(p3a_pin_table_t *table, const char *slug, const c
     if (at < 0) {
         return P3A_ERR_MISSING;
     }
-    if (!p3a_pin_name_ok(name)) {
+    if (!p3a_pin_name_new_ok(name)) {
         return ESP_ERR_INVALID_ARG;
     }
     memset(table->lists[at].name, 0, sizeof(table->lists[at].name));

@@ -268,7 +268,7 @@ static void get_settings_schema(p3a_http_request_t *req)
         httpd_resp_set_status(raw, p3a_http_status_line(304));
         httpd_resp_send(raw, NULL, 0);
     } else {
-        httpd_resp_set_type(raw, "application/json");
+        httpd_resp_set_type(raw, P3A_HTTP_JSON);
         httpd_resp_send(raw, text, (ssize_t)len);
     }
     p3a_http_mark_answered(req);
@@ -452,7 +452,7 @@ static void put_wifi(p3a_http_request_t *req)
     const cJSON *password = cJSON_GetObjectItemCaseSensitive(body, "password");
     const cJSON *name = cJSON_GetObjectItemCaseSensitive(body, "device_name");
     if (!cJSON_IsString(ssid) || ssid->valuestring[0] == '\0' || strlen(ssid->valuestring) > 32) {
-        p3a_http_fail(req, 400, "INVALID_SSID", "the network name must be 1 to 32 characters");
+        p3a_http_fail(req, 400, "INVALID_SSID", "the network name must be 1 to 32 bytes");
         return;
     }
     if (password != NULL && (!cJSON_IsString(password) || strlen(password->valuestring) > 64)) {
@@ -555,7 +555,7 @@ static void get_manifest(p3a_http_request_t *req)
         p3a_http_fail_err(req, ESP_ERR_NO_MEM, "writing the manifest");
         return;
     }
-    httpd_resp_set_type(raw, "application/manifest+json");
+    httpd_resp_set_type(raw, "application/manifest+json; charset=utf-8");
     httpd_resp_set_hdr(raw, "Cache-Control", "no-cache");
     httpd_resp_sendstr(raw, text);
     cJSON_free(text);

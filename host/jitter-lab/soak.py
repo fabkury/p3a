@@ -267,7 +267,7 @@ def main() -> int:
 
     dev.call("POST", "/api/v2/debug/frames/reset")
     logger = subprocess.Popen([sys.executable, str(HERE / "serial_logger.py"), port, run],
-                              stdout=(run_dir / "logger.stdout.log").open("w"), stderr=subprocess.STDOUT)
+                              stdout=(run_dir / "logger.stdout.log").open("wb"), stderr=subprocess.STDOUT)
     deadline = time.monotonic() + a.hours * 3600
     stay_awake(True)
     try:
@@ -276,7 +276,7 @@ def main() -> int:
             # The puller ends by itself; if it dies (the unit restarted, the laptop slept), it is started again.
             puller = subprocess.run([sys.executable, str(HERE / "pull_frames.py"), run, "--host", dev.host, "--every",
                                      str(a.every), "--from-head", "--hours", f"{max(left_h, 0.01):.4f}"],
-                                    stdout=(run_dir / "puller.stdout.log").open("a"), stderr=subprocess.STDOUT)
+                                    stdout=(run_dir / "puller.stdout.log").open("ab"), stderr=subprocess.STDOUT)
             if puller.returncode == 0:
                 break
             time.sleep(10)
@@ -299,7 +299,9 @@ def main() -> int:
                 print(f"could not restore the unit: {why}")
 
     for tool in ("analyze.py", "run_audit.py"):
-        out = subprocess.run([sys.executable, str(HERE / tool), run], capture_output=True, text=True)
+        # The children print in UTF-8, and are read so: an artwork's title may be in any script.
+        out = subprocess.run([sys.executable, str(HERE / tool), run], capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", env={**os.environ, "PYTHONUTF8": "1"})
         (run_dir / f"{tool[:-3]}.stdout.log").write_text(out.stdout + out.stderr, encoding="utf-8")
         print(f"--- {tool}\n{out.stdout[-1500:]}")
     print(f"{run}: report at {run_dir / 'report.md'}")

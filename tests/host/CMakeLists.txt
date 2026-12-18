@@ -62,6 +62,9 @@ set(UTIL "${P3A_COMPONENTS}/p3a_util")
 p3a_host_test(test_version
     SOURCES util/test_version.c ${UTIL}/p3a_version.c
     INCLUDES ${UTIL}/include)
+p3a_host_test(test_utf8
+    SOURCES util/test_utf8.c ${UTIL}/p3a_utf8.c
+    INCLUDES ${UTIL}/include)
 p3a_host_test(test_err
     SOURCES util/test_err.c ${UTIL}/p3a_err.c
     INCLUDES ${UTIL}/include ${P3A_STUBS})
@@ -169,7 +172,7 @@ p3a_host_test(test_index_shared
             ${UTIL}/p3a_err.c
     INCLUDES ${LIBRARY}/include ${P3A_STUBS} ${UTIL}/include)
 p3a_host_test(test_pin_table
-    SOURCES library/test_pin_table.c ${LIBRARY}/p3a_pin_table.c ${UTIL}/p3a_err.c
+    SOURCES library/test_pin_table.c ${LIBRARY}/p3a_pin_table.c ${UTIL}/p3a_err.c ${UTIL}/p3a_utf8.c
     INCLUDES ${LIBRARY}/include ${P3A_STUBS} ${UTIL}/include)
 p3a_host_test(test_evict
     SOURCES library/test_evict.c ${LIBRARY}/p3a_evict.c
@@ -219,7 +222,7 @@ p3a_host_test(test_sched_core
     SOURCES player/test_sched_core.c ${SCHEDULER}/sched_core.c
     INCLUDES ${SCHEDULER})
 p3a_host_test(test_playset
-    SOURCES player/test_playset.c ${SCHEDULER}/playset.c ${UTIL}/p3a_err.c
+    SOURCES player/test_playset.c ${SCHEDULER}/playset.c ${UTIL}/p3a_err.c ${UTIL}/p3a_utf8.c
     INCLUDES ${SCHEDULER}/include ${P3A_STUBS} ${UTIL}/include
     LIBS cjson)
 p3a_host_test(test_update_release
@@ -233,7 +236,7 @@ p3a_host_test(test_update_policy
 p3a_host_test(test_makapix_command_map
     SOURCES net/test_makapix_command_map.c ${NET}/makapix_command_map.c ${SCHEDULER}/playset.c
             ${SCHEDULER}/show_url_name.c ${P3A_COMPONENTS}/source_local/source_local_names.c
-            ${P3A_COMPONENTS}/source_makapix/makapix_parse.c ${LIBRARY}/p3a_record.c ${UTIL}/p3a_err.c
+            ${P3A_COMPONENTS}/source_makapix/makapix_parse.c ${LIBRARY}/p3a_record.c ${UTIL}/p3a_err.c ${UTIL}/p3a_utf8.c
     INCLUDES ${NET} ${SCHEDULER}/include ${P3A_COMPONENTS}/source_local/include
              ${P3A_COMPONENTS}/source_makapix ${P3A_COMPONENTS}/source_makapix/include ${LIBRARY}/include
              ${P3A_STUBS} ${UTIL}/include

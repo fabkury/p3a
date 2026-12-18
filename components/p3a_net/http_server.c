@@ -100,7 +100,7 @@ void p3a_http_no_store(p3a_http_request_t *req)
 static void send_json(p3a_http_request_t *req, int status, const char *text, size_t len)
 {
     httpd_resp_set_status(req->raw, p3a_http_status_line(status));
-    httpd_resp_set_type(req->raw, "application/json");
+    httpd_resp_set_type(req->raw, P3A_HTTP_JSON);
     // The API is live state: a cache may keep an answer only to revalidate
     // it, and an answer that carries a secret not at all.
     httpd_resp_set_hdr(req->raw, "Cache-Control", req->no_store ? "no-store" : "no-cache");
@@ -343,7 +343,7 @@ static bool serve_unrouted_get(httpd_req_t *raw, const char *path, size_t path_l
             httpd_resp_set_status(raw, "302 Found");
             httpd_resp_set_hdr(raw, "Location", SETUP_URL);
             httpd_resp_set_hdr(raw, "Cache-Control", "no-store");
-            httpd_resp_set_type(raw, "text/html");
+            httpd_resp_set_type(raw, "text/html; charset=utf-8");
             httpd_resp_sendstr(raw, "<a href=\"" SETUP_URL "\">p3a setup</a>");
             return true;
         }

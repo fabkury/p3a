@@ -76,7 +76,7 @@ The firmware is public (Apache 2.0). 1.x runs on real users' devices from
 | `docs/web-flasher/` | The web flasher, served by GitHub Pages from `main`. It too reads each release's `flash_args`. |
 | `tools/compare_sdkconfig.py` | Fails a release build whose configuration drifts from what 1.x shipped, apart from a listed set of explained differences. When a component returns and a listed difference disappears, remove it from the list. |
 | `sdkconfig.trace.defaults`, `sdkconfig.diag.defaults`, `sdkconfig.nowrap.defaults` | The jitter work's overlays (`lab.py build trace`, `build diag`; `build trace-test` adds the test hooks, for `tests/device/test_timing.py`). Never folded into the release configuration. |
-| `host/p3a-lab/` | Builds, flashes and talks to the dev unit. Use it instead of raw `idf.py` for anything that involves the device. |
+| `host/p3a-lab/` | Builds, flashes and talks to the dev unit, and saves and puts back its owner's settings and playsets (`state`). Use it instead of raw `idf.py` for anything that involves the device. |
 | `partitions.csv` | The 2.x partition table, fixed for the life of 2.x (`docs/2.0/DECISIONS.md` D1). |
 | `sdkconfig.defaults` | The build configuration and its source of truth. `sdkconfig` is generated and not tracked. |
 | `legacy/` | The 1.x build configuration, which `tools/compare_sdkconfig.py` reads. The 1.x sources that were here are all moved or deleted; they are on `main`. See `legacy/README.md`. |
@@ -242,7 +242,9 @@ All in `components/p3a_util`; each header explains itself at the top.
 - **HTTP endpoints** are rows in a route table (`p3a_http.h`). A handler
   answers once through `p3a_http_ok`, `p3a_http_accepted` or
   `p3a_http_fail` and never writes an envelope, a status line or a header
-  for them by hand. Everything is under `/api/v2/`. Anything slower than a
+  for them by hand. Every text answer names UTF-8 (`P3A_HTTP_JSON`, D125), and
+  text a person names things with is refused unless it is UTF-8
+  (`p3a_utf8_valid()`). Everything is under `/api/v2/`. Anything slower than a
   few milliseconds is a job answered with 202. A new file of routes is a
   new table: check `MAX_TABLES` in `http_server.c`.
 - **The web pages** are plain files under `components/p3a_net/static/`
@@ -378,6 +380,15 @@ idf.py fullclean
   One "Missing kconfig option. Re-run the build process..." warning is
   normal; the error "after retry" is not. The container leaves root-owned
   files: delete `~/p3a-ci` from inside a container.
+- **Host Python names its encoding.** On this workstation Python reads,
+  writes and pipes text as cp1252 unless told otherwise; three hand-made
+  restores of the dev unit's playsets garbled every "·" that way (D125).
+  Give `encoding=` (or use bytes) in every `open()`, `read_text()`,
+  `write_text()` and `subprocess.run(text=True)`, scratch scripts
+  included; `tools/check_tree.py` enforces it in the tree. Never put the
+  unit's playsets or settings back by hand: `lab.py state save <name>` and
+  `state restore <name>` do it byte for byte, and the device tests do it
+  themselves around every session.
 - `idf.py monitor` and .NET `SerialPort` reset the board when they open the
   port. To read the log without a reset, open the port with DTR and RTS held
   low (pyserial: set `dtr = False` and `rts = False` before `open()`); a short

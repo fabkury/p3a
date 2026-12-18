@@ -80,6 +80,68 @@ static void test_json_goes_in_and_comes_back_the_same(void)
     TEST_ASSERT_EQUAL_MEMORY(&a, &b, sizeof(a));
 }
 
+// Names in any script come back as the bytes they went in as, through the
+// JSON both ways and through a second round (what a client that reads a
+// playset and saves it back does).
+static void test_text_in_any_script_comes_back_byte_for_byte(void)
+{
+    static const char *const names[] = {
+        "Mia \xC2\xB7 Paintings",                 // U+00B7, the museum browser's separator
+        "caf\xC3\xA9",                            // U+00E9
+        "\xE6\xBC\xA2\xE5\xAD\x97",                 // U+6F22 U+5B57
+        "art \xF0\x9F\x8E\xA8",                     // U+1F3A8, four bytes
+    };
+    cJSON *in = cJSON_CreateObject();
+    cJSON_AddStringToObject(in, "name", "M\xC3\xA9lange \xC2\xB7 \xE6\xBC\xA2");
+    cJSON *list = cJSON_AddArrayToObject(in, "channels");
+    for (int i = 0; i < 4; i++) {
+        cJSON *ch = cJSON_CreateObject();
+        cJSON_AddStringToObject(ch, "source", "museum");
+        cJSON_AddStringToObject(ch, "kind", "mia:classification");
+        cJSON_AddStringToObject(ch, "identifier", names[i]);
+        cJSON_AddStringToObject(ch, "display_name", names[i]);
+        cJSON_AddItemToArray(list, ch);
+    }
+    TEST_ASSERT_EQUAL_MESSAGE(ESP_OK, playset_from_json(in, &a, why, sizeof(why)), why);
+    cJSON_Delete(in);
+    for (int round = 0; round < 2; round++) {
+        cJSON *out = playset_to_json(&a);
+        char *text = cJSON_PrintUnformatted(out);  // what goes on the wire: raw UTF-8
+        cJSON_Delete(out);
+        TEST_ASSERT_NOT_NULL(strstr(text, "Mia \xC2\xB7 Paintings"));
+        TEST_ASSERT_EQUAL(ESP_OK, parse(text, &b));
+        free(text);
+        TEST_ASSERT_EQUAL_STRING("M\xC3\xA9lange \xC2\xB7 \xE6\xBC\xA2", b.name);
+        for (int i = 0; i < 4; i++) {
+            TEST_ASSERT_EQUAL_STRING(names[i], b.channels[i].display_name);
+            TEST_ASSERT_EQUAL_STRING(names[i], b.channels[i].identifier);
+        }
+        a = b;
+    }
+    // Escaped on the way in, as Python's json.dumps sends it: the same bytes.
+    TEST_ASSERT_EQUAL(ESP_OK, parse("{\"channels\":[{\"source\":\"local\","
+                                    "\"display_name\":\"Mia \\u00b7 \\ud83c\\udfa8\"}]}", &b));
+    TEST_ASSERT_EQUAL_STRING("Mia \xC2\xB7 \xF0\x9F\x8E\xA8", b.channels[0].display_name);
+}
+
+// Bytes that are not UTF-8 are refused where they come in, in every text
+// field: a client that sent its own code page would leave them (D125).
+static void test_text_that_is_not_utf8_is_refused(void)
+{
+    static const char *const fields[] = {"display_name", "identifier", "kind"};
+    char text[200];
+    for (int f = 0; f < 3; f++) {
+        snprintf(text, sizeof(text), "{\"channels\":[{\"source\":\"museum\",\"%s\":\"Mia \xB7 Paintings\"}]}",
+                 fields[f]);
+        TEST_ASSERT_EQUAL_MESSAGE(ESP_ERR_INVALID_ARG, parse(text, &a), fields[f]);
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(why, "is not UTF-8"), why);
+        TEST_ASSERT_NOT_NULL(strstr(why, fields[f]));
+    }
+    TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG,
+                      parse("{\"name\":\"\xE6\xBC\xA2\xE5\xAD-\",\"channels\":[{\"source\":\"local\"}]}", &a));
+    TEST_ASSERT_NOT_NULL(strstr(why, "\"name\" is not UTF-8"));
+}
+
 static void test_what_does_not_fit_is_refused_with_a_reason(void)
 {
     char text[400], long_text[130];
@@ -93,7 +155,7 @@ static void test_what_does_not_fit_is_refused_with_a_reason(void)
     long_text[96] = '\0';  // one more
     snprintf(text, sizeof(text), "{\"channels\":[{\"source\":\"museum\",\"identifier\":\"%s\"}]}", long_text);
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, parse(text, &a));
-    TEST_ASSERT_NOT_NULL(strstr(why, "96 characters; at most 95"));
+    TEST_ASSERT_NOT_NULL(strstr(why, "96 bytes; at most 95"));
     TEST_ASSERT_EQUAL(0, a.count);
 
     long_text[33] = '\0';  // a name of 33
@@ -236,6 +298,8 @@ int main(void)
     RUN_TEST(test_the_layout_and_the_numbers_on_disk);
     RUN_TEST(test_json_goes_in_and_comes_back_the_same);
     RUN_TEST(test_what_does_not_fit_is_refused_with_a_reason);
+    RUN_TEST(test_text_in_any_script_comes_back_byte_for_byte);
+    RUN_TEST(test_text_that_is_not_utf8_is_refused);
     RUN_TEST(test_wrong_shapes_are_refused);
     RUN_TEST(test_the_channel_id_names_the_channel_not_its_trimmings);
     RUN_TEST(test_packing_round_trips_and_damaged_records_are_refused);

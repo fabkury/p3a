@@ -13,6 +13,8 @@ The source of truth is the route tables in the code (`components/p3a_net/net_*_a
 
 `code` is for programs and does not change; `error` is a sentence for people. The HTTP status says the kind of failure (400 a bad request, 404 no such thing, 409 not now, 5xx the device's own trouble).
 
+Text is UTF-8 both ways. Every answer says so (`Content-Type: application/json; charset=utf-8`), and names are sent back as the bytes they came as. A name that is not UTF-8 (a playset's, a channel's, a pin list's) is refused with 400. A script that reads an answer must decode it as UTF-8 too: a saved answer read back with Python's `open()` or `read_text()` and no `encoding=` is read as the Windows code page, and saving it back garbles every name outside ASCII.
+
 Work that takes longer than a moment is a **job**: the answer is `202` with `{"job": <number>}`, and `GET /api/v2/jobs/<number>` gives its `state`, `progress` (0 to 100) and, once done, `succeeded` and an `error` code if it failed.
 
 A `GET` carries an `ETag`; send it back as `If-None-Match` and an unchanged answer costs a few bytes (`304`).

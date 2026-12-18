@@ -143,6 +143,55 @@ class SourceChecks(Base):
         self.assert_one("CONFIG_ESP32P4_REV_MIN_1=y")
 
 
+class PythonChecks(Base):
+    """Text read, written or piped without an encoding (D125)."""
+
+    def found(self, source: str) -> list[str]:
+        write(self.root / "host" / "tool.py", source)
+        return check_tree.check_python(self.root)
+
+    def test_named_encodings_and_bytes_pass(self) -> None:
+        clean = (
+            "import subprocess, serial\n"
+            "from pathlib import Path\n"
+            "open('a', encoding='utf-8').read()\n"
+            "open('a', 'rb').read()\n"
+            "open('a', mode='wb')\n"
+            "open('a', 'w', encoding='utf-8', newline='\\n')\n"
+            "Path('a').read_text(encoding='utf-8')\n"
+            "Path('a').write_text('x', encoding='ascii')\n"
+            "Path('a').read_bytes()\n"
+            "Path('a').open('ab')\n"
+            "serial.Serial().open()\n"
+            "subprocess.run(['x'], capture_output=True)\n"
+            "subprocess.run(['x'], capture_output=True, text=True, encoding='utf-8')\n"
+            "def f(**kw): return open('a', 'w', **kw)\n"
+        )
+        self.assertEqual(self.found(clean), [])
+
+    def test_each_default_encoding_is_found(self) -> None:
+        for line, what in [
+            ("open('a')", "open() in a text mode"),
+            ("open('a', 'w')", "open() in a text mode"),
+            ("json.load(open(path))", "open() in a text mode"),
+            ("Path('a').open('a')", "open() in a text mode"),
+            ("Path('a').read_text()", "read_text()"),
+            ("Path('a').write_text(text, newline='\\n')", "write_text()"),
+            ("subprocess.run(['curl', url], capture_output=True, text=True)", "a subprocess with text=True"),
+            ("subprocess.check_output(['x'], universal_newlines=True)", "a subprocess with text=True"),
+            ("subprocess.Popen(['x'], text=True)", "a subprocess with text=True"),
+        ]:
+            with self.subTest(line=line):
+                found = self.found(f"import json, subprocess\nfrom pathlib import Path\npath = url = text = 'a'\n{line}\n")
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(f"host/tool.py:4: {what} without encoding=", found[0])
+
+    def test_virtual_environments_and_third_party_code_are_not_ours(self) -> None:
+        write(self.root / "host" / "flasher" / ".venv" / "lib" / "x.py", "open('a')\n")
+        write(self.root / "tests" / "host" / "third_party" / "y.py", "open('a')\n")
+        self.assertEqual(check_tree.check_python(self.root), [])
+
+
 class BuildChecks(Base):
     def make_build(self, cfg: str = "CONFIG_ESP32P4_REV_MIN_FULL=1\n", size: int = 100, map_text: str = "") -> Path:
         build = self.root / "build"

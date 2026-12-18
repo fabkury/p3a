@@ -43,7 +43,13 @@ static void test_names_that_will_not_do_are_refused(void)
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, p3a_pin_table_create(&t, NULL, 0, slug));
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, p3a_pin_table_create(&t, long_name, 0, slug));
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, p3a_pin_table_create(&t, "two\nlines", 0, slug));
+    TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, p3a_pin_table_create(&t, "Mia \xB7 Paintings", 0, slug));  // not UTF-8
     TEST_ASSERT_EQUAL(0, t.count);
+    TEST_ASSERT_TRUE(p3a_pin_name_ok("Mia \xB7 Paintings"));  // but a list stored so is still read
+    TEST_ASSERT_EQUAL(ESP_OK, p3a_pin_table_create(&t, "Pins \xC2\xB7 \xE6\xBC\xA2 \xF0\x9F\x8E\xA8", 0, slug));
+    TEST_ASSERT_EQUAL_STRING("Pins \xC2\xB7 \xE6\xBC\xA2 \xF0\x9F\x8E\xA8", p3a_pin_table_find(&t, slug)->name);
+    TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, p3a_pin_table_rename(&t, slug, "\xE6\xBC\xA2\xE5\xAD-"));
+    p3a_pin_table_init(&t);
     long_name[P3A_PIN_NAME_LEN - 1] = '\0';  // 64 bytes fit
     TEST_ASSERT_EQUAL(ESP_OK, p3a_pin_table_create(&t, long_name, 0, slug));
     TEST_ASSERT_EQUAL(ESP_ERR_INVALID_ARG, p3a_pin_table_rename(&t, slug, ""));

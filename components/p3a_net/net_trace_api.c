@@ -39,7 +39,7 @@ static void get_frames(p3a_http_request_t *req)
         return;
     }
     httpd_req_t *raw = p3a_http_raw(req);
-    httpd_resp_set_type(raw, "text/csv");
+    httpd_resp_set_type(raw, "text/csv; charset=utf-8");
     httpd_resp_set_hdr(raw, "Cache-Control", "no-store");
     httpd_resp_sendstr_chunk(raw, "type,seq,t_us,kind,phase,arg,core,task_tag,lateness_us,ready_margin_us,"
                                   "produce_us,decode_us,upscale_us,free_wait_us,vsync_wait_us,duration_ms,"

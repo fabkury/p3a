@@ -137,7 +137,7 @@ def test_the_update_page_is_served_and_the_nav_asks_for_updates(rig):
 
 def test_the_manifest_names_the_app_after_the_device(rig):
     reply = rig.api.get("/manifest.webmanifest")
-    assert reply.status == 200 and reply.headers["content-type"] == "application/manifest+json"
+    assert reply.status == 200 and reply.headers["content-type"] == "application/manifest+json; charset=utf-8"
     manifest = reply.json
     assert manifest["name"] == manifest["short_name"] == "p3a-fab"
     assert manifest["start_url"] == "/" and manifest["display"] == "standalone"

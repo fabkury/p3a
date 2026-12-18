@@ -262,6 +262,31 @@ export function isJpeg(name, type) {
     return /\.jpe?g$/i.test(name || '') || type === 'image/jpeg';
 }
 
+// The device counts text in bytes of UTF-8; a string's length counts UTF-16
+// units, which is neither (an emoji is 2 units and 4 bytes, a CJK
+// character 1 unit and 3 bytes).
+export function utf8Bytes(text) {
+    return new TextEncoder().encode(String(text ?? '')).length;
+}
+
+// As much of `text` as fits in `max` bytes of UTF-8, cut between characters
+// (never through one, which would leave half an emoji), with `tail` at the
+// end when anything was cut. `tail` counts toward `max`.
+export function cutToBytes(text, max, tail = '') {
+    const s = String(text ?? '');
+    if (utf8Bytes(s) <= max) return s;
+    const room = max - utf8Bytes(tail);
+    let out = '';
+    let used = 0;
+    for (const ch of s) {  // by code point
+        const n = utf8Bytes(ch);
+        if (used + n > room) break;
+        out += ch;
+        used += n;
+    }
+    return out + tail;
+}
+
 // Why a file cannot be uploaded, or '' when it can.
 export function uploadProblem(name, size, type) {
     const lower = String(name || '').toLowerCase();
@@ -271,7 +296,7 @@ export function uploadProblem(name, size, type) {
     const limit = isJpeg(name, type) ? JPEG_SOURCE_MAX_BYTES : UPLOAD_MAX_BYTES;
     if (size > limit) return `File too large! Maximum size is ${limit / (1024 * 1024)}MiB.`;
     if (/[\\/:*?"<>|]/.test(name)) return 'The name has characters a file on the card cannot have.';
-    if (new TextEncoder().encode(name).length > 119) return 'The name is too long (119 bytes at most).';
+    if (utf8Bytes(name) > 119) return 'The name is too long (119 bytes at most).';
     return '';
 }
 

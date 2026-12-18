@@ -15,6 +15,8 @@ python host/p3a-lab/lab.py cmd version       # one test-console command
 python -m pytest tests/device                # flash the test build and run the device tests
 python -m pytest tests/device --no-flash     # test what the unit already runs
 python -m pytest host/p3a-lab/test_lab.py    # the lab's own unit tests, no device needed
+python host/p3a-lab/lab.py state save <name> # keep the unit's settings and playsets, byte for byte
+python host/p3a-lab/lab.py state restore <name>
 ```
 
 Needs Python with `pyserial` and `pytest`, PowerShell 7 (`pwsh`), and the
@@ -37,6 +39,10 @@ only CH343 bridge); `P3A_IDF_PROFILE` overrides the IDF activation script.
   any test during which one appears.
 - **The right board.** `bring_up()` refuses a unit whose MAC is not the dev
   unit's, or whose firmware version is not the tree's.
+- **The owner's state.** `state_save()` keeps the unit's settings, saved
+  playsets and active playset in `%USERPROFILE%\.p3a-lab\snapshots\<name>\`
+  as the bytes the device answered, and `state_restore()` sends them back
+  ASCII-escaped. The device tests do both around every session.
 - **Secrets.** `load_secrets()` reads `%USERPROFILE%\.p3a-lab\secrets.json`.
   Its values are redacted from the UART log and from command echoes. The
   device's console does not echo input.
@@ -50,6 +56,12 @@ only CH343 bridge); `P3A_IDF_PROFILE` overrides the IDF activation script.
 - After a reset, a stray byte can sit in the device's receive buffer and get
   the first command ignored. `Uart.wait_ready()` sends an empty line to
   flush it.
+- Python on this workstation reads and writes text as cp1252 unless told
+  otherwise. Name the encoding (`encoding="utf-8"`, or bytes) in every
+  `open()`, `read_text()`, `write_text()` and `subprocess.run(text=True)`,
+  in a scratch script too: a playset restored from a raw snapshot read
+  with `read_text()` gained a layer of mojibake in every name (D125).
+  `tools/check_tree.py` enforces it in the repository.
 - The USB cable is fragile. A reset with a lost ROM banner and an "Access is
   denied" serial error is the cable, not the firmware.
 

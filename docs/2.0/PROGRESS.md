@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration, flashed 2026-12-18 from the tree of D124 (D114 to D124 in it). "Work mix" in the order Fab gave it, his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
+| Running | `2.0.0-dev`, release configuration, flashed 2026-12-18 from the tree of D125 (D114 to D125 in it). "Work mix" in the order Fab gave it, its museum names repaired (D125), his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -543,6 +543,64 @@ M4.3, 2026-11-25:
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
 
+### 2026-12-18: the garbled "·" of "Work mix": found, mended at its source, swept (D125)
+
+- **The cause: hand-made restores on the workstation.** The copies of
+  "Work mix" kept on the workstation date each layer of mojibake: clean in
+  the lab's snapshot of 12-08, one layer in that of 12-14 at 10:23, two by
+  RUN-20261214-01 (12:03), still two in the snapshot of 12-15 at 11:18,
+  three by RUN-20261215-01 (13:28). Each layer came right after a snapshot
+  taken raw (`curl -o`, the device's bytes) was put back by hand around
+  the whole suite (12-08, 12-14) or the flasher tests (12-15). The
+  commands themselves are lost with those sessions; the mechanism is not.
+- **Reproduced** on the test build with a playset of four names ("·",
+  "é", 漢字, an emoji), put through each suspect: a raw snapshot read with
+  `read_text()` or `open()` and no encoding, or a `curl` pipe read with
+  `text=True`, adds exactly one cp1252 layer per round (`C2 B7` becomes
+  `C3 82 C2 B7`, as on the unit). Kept every byte: the playset editor in
+  Chrome (load, drag, Save), requests, urllib, PowerShell 7 (Invoke-
+  RestMethod and Get-Content), the test console over UART, `lab.py cmd`,
+  and the device's own activate and put-back (as `soak.py` does it).
+  Windows PowerShell 5.1 reading a snapshot made the device store bytes
+  that are not UTF-8 (best-fit `-`, `YZ`), and the device took them.
+- **Mended (D125).** The lab saves and puts back the owner's settings,
+  saved playsets and active playset byte for byte (`lab.py state save`,
+  `state restore`), and the device tests do both around every session, so
+  nobody restores by hand. `tools/check_tree.py` fails any project Python
+  that reads, writes or pipes text without an encoding; the ones it found
+  are mended (`soak.py`, `lab.py`, `build_flasher.py`, `make_expected.py`,
+  `test_make_release.py`, `test_zones.py`, `test_setup.py`; nothing
+  committed had been damaged: every `.expected` file is ASCII). The device
+  names UTF-8 on every text answer (`application/json; charset=utf-8`;
+  Windows PowerShell 5.1 reads JSON without it as Latin-1, measured) and
+  refuses a playset or a new pin list name that is not UTF-8
+  (`p3a_utf8_valid()`, `p3a_util`). The pages count names in bytes of
+  UTF-8, as the device does, and cut between characters: the museum
+  browser's 63 and the editor's limits counted UTF-16 units, which could
+  cut an emoji in half or pass a CJK name the device refuses (a node test
+  had said 32 "é" were fine; they are 64 bytes). `test_player_api.py`
+  could not delete a saved playset whose name is not ASCII.
+- **Tested.** Host: `test_utf8` (new), `test_playset` and `test_pin_table`
+  (new cases), 50 programs on Windows and under the sanitizers in WSL.
+  Tools: `test_check_tree` (32, 4 new), the other self-tests, the lab's
+  tests (`test_lab.py`: a fake unit, a save and three restores in a Python
+  whose default encoding is not UTF-8; it fails when the restore reads its
+  files with `read_text()`). Node: 54, `test_names.mjs` new (the editor's
+  load and save against a device answering raw UTF-8 with and without a
+  charset). Device, test build: smoke, `test_names.py` (new: the four
+  names round trip raw and escaped, three saves back, active and put back,
+  a pin list's name; Latin-1 refused; every text answer names UTF-8),
+  `test_api.py`, `test_web.py`, `test_playsets.py`, `test_player_api.py`:
+  45 passed. In that session the suite deleted every saved playset and put
+  them back: "Work mix" came back with the same sha256, its 19-byte "·"s
+  and all, and every setting as it was. Builds: test, release, trace, with
+  the configuration guard. CI not yet read.
+- **The evidence** is in `%USERPROFILE%\.p3a-lab\snapshots\2026-12-18-encoding\`
+  (the playset, the active one, the settings as served before any of
+  this). Then "Work mix" was repaired: three layers undone in its three
+  museum names ("Mia · Paintings", "HAM · Oil", "CMA · Painting"), the
+  channel ids unchanged, made active again.
+
 ### 2026-12-18: idea 8, every channel of a new playset sooner (D124); the museums again
 
 - **`test_museum.py` again (Next action 3).** 10 passed, 2 failed. SMK's
@@ -606,7 +664,8 @@ what was verified and at which tier, the commit.
   stored with their "·" encoded three times (`Mia Ã‚Â· Paintings`).
   The device returns what it was given, and the pages write a plain
   UTF-8 "·". Something that saved the playset (a script round-tripping
-  it is the likely one) added a layer each time. Put to Fab.
+  it is the likely one) added a layer each time. Put to Fab. (Found and
+  mended the same day: the entry above, D125.)
 
 ### 2026-12-15: the manual checklist with Fab, part 2
 

@@ -22,6 +22,10 @@ SCHEMA = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))["settings"]
 DEFAULTS = {s["key"]: s["default"] for s in SCHEMA}
 
 
+# Every JSON answer names UTF-8 (D125).
+JSON_TYPE = "application/json; charset=utf-8"
+
+
 class Reply:
     def __init__(self, status: int, headers, body: bytes):
         self.status = status
@@ -44,7 +48,7 @@ class Reply:
         doc = self.json
         assert doc["ok"] is False and set(doc) == {"ok", "error", "code"}, doc
         assert doc["code"] == code, doc
-        assert self.headers["content-type"] == "application/json"
+        assert self.headers["content-type"] == JSON_TYPE
         return doc["error"]
 
 
@@ -93,7 +97,7 @@ def leave_clean(bring_up):
 
 def test_status_describes_the_device(api, uart, identity):
     reply = api.get("/api/v2/status")
-    assert reply.status == 200 and reply.headers["content-type"] == "application/json"
+    assert reply.status == 200 and reply.headers["content-type"] == JSON_TYPE
     data = reply.data
     seen = uart.command("net status")
     assert data["version"] == identity["version"]
@@ -220,7 +224,7 @@ def test_secrets_are_masked_and_only_the_museum_keys_have_their_own_call(api, ua
 
 def test_the_schema_is_served_as_written(api):
     reply = api.get("/api/v2/settings/schema")
-    assert reply.status == 200 and reply.headers["content-type"] == "application/json"
+    assert reply.status == 200 and reply.headers["content-type"] == JSON_TYPE
     assert reply.body == SCHEMA_FILE.read_bytes(), "byte for byte the file in the repository"
     again = api.get("/api/v2/settings/schema", headers={"If-None-Match": reply.headers["etag"]})
     assert again.status == 304 and again.body == b""

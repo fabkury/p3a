@@ -173,7 +173,8 @@ def test_the_setup_network_is_on_the_air(uart):
     # minute while it is connected; a new network can take that long to show.
     deadline = time.monotonic() + 150
     while not seen and time.monotonic() < deadline:
-        scan = subprocess.run(["netsh", "wlan", "show", "networks"], capture_output=True, text=True)
+        scan = subprocess.run(["netsh", "wlan", "show", "networks"], capture_output=True, text=True, encoding="oem",
+                              errors="replace")  # netsh writes in the console's code page
         if "SSID" not in scan.stdout:
             pytest.skip("this workstation has no Wi-Fi adapter to scan with")
         seen = "p3a-setup" in scan.stdout

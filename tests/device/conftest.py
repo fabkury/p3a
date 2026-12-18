@@ -82,6 +82,16 @@ def bring_up(request):
     """The dev unit, flashed with the test build of this tree, console ready."""
     uart, ident = lab.bring_up(request.config.getoption("--build"),
                                do_flash=not request.config.getoption("--no-flash"))
+    # The tests delete saved playsets and change settings, and the whole suite formats the card:
+    # keep what the unit's owner set up, and put it back at the end. Done here, by the lab, so
+    # that nobody restores it by hand: three hand-made restores garbled a playset's names (D125).
+    import time
+    kept = "suite-" + time.strftime("%Y%m%d-%H%M%S")
+    try:
+        lab.state_save(kept, "http://" + lab.provision(uart)["ip"])
+    except (lab.LabError, OSError, KeyError, ValueError) as exc:
+        print(f"the dev unit's playsets and settings were NOT saved, and will not be put back: {exc}")
+        kept = None
     yield uart, ident
     # Leave the unit as the next session expects it: named and on the Wi-Fi.
     registered = None
@@ -96,6 +106,19 @@ def bring_up(request):
     except (lab.LabError, OSError, KeyError, ValueError) as exc:
         print(f"the dev unit was not left online: {exc}")
     uart.close()
+    try:
+        _put_things_back(registered, ip)
+    finally:
+        if kept is not None and ip is not None:
+            try:
+                lab.state_restore(kept, "http://" + ip)
+                print(f"the dev unit's playsets and settings were put back ({kept})")
+            except (lab.LabError, OSError, KeyError, ValueError) as exc:
+                print(f"the dev unit's playsets and settings were NOT put back: {exc}; "
+                      f"python host/p3a-lab/lab.py state restore {kept}")
+
+
+def _put_things_back(registered, ip) -> None:
     # And registered with Makapix Club, if it was: the factory-reset tests erase the registration
     # with everything else, and only its owner can make another. `lab.py nvs save` keeps the
     # unit's whole memory in the lab's private folder; this writes it back when it was lost.

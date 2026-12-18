@@ -6,6 +6,7 @@ The scheduler and the playset store have their own tests; these are about
 the routes saying what those say.
 """
 import time
+import urllib.parse
 
 import pytest
 
@@ -39,7 +40,7 @@ def wait_player(api, what: str, test, timeout: float = 15.0) -> dict:
 
 def remove_ours(api) -> None:
     for name in OURS:
-        api.call("POST", "/api/v2/test/local?name=" + name.replace(" ", "%20"))
+        api.call("POST", "/api/v2/test/local?name=" + urllib.parse.quote(name, safe=""))
 
 
 @pytest.fixture(scope="module")
@@ -48,7 +49,8 @@ def api(bring_up):
     client = Api(lab.provision(uart)["ip"])
     remove_ours(client)
     for saved in client.get("/api/v2/playsets").data["playsets"]:
-        client.call("DELETE", "/api/v2/playsets/" + saved["name"].replace(" ", "%20"))
+        # Whatever is saved, in any script: the name escaped as an address takes it.
+        client.call("DELETE", "/api/v2/playsets/" + urllib.parse.quote(saved["name"], safe=""))
     assert client.call("PUT", "/api/v2/player/playset", LOCAL_ONLY).status == 200
     yield client
     remove_ours(client)

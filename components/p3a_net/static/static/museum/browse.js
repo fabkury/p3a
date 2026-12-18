@@ -9,6 +9,8 @@
 // openMuseumBrowse({ onAdd, onCancel }); the modal mounts itself,
 // runs the flow, and calls back exactly once with the result.
 
+import { cutToBytes } from '../lib.js';
+import { DISPLAY_NAME_MAX } from '../playset-model.js';
 import { listAdapters, getAdapter } from './index.js';
 import { cooldownSeconds, deviceMuseums } from './request.js';
 
@@ -127,19 +129,12 @@ async function fetchCooldown(museumId) {
     return cooldownSeconds(museumId);
 }
 
-function truncateForDisplayName(s, max) {
-    if (s.length <= max) return s;
-    return s.slice(0, Math.max(1, max - 1)) + '…';
-}
-
 // Display name format: "{museum_short} · {Term label}" (axis omitted —
 // it's an organizational facet, not user-meaningful in the channel row),
-// truncated at 63 chars (a channel's display name) with an ellipsis at the term tail.
-function composeDisplayName(adapter, termLabel) {
-    const prefix = `${adapter.shortName} · `;
-    const budget = 63 - prefix.length;
-    if (budget <= 1) return truncateForDisplayName(prefix + termLabel, 63);
-    return prefix + truncateForDisplayName(termLabel, budget);
+// cut to the 63 bytes of UTF-8 a channel's display name holds, between
+// characters, with an ellipsis at the term's tail.
+export function composeDisplayName(adapter, termLabel) {
+    return cutToBytes(`${adapter.shortName} · ${termLabel}`, DISPLAY_NAME_MAX, '…');
 }
 
 // Default text under the nav row. AIC gets a stronger warning because deep

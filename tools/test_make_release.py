@@ -110,13 +110,13 @@ class MakeRelease(unittest.TestCase):
         # The settings partition is written blank, all of it: a USB flash leaves a fresh device.
         self.assertEqual((out / "nvs-erased.bin").read_bytes(), b"\xff" * 0x4000)
         self.assertEqual((out / "p3a-v2.bin").read_bytes(), app, "the firmware, byte for byte, under the 2.x name")
-        self.assertEqual((out / "flash_args").read_text(),
+        self.assertEqual((out / "flash_args").read_text(encoding="utf-8"),
                          "0x2000 bootloader.bin\n0x8000 partition-table.bin\n0x9000 nvs-erased.bin\n0x1a000 ota_data_initial.bin\n"
                          "0x20000 network_adapter.bin\n0x260000 p3a-v2.bin\n")
-        sums = dict(reversed(line.split("  ")) for line in (out / "SHA256SUMS").read_text().splitlines())
+        sums = dict(reversed(line.split("  ")) for line in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines())
         self.assertEqual(sums["p3a-v2.bin"], hashlib.sha256(app).hexdigest())
         self.assertEqual(len(sums), 6)
-        command = (out / "flash_command.txt").read_text()
+        command = (out / "flash_command.txt").read_text(encoding="utf-8")
         self.assertIn("--chip esp32p4", command)
         self.assertIn("--flash_size 32MB", command)
         self.assertIn("--before default_reset --after hard_reset write_flash", command, "as esptool 4 spells them")
@@ -141,7 +141,7 @@ class MakeRelease(unittest.TestCase):
     def test_packaging_again_replaces_the_folder(self):
         b = build(self.root)
         out = make_release.make(b, self.root / "release")
-        (out / "stale.txt").write_text("left over")
+        (out / "stale.txt").write_text("left over", encoding="utf-8")
         make_release.make(b, self.root / "release")
         self.assertFalse((out / "stale.txt").exists())
 

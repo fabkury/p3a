@@ -351,7 +351,7 @@ static bool name_param(p3a_http_request_t *req, char *name, size_t len)
     if (p3a_http_param(req, 0, name, len) && name[0] != '\0') {
         return true;
     }
-    p3a_http_fail(req, 400, "INVALID_PLAYSET", "a playset's name is 1 to %d characters", PLAYSET_NAME_LEN - 1);
+    p3a_http_fail(req, 400, "INVALID_PLAYSET", "a playset's name is 1 to %d bytes", PLAYSET_NAME_LEN - 1);
     return false;
 }
 

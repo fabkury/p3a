@@ -77,7 +77,7 @@ def giphy(name: str, prefer_downsized: bool, now: int, smooth: bool = False) -> 
         at = when(gif.get("trending_datetime")) or when(gif.get("import_datetime")) or now
         lines.append(f"{gif['id']} {file} {w} {h} {at}")
     suffix = "smooth" if smooth else "downsized" if prefer_downsized else "fixed"
-    (HERE / f"{name}.{suffix}.expected").write_text(f"{len(data)}\n" + "\n".join(lines) + "\n", newline="\n")
+    (HERE / f"{name}.{suffix}.expected").write_text(f"{len(data)}\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(name, suffix, len(data), "items,", len(lines), "records,",
           sum(1 for line in lines if line.split()[1] != "1"), "large")
 
@@ -123,7 +123,7 @@ def klipy(name: str, webp: bool, smooth: bool = False) -> None:
         lines.append(f"{item['id']} {chosen[1]} {chosen[2]} {file} {chosen[0]}")
     suffix = ("webp" if webp else "gif") + (".smooth" if smooth else "")
     head = f"{len(page['data'])} {1 if page.get('has_next') else 0}"
-    (HERE / f"{name}.{suffix}.expected").write_text(head + "\n" + "\n".join(lines) + "\n", newline="\n")
+    (HERE / f"{name}.{suffix}.expected").write_text(head + "\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(name, suffix, len(page["data"]), "items,", len(lines), "records,",
           sum(1 for line in lines if line.split()[3] in ("2", "4")), "small")
 
@@ -133,7 +133,7 @@ def klipy_item(name: str) -> None:
     item = json.loads((HERE / f"{name}.json").read_bytes())["data"]["data"][0]
     lines = [f"{file} {klipy_pick(item['file'], file in (3, 4), 'small' if file in (2, 4) else 'large')[0]}"
              for file in (1, 2, 3, 4)]
-    (HERE / f"{name}.files.expected").write_text("\n".join(lines) + "\n", newline="\n")
+    (HERE / f"{name}.files.expected").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(name, "files", len(set(line.split()[1] for line in lines)), "different addresses")
 
 
@@ -185,7 +185,7 @@ def makapix(name: str, promoted: bool) -> None:
     more = bool(cursor) and ("items" in page or page.get("has_more") is True)
     suffix = "promoted" if promoted else "listed"
     head = f"{len(posts)} {1 if more else 0} {cursor or '-'}"
-    (HERE / f"{name}.{suffix}.expected").write_text(head + "\n" + "\n".join(lines) + "\n", newline="\n")
+    (HERE / f"{name}.{suffix}.expected").write_text(head + "\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(name, suffix, len(posts), "posts,", len(lines), "records")
 
 
@@ -214,7 +214,7 @@ def museum(name: str, items: int, more: bool, records: list) -> None:
         if isinstance(key, str) and KEY.match(key) and key not in (".", ".."):
             fw, fh = fitted(w, h)
             lines.append(f"{key} {fw} {fh}")
-    (HERE / f"{name}.expected").write_text(f"{items} {1 if more else 0}\n" + "\n".join(lines) + "\n", newline="\n")
+    (HERE / f"{name}.expected").write_text(f"{items} {1 if more else 0}\n" + "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(name, items, "items,", len(lines), "records, more" if more else "records")
 
 

@@ -60,8 +60,12 @@ typedef struct {
     uint32_t count;
 } p3a_pin_table_t;
 
-// A name a list may have: 1 to 64 bytes, no control characters.
+// A name a list may have: 1 to 64 bytes, no control characters. What a
+// list read from the card is held to.
 bool p3a_pin_name_ok(const char *name);
+// A name a list may be given: the same, and well-formed UTF-8 (D125). A
+// name stored before that rule is still read; only new names are held to it.
+bool p3a_pin_name_new_ok(const char *name);
 // A slug as the table makes them: 8 lower-case hex digits.
 bool p3a_pin_slug_ok(const char *slug);
 

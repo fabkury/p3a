@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "p3a_err.h"
+#include "p3a_utf8.h"
 
 typedef struct __attribute__((packed)) {
     char name[PLAYSET_NAME_LEN];
@@ -121,8 +122,13 @@ static esp_err_t take_text(const cJSON *item, const char *key, char *field, size
     }
     const size_t len = strlen(item->valuestring);
     if (len >= room) {
-        return fail(ESP_ERR_INVALID_ARG, why, why_len, "\"%s\" is %u characters; at most %u fit", key, (unsigned)len,
+        return fail(ESP_ERR_INVALID_ARG, why, why_len, "\"%s\" is %u bytes; at most %u fit", key, (unsigned)len,
                     (unsigned)(room - 1));
+    }
+    // Kept as the bytes it came as, so it must be UTF-8: a client that sent
+    // its own code page would leave text no later reader can decode (D125).
+    if (!p3a_utf8_valid(item->valuestring)) {
+        return fail(ESP_ERR_INVALID_ARG, why, why_len, "\"%s\" is not UTF-8", key);
     }
     memcpy(field, item->valuestring, len);
     return ESP_OK;

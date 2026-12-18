@@ -36,6 +36,18 @@ registration at the moment they run: run `tests/device/test_makapix.py` by
 itself for them (in a whole suite an earlier file has reset the unit, and
 they skip).
 
+## The dev unit's playsets and settings
+
+The device tests delete saved playsets and change settings, and the whole
+suite formats the card. The session saves the saved playsets, the active one
+and the settings at its start (`lab.state_save()`, into
+`%USERPROFILE%\.p3a-lab\snapshots\suite-<time>\`) and puts them back at
+its end. Around anything else that erases them (a flasher test, a soak by
+hand), use `python host/p3a-lab/lab.py state save <name>` and
+`state restore <name>`. Never put them back by hand: read with Python's
+default encoding, a name in any script gains a layer of mojibake each
+round (D125). Pin lists are not put back; their pins go with the card.
+
 ## The dev unit's API keys
 
 The Giphy, Klipy and museum tests clear the keys they use (a device
@@ -115,6 +127,8 @@ listing parser fed with recorded responses.
   table.
 - Forbidden in project code: `__attribute__((weak))`, `WHOLE_ARCHIVE`,
   includes from `main/`, anything from `legacy/`.
+- The project's Python (`host/`, `tools/`, `tests/`, `scripts/`) names an
+  encoding wherever it reads, writes or pipes text (D125).
 - The generated `sdkconfig` shows `CONFIG_ESP32P4_REV_MIN_FULL=1`.
 - The release configuration agrees with the one 1.x shipped wherever both
   define a setting (`tools/compare_sdkconfig.py`), apart from a listed set

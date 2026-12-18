@@ -84,8 +84,8 @@ static void get_lists(p3a_http_request_t *req)
 static void post_list(p3a_http_request_t *req)
 {
     const cJSON *name = cJSON_GetObjectItemCaseSensitive(p3a_http_body(req), "name");
-    if (!cJSON_IsString(name) || !p3a_pin_name_ok(name->valuestring)) {
-        p3a_http_fail(req, 400, "INVALID_NAME", "a list's name is 1 to %d bytes", P3A_PIN_NAME_LEN - 1);
+    if (!cJSON_IsString(name) || !p3a_pin_name_new_ok(name->valuestring)) {
+        p3a_http_fail(req, 400, "INVALID_NAME", "a list's name is 1 to %d bytes of UTF-8", P3A_PIN_NAME_LEN - 1);
         return;
     }
     char slug[P3A_PIN_SLUG_LEN];
@@ -159,8 +159,8 @@ static void put_list(p3a_http_request_t *req)
         p3a_http_fail(req, 400, "INVALID_REQUEST", "name a list by its slug, and give \"name\" or \"active\": true");
         return;
     }
-    if (name != NULL && (!cJSON_IsString(name) || !p3a_pin_name_ok(name->valuestring))) {
-        p3a_http_fail(req, 400, "INVALID_NAME", "a list's name is 1 to %d bytes", P3A_PIN_NAME_LEN - 1);
+    if (name != NULL && (!cJSON_IsString(name) || !p3a_pin_name_new_ok(name->valuestring))) {
+        p3a_http_fail(req, 400, "INVALID_NAME", "a list's name is 1 to %d bytes of UTF-8", P3A_PIN_NAME_LEN - 1);
         return;
     }
     esp_err_t err = name != NULL ? p3a_pins_rename(slug, name->valuestring) : ESP_OK;

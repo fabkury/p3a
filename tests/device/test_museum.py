@@ -58,7 +58,11 @@ def channel(status):
 
 @pytest.mark.parametrize("museum,kind,term,longest", CHANNELS, ids=[c[0] for c in CHANNELS])
 def test_a_museums_channel_is_listed_fetched_and_played(rig, museum, kind, term, longest):
-    before = rig.status()
+    # The previous museum's last download may still be on its way, and its failure (Minneapolis
+    # refuses some of its own pictures) would be counted against this one (seen 2026-12-18).
+    # A playset with nothing to fetch, then the one in flight seen to end.
+    assert rig.uart.command("sched activate", LOCAL_ONLY) == {"result": "ok"}
+    before = rig.wait("no download in flight", lambda s: not s["downloading"], timeout=120)
     assert rig.uart.command("sched activate", playset(kind, term)) == {"result": "ok"}
     if museum in KEYS:
         setting, secret = KEYS[museum]

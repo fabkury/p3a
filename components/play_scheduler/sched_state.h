@@ -53,6 +53,7 @@ typedef struct {
     sched_refresh_t refresh;  // when it is listed again
     bool load_tried;          // its index was looked for on the card
     bool quick_listed;        // it has had its short first listing (sched_refresh_quick_first)
+    bool short_only;          // it holds only that short listing: its full one is still to come
     bool dirty;               // the index holds something its file does not
     p3a_index_listing_t listing;  // what `index` is of the channel's listing (p3a_index.h); from the file, or its own
     uint32_t in_file;         // records in the channel's file; more than `index` holds when another playset asked deeper

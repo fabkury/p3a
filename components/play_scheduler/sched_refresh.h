@@ -68,8 +68,10 @@ typedef struct {
 // nothing to show should show something as soon as it can, not after its
 // last channel is listed (with sixty channels new to the device, a minute
 // or more). So while the playset has fewer playable artworks than this, a
-// download goes first whenever there is one to make.
-#define SCHED_START_FLOOR 3
+// download goes first whenever there is one to make. One: the first
+// artwork, and then every other channel's short listing (D124). With three,
+// three large files of the first channel held every other channel back.
+#define SCHED_START_FLOOR 1
 
 // `playable`: artworks of the active playset that could be shown now.
 static inline bool sched_refresh_download_first(uint32_t playable)
@@ -78,15 +80,28 @@ static inline bool sched_refresh_download_first(uint32_t playable)
 }
 
 // A full listing of a large channel is many pages (Makapix: 2,048 posts,
-// some twenty seconds). While the playset has next to nothing to show, a
-// channel the device knows nothing of is first listed short, its newest
-// few, and listed in full straight after: once per channel, and only for a
-// source asked over the network.
+// over a minute). A channel the device knows nothing of is first listed
+// short, its newest few: once per channel, and only for a source asked over
+// the network. Every channel's short listing goes before any channel's full
+// one, so that a new playset soon has artworks from all its channels and
+// not only its first (D124).
 #define SCHED_QUICK_RECORDS 32
 
-static inline bool sched_refresh_quick_first(uint32_t playable, bool remote, bool knows_any, bool quick_done)
+static inline bool sched_refresh_quick_first(bool remote, bool knows_any, bool quick_done)
 {
-    return remote && !knows_any && !quick_done && playable < SCHED_START_FLOOR;
+    return remote && !knows_any && !quick_done;
+}
+
+// A channel that holds only its short listing gets this many artworks on
+// the card before the full listings begin: downloads for it go before them.
+// Once its full listing is in, the usual order holds again (D124).
+#define SCHED_CHANNEL_FLOOR 3
+
+// `short_only`: the channel holds its short listing and its full one is
+// still to come. `available`: its artworks on the card.
+static inline bool sched_refresh_floor_download(bool short_only, uint32_t available)
+{
+    return short_only && available < SCHED_CHANNEL_FLOOR;
 }
 
 // A channel that was never listed: due at once.

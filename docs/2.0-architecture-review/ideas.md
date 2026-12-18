@@ -250,6 +250,8 @@ read timeout before the retry.
 
 ### 8. A new playset shows more than its first three artworks sooner
 
+**Status.** Done 2026-12-18 with option B, Fab's choice (D124): the first artwork, then every new channel listed short, then 3 artworks per channel, then the full listings.
+
 **What.** On a card new to a playset, the first artwork is on the panel
 after 10 s (D99). Then the content task lists every channel in full before
 it downloads again, because downloads go first only while fewer than three

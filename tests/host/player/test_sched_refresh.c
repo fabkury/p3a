@@ -154,19 +154,28 @@ static void test_a_playset_with_next_to_nothing_downloads_before_it_lists(void)
     TEST_ASSERT_TRUE(sched_refresh_download_first(SCHED_START_FLOOR - 1));
     TEST_ASSERT_FALSE(sched_refresh_download_first(SCHED_START_FLOOR));
     TEST_ASSERT_FALSE(sched_refresh_download_first(5000));
+    TEST_ASSERT_EQUAL_UINT32(1, SCHED_START_FLOOR);  // the first artwork, then the other channels (D124)
 }
 
-static void test_a_channel_new_to_the_device_is_listed_short_first_when_nothing_plays(void)
+static void test_a_channel_new_to_the_device_is_listed_short_first(void)
 {
-    // remote, nothing known of it, not done before, nothing to show: short.
-    TEST_ASSERT_TRUE(sched_refresh_quick_first(0, true, false, false));
-    TEST_ASSERT_TRUE(sched_refresh_quick_first(SCHED_START_FLOOR - 1, true, false, false));
+    // remote, nothing known of it, not done before: short, whatever the playset has to show (D124).
+    TEST_ASSERT_TRUE(sched_refresh_quick_first(true, false, false));
     // Once per channel: a short listing that found nothing must not be repeated for ever.
-    TEST_ASSERT_FALSE(sched_refresh_quick_first(0, true, false, true));
-    // Not when the device already holds an index of it, the card's folder, or enough to show.
-    TEST_ASSERT_FALSE(sched_refresh_quick_first(0, true, true, false));
-    TEST_ASSERT_FALSE(sched_refresh_quick_first(0, false, false, false));
-    TEST_ASSERT_FALSE(sched_refresh_quick_first(SCHED_START_FLOOR, true, false, false));
+    TEST_ASSERT_FALSE(sched_refresh_quick_first(true, false, true));
+    // Not when the device already holds an index of it, nor for the card's folder.
+    TEST_ASSERT_FALSE(sched_refresh_quick_first(true, true, false));
+    TEST_ASSERT_FALSE(sched_refresh_quick_first(false, false, false));
+}
+
+static void test_a_channel_listed_short_gets_its_floor_of_artworks_before_the_full_listings(void)
+{
+    TEST_ASSERT_TRUE(sched_refresh_floor_download(true, 0));
+    TEST_ASSERT_TRUE(sched_refresh_floor_download(true, SCHED_CHANNEL_FLOOR - 1));
+    TEST_ASSERT_FALSE(sched_refresh_floor_download(true, SCHED_CHANNEL_FLOOR));
+    // Its full listing is in, or it never had a short one: the usual order.
+    TEST_ASSERT_FALSE(sched_refresh_floor_download(false, 0));
+    TEST_ASSERT_EQUAL_UINT32(3, SCHED_CHANNEL_FLOOR);  // Fab's choice (D124)
 }
 
 int main(void)
@@ -180,6 +189,7 @@ int main(void)
     RUN_TEST(test_a_missing_key_waits_an_hour_or_until_asked);
     RUN_TEST(test_a_failed_card_stops_it_for_good_and_a_listing_asked_for_is_never_lost);
     RUN_TEST(test_a_playset_with_next_to_nothing_downloads_before_it_lists);
-    RUN_TEST(test_a_channel_new_to_the_device_is_listed_short_first_when_nothing_plays);
+    RUN_TEST(test_a_channel_new_to_the_device_is_listed_short_first);
+    RUN_TEST(test_a_channel_listed_short_gets_its_floor_of_artworks_before_the_full_listings);
     return UNITY_END();
 }

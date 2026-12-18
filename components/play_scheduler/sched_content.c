@@ -8,10 +8,16 @@
 // One pass does at most one thing, in this order: load an index from the
 // card, list a channel, save an index, make room on the card, download an
 // artwork. Then it looks again. With nothing to do it sleeps until something
-// wakes it, or a second. One exception to the order: while the playset has
-// next to nothing to show, a download goes before the next listing
-// (sched_refresh_download_first), so that the first artwork of a playset
-// new to the device comes after its first channel is listed, not its last.
+// wakes it, or a second. Three exceptions to the order, for a playset new to
+// the device (D99, D124):
+//  - while the playset has nothing to show, a download goes before the
+//    next listing (sched_refresh_download_first), so that its first
+//    artwork comes after its first channel is listed, not its last;
+//  - a channel the device knows nothing of is listed short, its newest few,
+//    before any channel is listed in full (sched_refresh_quick_first);
+//  - a channel that holds only its short listing gets a few artworks before
+//    the full listings begin (sched_refresh_floor_download).
+// So the playset soon has artworks from every channel, not only its first.
 //
 // The scheduler's lock is taken to choose the work and to put the result
 // in, never across the card or the network.
@@ -53,6 +59,7 @@ static const char *TAG = "content";
 #define PAUSE_MIN_MS    10000                // after a download that failed for another reason; doubles, up to
 #define PAUSE_MAX_MS    300000
 #define IDLE_MS         1000
+#define SLOW_DOWNLOAD_MS 10000               // a download that took this long is logged
 #define MEASURE_EVERY   32                   // downloads between two measurements of the card's free space
 #define EVICT_RETRY_MS  (10 * 60 * 1000)     // after an eviction that could not free what was wanted
 #define STALE_INDEX_S   (60 * 86400)         // the index of a channel no playset has played for this long is dropped
@@ -219,11 +226,16 @@ static sched_list_result_t list_result(esp_err_t err)
     }
 }
 
-static uint32_t playable_now(void);
-
-static bool list_one(void)
+static bool wants_quick(uint32_t i)
 {
-    const uint32_t playable = playable_now();
+    const p3a_source_ops_t *ops = p3a_source_get(sched->playset.channels[i].source);
+    return ops != NULL && sched_refresh_quick_first(ops->remote, sched->channels[i].has_index,
+                                                    sched->channels[i].quick_listed);
+}
+
+// `short_only`: only a channel whose first listing is the short one.
+static bool list_one(bool short_only)
+{
     LOCK();
     uint32_t at = SCHED_NONE;
     const int64_t now = sched_now_ms();
@@ -231,7 +243,7 @@ static bool list_one(void)
         sched_slot_t *ch = &sched->channels[i];
         // A listing over the network is optional work: not begun while internal memory is short.
         if (channel_is_live(ch) && ch->load_tried && sched_refresh_due(&ch->refresh, now, atomic_load(&s_net_up)) &&
-            (!ch->refresh.needs_network || p3a_mem_level() == P3A_MEM_OK)) {
+            (!ch->refresh.needs_network || p3a_mem_level() == P3A_MEM_OK) && (!short_only || wants_quick(i))) {
             at = i;
             break;
         }
@@ -243,9 +255,8 @@ static bool list_one(void)
     const uint32_t generation = sched->generation;
     const playset_channel_t spec = sched->playset.channels[at];
     const p3a_source_ops_t *ops = p3a_source_get(spec.source);  // checked when the playset was activated
-    // The first listing of a channel new to the device, in a playset with nothing to show yet, is a short one.
-    const bool quick = sched_refresh_quick_first(playable, ops->remote, sched->channels[at].has_index,
-                                                 sched->channels[at].quick_listed);
+    // The first listing of a channel new to the device is a short one.
+    const bool quick = wants_quick(at);
     sched->channels[at].quick_listed = sched->channels[at].quick_listed || quick;
     sched->channels[at].state = PLAY_CHANNEL_LISTING;
     sched_refresh_started(&sched->channels[at].refresh);
@@ -299,8 +310,10 @@ static bool list_one(void)
             ch->error = ESP_OK;
             ch->state = PLAY_CHANNEL_READY;
             ch->cursor = 0;
-            if (quick && full > SCHED_QUICK_RECORDS) {
-                sched_refresh_ask(&ch->refresh, sched_now_ms());  // the rest of it, as soon as there is something to show
+            // Short: the rest of it once every channel has a few artworks (sched_refresh_floor_download).
+            ch->short_only = quick && full > SCHED_QUICK_RECORDS;
+            if (ch->short_only) {
+                sched_refresh_ask(&ch->refresh, sched_now_ms());
             }
             if (ops->remote) {
                 ch->dirty = true;
@@ -544,7 +557,7 @@ static p3a_format_t format_of(const char *path)
 
 // *too_large: the server's file is over what p3a plays, by its own Content-Length or as it came.
 static esp_err_t fetch(const p3a_source_ops_t *ops, const p3a_record_t *record, uint32_t generation,
-                       uint8_t ref[P3A_RECORD_BLOB_REF_LEN], p3a_format_t *format, bool *too_large)
+                       uint8_t ref[P3A_RECORD_BLOB_REF_LEN], p3a_format_t *format, bool *too_large, size_t *bytes)
 {
     *too_large = false;
     esp_err_t err = ops->url(record, s_url, sizeof(s_url));
@@ -571,6 +584,7 @@ static esp_err_t fetch(const p3a_source_ops_t *ops, const p3a_record_t *record, 
     http_fetch_result_t result = {0};
     err = http_fetch_to_file(&req, path, &result);
     *too_large = result.too_large;
+    *bytes = result.bytes;
     if (err == ESP_OK) {
         *format = format_of(path);
         // Something that is not a picture (an error page served with 200) is not kept.
@@ -583,7 +597,9 @@ static esp_err_t fetch(const p3a_source_ops_t *ops, const p3a_record_t *record, 
     return err;
 }
 
-static bool download_one(void)
+// `floor_only`: only for a channel that holds its short listing and has
+// fewer artworks than its floor (sched_refresh_floor_download).
+static bool download_one(bool floor_only)
 {
     const int64_t now = sched_now_ms();
     if (!atomic_load(&s_net_up) || now < s_pause_until || p3a_mem_level() != P3A_MEM_OK || sd_health_is_failed()) {
@@ -605,7 +621,8 @@ static bool download_one(void)
         source = sched->playset.channels[i].source;
         const p3a_source_ops_t *candidate = p3a_source_get(source);
         if (!ch->has_index || candidate == NULL || !candidate->remote || candidate->url == NULL ||
-            now < s_source_blocked_until[source]) {
+            now < s_source_blocked_until[source] ||
+            (floor_only && !sched_refresh_floor_download(ch->short_only, ch->index.available_count))) {
             continue;
         }
         for (uint32_t n = 0; n < ch->index.count; n++) {
@@ -633,7 +650,9 @@ static bool download_one(void)
     uint8_t ref[P3A_RECORD_BLOB_REF_LEN] = {0};
     p3a_format_t format = P3A_FORMAT_UNKNOWN;
     bool too_large = false;
-    const esp_err_t err = fetch(ops, &record, generation, ref, &format, &too_large);
+    const int64_t began = sched_now_ms();
+    size_t bytes = 0;
+    const esp_err_t err = fetch(ops, &record, generation, ref, &format, &too_large, &bytes);
 
     LOCK();
     sched->downloading = false;
@@ -642,6 +661,11 @@ static bool download_one(void)
     p3a_record_t *r = pos >= 0 ? p3a_index_at(&ch->index, (uint32_t)pos) : NULL;
     const int64_t after = sched_now_ms();
     if (err == ESP_OK) {
+        if (after - began >= SLOW_DOWNLOAD_MS) {
+            // Rare and worth knowing: one transfer at a time, so everything else waited for it.
+            ESP_LOGI(TAG, "a download from %s took %u s, %u KB", ops->name, (unsigned)((after - began) / 1000),
+                     (unsigned)(bytes / 1024));
+        }
         sched->downloads++;
         s_unmeasured++;
         s_fail_streak = 0;
@@ -725,8 +749,9 @@ static void content_task(void *arg)
         bool worked = false;
         atomic_store(&s_busy, true);
         if (!sched->shut_down && !p3a_storage_is_handed_over()) {
-            worked = load_one() || (sched_refresh_download_first(playable_now()) && download_one()) || list_one() ||
-                     save_one() || make_room() || download_one() || drop_stale_indices();
+            worked = load_one() || (sched_refresh_download_first(playable_now()) && download_one(false)) ||
+                     list_one(true) || save_one() || download_one(true) || list_one(false) || make_room() ||
+                     download_one(false) || drop_stale_indices();
         }
         atomic_store(&s_busy, false);
         if (!worked) {

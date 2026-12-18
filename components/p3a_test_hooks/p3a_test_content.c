@@ -90,10 +90,11 @@ static uint32_t capacity(void)
     return 32;
 }
 
-// Wide enough for a test to set a channel's own size and interval.
+// Wide enough for a test to set a channel's own size and interval, and a
+// size above SCHED_QUICK_RECORDS, so that the channel is first listed short.
 static void channel_range(p3a_channel_range_t *out)
 {
-    *out = (p3a_channel_range_t){.capacity_min = 2, .capacity_max = 32, .refresh_min_s = 1, .refresh_max_s = 86400};
+    *out = (p3a_channel_range_t){.capacity_min = 2, .capacity_max = 64, .refresh_min_s = 1, .refresh_max_s = 86400};
 }
 
 static const p3a_source_ops_t s_ops = {

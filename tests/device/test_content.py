@@ -379,6 +379,65 @@ def test_the_first_artwork_of_a_new_playset_does_not_wait_for_every_channel(rig)
         rig.uart.command("content set", {"items": items("a", "b"), "result": "ok"})
 
 
+def test_every_channel_of_a_new_playset_has_artworks_before_any_is_listed_in_full(rig):
+    """D124 (idea 8): on a card new to a playset, every channel is listed short (its newest few)
+    and gets a few artworks before any channel is listed in full. Before, the first channel's full
+    listing came straight after its short one, and then every other channel's, and the playset
+    showed its first three artworks for minutes. The rules are host-tested (test_sched_refresh.c);
+    this is the order the content task keeps."""
+    run = int(time.time())
+    # 64 records each: more than a short listing holds, so each is first listed short.
+    wide = {"name": "Wide", "channels": [{"source": "test", "kind": f"wide{run}-{i}", "cache_size": 64}
+                                         for i in range(4)]}
+    assert rig.uart.command("content set", {"items": items("a", "b", "c"), "result": "ok", "delay_ms": 2000}) \
+        == {"items": 3}
+    try:
+        assert rig.uart.command("sched activate", LOCAL_ONLY) == {"result": "ok"}
+        for ref in rig.refs:
+            rig.uart.command(f"library blob-remove {ref} {WEBP}")
+        asked = rig.uart.command("content listed")["listed"]
+        assert rig.uart.command("sched activate", wide) == {"result": "ok"}
+        status = rig.wait("every channel listed and with its three artworks",
+                          lambda s: s["playset"] == "Wide" and all(c["listings"] >= 1 and c["available"] >= 3
+                                                                   for c in s["channels"]), timeout=90)
+        assert [c["listings"] for c in status["channels"]] == [1, 1, 1, 1], \
+            f"a full listing came before every channel had its artworks: {status['channels']}"
+        # Then each is listed in full, once.
+        rig.wait("every channel listed in full",
+                 lambda s: all(c["listings"] >= 2 and c["state"] == "ready" for c in s["channels"]), timeout=60)
+        assert rig.uart.command("content listed")["listed"] - asked == 8, "each channel short once, then in full once"
+    finally:
+        rig.uart.command("content set", {"items": items("a", "b"), "result": "ok"})
+
+
+def test_a_new_playset_of_live_channels_has_an_artwork_from_each_within_a_minute(rig):
+    """D124 on real services: five channels the device has never seen (a fresh offset each) all
+    have an artwork on the card within 60 s of the playset's activation (Fab, 2026-12-18). Makapix
+    "all" is left out on purpose: its newest post can be a file of megabytes, which alone takes
+    over a minute, and the test would then measure what was posted last."""
+    run = 100 + int(time.time()) % 2000
+    channels = [("giphy", "trending", ""), ("klipy", "gif:trending", ""), ("makapix", "promoted", ""),
+                ("museum", "vam:category", "THES48903"), ("museum", "wellcome:workType", "k")]
+    live = {"name": "Live", "channels": [{"source": src, "kind": kind, "identifier": ident, "offset": run + i}
+                                         for i, (src, kind, ident) in enumerate(channels)]}
+    assert rig.uart.command("sched activate", LOCAL_ONLY) == {"result": "ok"}
+    rig.wait("no download in flight", lambda s: not s["downloading"], timeout=120)
+    started = time.monotonic()
+    assert rig.uart.command("sched activate", live) == {"result": "ok"}
+    firsts = {}
+    deadline = started + 60
+    while time.monotonic() < deadline and len(firsts) < len(channels):
+        status = rig.status()
+        for i, c in enumerate(status["channels"]):
+            if c["available"] >= 1 and i not in firsts:
+                firsts[i] = round(time.monotonic() - started, 1)
+        time.sleep(0.5)
+    print("first artwork per channel, seconds:", {channels[i][1]: t for i, t in sorted(firsts.items())})
+    missing = [channels[i][1] for i in range(len(channels)) if i not in firsts]
+    assert not missing, f"no artwork after 60 s from {missing}: {rig.status()['channels']}"
+    assert rig.uart.command("sched activate", LOCAL_ONLY) == {"result": "ok"}
+
+
 def test_the_index_of_a_channel_not_played_for_two_months_is_dropped(rig):
     """The content task drops, once per boot, the index files of channels no playset has played
     for 60 days. Here a file is dated back and the same sweep is asked for by hand."""

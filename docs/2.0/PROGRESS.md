@@ -10,7 +10,7 @@ times.
 |---|---|
 | Phase | 6, hardening and release (Phases 0 to 5 complete but for their manual checks) |
 | Current milestone | Phase 6: M6.2 (parity: 5 rows open, 5 carried over on trust, which do not hold the release, D113). M6.1 is done (again, 2026-12-15). Phase 5 is done but for half of M5.1-a (a finger on a phone) |
-| Next action | (1) 1.2.5, Fab's to release, before 2.0.0: `main` has the picture fixes, the feed-bump order and the notice about 2.0 (D119). (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4; idea 8 in `ideas.md`. (3) SMK's servers did not answer on 2026-12-14 and 15 (from the workstation either): run `test_museum.py` again another day |
+| Next action | (1) 1.2.5, Fab's to release, before 2.0.0: `main` has the picture fixes, the feed-bump order and the notice about 2.0 (D119). (2) Fab's: M3.3-a (the screen without a card), M5.1-a on a phone, whether the MQTT client's lock (session log, D122) is reported to Espressif, the second board (O14: M1.2-e, M6.3), M6.4. (3) SMK's servers did not answer on 2026-12-14, 15 and 18 (from the workstation either): run `test_museum.py` again another day |
 | Blocked on | Nothing |
 | In flight | Nothing |
 | Uncommitted work | None |
@@ -19,7 +19,7 @@ times.
 
 | | |
 |---|---|
-| Running | `2.0.0-dev`, release configuration, flashed 2026-12-15 from the tree of D123 (D114 to D123 in it). "Work mix" in the order Fab gave it, his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
+| Running | `2.0.0-dev`, release configuration, flashed 2026-12-18 from the tree of D124 (D114 to D124 in it). "Work mix" in the order Fab gave it, his settings, registered with Makapix Club, moving on by itself. A file of his is in `animations/`. A copy of its memory: `lab.py nvs restore before-flashers` |
 | Flash state | Bootloader, 2.x partition table, app in `ota_0`, the 2.9.3 co-processor image in `slave_fw`. NVS holds the test rig's Wi-Fi credentials and the device name `fab`, put there by the lab (`lab.py provision`). The C6 itself runs esp_hosted 2.7.0 and cannot be updated (see M1.2-e) |
 | SD card | 32 GB, healthy (D8). Still holds 1.x folders; see the M1.3 entry in the session log |
 | 1.x flash backup | `%USERPROFILE%\.p3a-lab\backups\p3a-fab_v1.2.4_full-flash_2026-11-17.bin` (see the session log for size and hash) |
@@ -542,6 +542,71 @@ M4.3, 2026-11-25:
 
 Newest first. One entry per session or checkpoint: date, what was done,
 what was verified and at which tier, the commit.
+
+### 2026-12-18: idea 8, every channel of a new playset sooner (D124); the museums again
+
+- **`test_museum.py` again (Next action 3).** 10 passed, 2 failed. SMK's
+  servers still do not answer, from the workstation either (2026-12-14, 15
+  and 18). Harvard's failure was the test's: Mia's last download (one it
+  refuses, `NOT_PLAYABLE`) ended as Harvard's case began and was counted
+  against it. Each case now starts from a playset with nothing to fetch
+  and waits until no download is in flight. In the run at the checkpoint
+  below Harvard's image server answered 500 three times and Mia refused
+  three pictures where the test allows two: the services, not the device.
+- **Idea 8, option B, Fab's choice (D124).** Every remote channel the
+  device knows nothing of is listed short first (its newest 32), whatever
+  the playset has to show; every channel's short listing goes before any
+  full one; a channel that holds only its short listing gets 3 artworks
+  (`SCHED_CHANNEL_FLOOR`) before the full listings begin. D99's start
+  floor goes from 3 to 1 (Fab, after the live test below failed with 3):
+  the first artwork, then every other channel's short listing. Rules in
+  `sched_refresh.h` (pure); the content task's order in its loop;
+  `download_one` can be asked for channels under their floor only. The
+  test source's channel range goes to 64, so that a test channel is
+  larger than a short listing.
+  - **Measured** on the test build, "Work mix" on a card whose indices
+    of it were dropped and whose downloads were evicted (pins keep
+    theirs). Before: every channel listed at 217 s, one artwork each at
+    233 s, three at 307 s. With B and the start floor at 3: every channel
+    listed short 12 s after the first channel's third artwork, one
+    artwork each at 119 s, three at 165 s. With the floor at 1: every
+    other channel listed short within 21 s of the first artwork, and its
+    first artwork within 39 s.
+  - **What is left is one file.** The first artwork of Makapix "all"
+    waits for its newest post, which today was a 3.2 MB file (81 s) and
+    then a 5.1 MB one (132 s): about 40 KB/s from `vault.makapix.club`
+    to the device (a 58 KB file came at the same rate). One transfer at
+    a time, so every channel waits behind it. Fab: leave it. A download
+    that takes 10 s or more is now logged, with its source and size
+    (`content: a download from makapix took 132 s, 5104 KB`), which is
+    how this was found.
+  - **Tested.** Host: `test_sched_refresh` (two new cases), 49 programs
+    on Windows and under the sanitizers in WSL, the tree checks. Device:
+    smoke and content, 23 passed, with two new tests: the order (four
+    test-source channels: each listed short and given its three artworks
+    before any full listing, then each listed in full once) and, live,
+    five channels new to the device (Giphy, Klipy, Makapix promoted, V&A,
+    Wellcome) each with an artwork within 60 s (Fab's bound): 7, 22, 26,
+    28 and 29 s. With the start floor at 3 that test failed: three
+    Giphy GIFs of 2 MB (12, 9, 23 s) went before any other channel was
+    listed. The scheduler tests: 5 fail because the card's own folder
+    holds a file of Fab's (they count its files); not this change, and
+    the file was left. **Soak RUN-20261218-01** (45 min, Fab's length; the
+    work mix on the trace build, its indices dropped and its downloads
+    evicted first, started right after a start): the seven remote
+    channels listed short in the first 15 s, each given its three
+    artworks, the full listings from 2.5 min on. No stall, no warning;
+    the latest frame 25 ms, p99 8.5 ms; no reset, no gap. PASS.
+  - The dev unit was put back: the release build, its memory from
+    before the session (`lab.py nvs restore before-museum`; settings the
+    same as the snapshot, registered), "Work mix" active, "My Pins"
+    with its 3 pins. Its downloads were evicted for the measurements:
+    it fills again, in the new order.
+- **Seen, not mended**: the names of Fab's "Work mix" museum channels are
+  stored with their "·" encoded three times (`Mia Ã‚Â· Paintings`).
+  The device returns what it was given, and the pages write a plain
+  UTF-8 "·". Something that saved the playset (a script round-tripping
+  it is the likely one) added a layer each time. Put to Fab.
 
 ### 2026-12-15: the manual checklist with Fab, part 2
 
